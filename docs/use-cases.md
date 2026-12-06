@@ -6,10 +6,10 @@
 |---|---|---|---|
 | UC01 | Zarejestruj konto | Gość | FR01 |
 | UC02 | Zaloguj się | Gość | FR02 |
-| UC03 | Ustal lokalizację | Gość | FR03 |
-| UC04 | Wyszukaj kampanie w promieniu | Gość | FR04, FR06 |
-| UC05 | Filtruj i sortuj kampanie | Gość | FR05 |
-| UC06 | Wyświetl szczegóły kampanii | Gość | FR07, FR10 |
+| UC03 | Ustal lokalizację | Użytkownik (abstrakcyjny) | FR03 |
+| UC04 | Wyszukaj kampanie w promieniu | Użytkownik (abstrakcyjny) | FR04, FR06 |
+| UC05 | Filtruj i sortuj kampanie | Użytkownik (abstrakcyjny) | FR05 |
+| UC06 | Wyświetl szczegóły kampanii | Użytkownik (abstrakcyjny) | FR07, FR10 |
 | UC07 | Dołącz do kampanii | Uczestnik | FR08, FR10, FR11 |
 | UC08 | Zrezygnuj z udziału | Uczestnik | FR09 |
 | UC09 | Przeglądaj moje kampanie | Uczestnik | FR16 |
@@ -25,14 +25,17 @@
 Relacje: UC04 `<<include>>` UC03, UC10 i UC12 `<<include>>` UC11,
 UC05 `<<extend>>` UC04 (punkt rozszerzenia: filtrowanie wyników),
 UC07 `<<extend>>` UC06 (punkt rozszerzenia: akcje uczestnika).
-Uczestnik i Organizator dziedziczą po Użytkowniku zarejestrowanym, a ten po Gościu.
+Aktor abstrakcyjny **Użytkownik** {abstract} jest powiązany z UC04 i UC06 (i przez `<<include>>`/`<<extend>>`
+z UC03 i UC05). Dziedziczą po nim **Gość** (UC01, UC02) i **Użytkownik zarejestrowany**;
+po Użytkowniku zarejestrowanym dziedziczą **Uczestnik** i **Organizator**. Gość i Użytkownik
+zarejestrowany są rozłączni: zalogowany użytkownik nie rejestruje się ani nie loguje ponownie.
 UC16 wyzwala aktor Czas (upływ terminu kampanii).
 
 ## Scenariusze kluczowych przypadków
 
 ### UC04: Wyszukaj kampanie w promieniu
 
-- **Warunek początkowy:** brak (dostępne dla gościa).
+- **Warunek początkowy:** brak (dostępne dla gościa i użytkownika zarejestrowanego).
 - **Scenariusz główny:**
   1. Użytkownik otwiera stronę główną.
   2. System prosi o lokalizację (UC03); użytkownik zgadza się albo klika na mapie.

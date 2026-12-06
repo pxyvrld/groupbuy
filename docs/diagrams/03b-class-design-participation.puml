@@ -43,7 +43,7 @@ package "participation" {
   }
   package "participation.service" as psvc {
     class "<<service>>\nParticipationService" as ParticipationService {
-      + join(campaignId, userId) : Participation
+      + join(campaignId, userId)\n  : ParticipationDto
       + leave(campaignId, userId)
       + markPickedUp(campaignId, pid,\n  organizerId)
     }

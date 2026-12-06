@@ -11,8 +11,9 @@ w zadanym promieniu od siebie.
 
 | Aktor | Opis |
 |---|---|
-| Gość | Niezalogowany użytkownik. Przegląda kampanie na mapie i liście, szuka w promieniu, ogląda szczegóły. |
-| Użytkownik zalogowany | Gość po zalogowaniu. Może występować jako uczestnik i jako organizator. |
+| Użytkownik (abstrakcyjny) | Każdy użytkownik platformy: przegląda kampanie na mapie i liście, szuka w promieniu, ogląda szczegóły. Uogólnienie Gościa i Użytkownika zalogowanego. |
+| Gość | Niezalogowany użytkownik. Może się zarejestrować i zalogować. |
+| Użytkownik zarejestrowany | Użytkownik z kontem, zalogowany. Może występować jako uczestnik i jako organizator. |
 | Uczestnik | Użytkownik, który dołącza do kampanii, rezygnuje z niej i przegląda swoje kampanie. |
 | Organizator | Użytkownik, który utworzył kampanię. Zarządza nią i oznacza odbiór. |
 | System (harmonogram) | Proces cykliczny, który zmienia statusy kampanii po upływie terminu. |

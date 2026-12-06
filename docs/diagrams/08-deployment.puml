@@ -1,45 +1,48 @@
 @startuml 08-deployment
 !include _style.iuml
+left to right direction
+skinparam nodesep 20
+skinparam ranksep 22
 
-node "<<device>>\nKomputer lub smartfon" as Client {
-  node "<<executionEnvironment>>\nPrzeglądarka WWW" as Browser {
-    artifact "<<artifact>>\nindex.html,\napp.[hash].js/css" as Bundle
-  }
+node "<<executionEnvironment>>\nPrzeglądarka WWW\n(komputer lub smartfon)" as Client {
+  artifact "<<artifact>>\nindex.html,\napp.js/css" as Bundle
 }
 
-node "<<device>>\nSerwery kafelków\nOpenStreetMap" as OSM
+node "<<device>>\nSerwery\nkafelków OSM" as OSM
 
 node "<<device>>\nSerwer aplikacji (Linux)" as Server {
   node "<<executionEnvironment>>\nDocker Engine" as Docker {
-    node "<<container>>\nfrontend (nginx)" as CFront {
+    node "<<container>>\nfrontend\n(nginx)" as CFront {
       artifact "<<artifact>>\ndist/" as Dist
     }
-    node "<<container>>\nbackend (JVM 21)" as CBack {
+    node "<<container>>\nbackend\n(JVM 21)" as CBack {
       artifact "<<artifact>>\nbackend.jar" as Jar
     }
-    node "<<container>>\ndb (PostgreSQL 16\n+ PostGIS 3)" as CDb {
-      artifact "<<artifact>>\nschemat groupbuy\n(Flyway)" as Schema
+    node "<<container>>\ndb\n(PostgreSQL 16\n+ PostGIS 3)" as CDb {
+      artifact "<<artifact>>\nschemat\n(Flyway)" as Schema
     }
   }
 }
 
-component "<<subsystem>>\nAplikacja kliencka\n(SPA)" as SPA
-component "<<subsystem>>\nAplikacja serwerowa\n(Spring Boot)" as Backend
+component "<<subsystem>>\nAplikacja\nkliencka\n(SPA)" as SPA
+component "<<subsystem>>\nAplikacja\nserwerowa\n(Spring Boot)" as Backend
 
-Client -down- Server : <<protocol>>\nHTTPS 443 (produkcja)\nHTTP 80 (lokalnie)
-Client -right- OSM : <<protocol>>\nHTTPS
-CFront -down- CBack : <<protocol>>\nHTTP 8080\n/api (reverse proxy)
-CBack -down- CDb : <<protocol>>\nJDBC\nTCP 5432
+' left to right: "--" = w prawo, "-left-" = w dół
+Client -- CFront : <<protocol>>\nHTTP(S)
+Client -left- OSM :           <<protocol>>\n          HTTPS
+CFront -- CBack : <<protocol>>\nHTTP\n8080, /api
+CBack -- CDb : <<protocol>>\nJDBC\nTCP 5432
 
-Dist .left.> SPA : <<manifest>>
-Jar .left.> Backend : <<manifest>>
+Dist .left.> SPA :               <<manifest>>
+Jar .left.> Backend :               <<manifest>>
 
-note bottom of Server
-  nginx serwuje dist/ i przekazuje /api/* do kontenera
-  backend w wewnętrznej sieci Dockera. Przeglądarka
-  widzi jeden adres, więc CORS nie jest potrzebny (D12).
-  Bundle w przeglądarce to kopia dist/ pobrana z frontend.
-  <<container>>: stereotyp zdefiniowany w projekcie
+note bottom of OSM
+  Klient–frontend: HTTPS 443
+  produkcyjnie, HTTP 80 lokalnie.
+  nginx serwuje dist/ i przekazuje
+  /api/* do backend (reverse proxy);
+  jeden adres, bez CORS (D12).
+  <<container>>: stereotyp projektu
   (rozszerzenie ExecutionEnvironment).
 end note
 @enduml

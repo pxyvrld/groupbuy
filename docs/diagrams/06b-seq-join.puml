@@ -9,22 +9,20 @@ participant ":Transaction\nManager" as TM
 participant ":Campaign\nRepository" as R
 participant ":Participation\nRepository" as PR
 participant "c : Campaign" as CA
-database ":PostgreSQL" as DB
+participant "p :\nParticipation" as P
 
-ref over C : Weryfikacja tokenu JWT (06e)
+ref over C : Weryfikacja JWT (06e)
 
-[-> C : POST /api/campaigns/\n{id}/participations
+[-> C : POST .../{id}\n/participations
 activate C
 C -> S : join(campaignId,\nuserId)
 activate S
 S -> TM : getTransaction()
 activate TM
-TM -> DB : BEGIN
 deactivate TM
 critical blokada wiersza kampanii
-  S -> R : findByIdForUpdate(campaignId)
+  S -> R : findByIdForUpdate(\ncampaignId)
   activate R
-  R -> DB : SELECT ... WHERE id = :id\nFOR UPDATE
   R --> S : c
   deactivate R
   S -> PR : findByCampaignIdAndUserId(\ncampaignId, userId)
@@ -34,42 +32,48 @@ critical blokada wiersza kampanii
   S -> CA : join(user, now, p)
   activate CA
   alt odmowa (status, termin,\nbrak miejsc, p ACTIVE)
-    CA --> S : CampaignNotJoinableException
+    CA --> S : CampaignNot\nJoinableException
     deactivate CA
     S -> TM : rollback()
     activate TM
-    TM -> DB : ROLLBACK
     deactivate TM
   else warunki spełnione
     activate CA
-    CA -> CA : n := n + 1; [n >= min]\nstatus :=\nTHRESHOLD_REACHED
-    opt p CANCELLED
-      CA -> CA : p.reactivate(now)
+    alt p CANCELLED
+      CA -> P : reactivate(now)
+    else brak p
+      CA -> P : <<create>>\n(user, now)
     end
-    CA --> S : participation
+    CA -> CA : participantCount++
+    opt participantCount\n>=\nminParticipants
+      CA -> CA : status :=\nTHRESHOLD_REACHED
+    end
+    CA --> S : p
     deactivate CA
-    S -> PR : save(participation)
+    S -> PR : save(p)
     activate PR
     deactivate PR
     S -> TM : commit()
     activate TM
-    TM -> DB : INSERT/UPDATE participations;\nUPDATE campaigns; COMMIT
     deactivate TM
   end
 end
 alt odrzucono
-  S --> C : CampaignNotJoinable\nException
-  [<-- C : 409 Conflict\n(Problem Details)
+  S --> C : CampaignNot\nJoinableException
+  [<-- C : 409 Conflict
 else przyjęto
-  S --> C : participation,\ncurrentUnitPrice
-  [<-- C : 201 Created (JSON)
+  S --> C : ParticipationDto
+  [<-- C : 201 Created
 end
 deactivate S
 deactivate C
 
-note over S, TM
-  getTransaction(), commit() i rollback()
-  wywołuje proxy @Transactional przed
-  i po metodzie join(), nie kod serwisu.
+note over S, PR
+  getTransaction(), commit() i rollback() wywołuje proxy
+  @Transactional przed i po metodzie join(), nie kod serwisu.
+  findByIdForUpdate: SELECT ... FROM campaigns WHERE id = :id
+  FOR UPDATE. commit(): zapis zmian (INSERT lub UPDATE
+  participations, UPDATE campaigns) i COMMIT.
+  Odpowiedź 409 w formacie Problem Details.
 end note
 @enduml

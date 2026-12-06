@@ -24,10 +24,16 @@ package "search" {
     class "<<dto>>\nCampaignSummaryDto" as CampaignSummaryDto {
       + id : UUID
       + title : String
+      + category : Category
+      + imageUrl : String [0..1]
       + currentUnitPrice : Decimal
       + participantCount : Integer
+      + minParticipants : Integer
       + maxParticipants : Integer
-      + distanceKm : Real
+      + deadline : DateTime
+      + pickup : PickupDto
+      + distanceKm : Real [0..1]
+      + status : CampaignStatus
     }
   }
   package "search.service" as ssvc {

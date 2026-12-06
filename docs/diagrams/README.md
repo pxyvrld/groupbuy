@@ -40,25 +40,27 @@ czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
 
 | Plik | Pełna nazwa (podpis) | Rodzaj (UML 2.5.1) | Rozdz. | Szer. w pracy | Czcionka | Strona |
 |---|---|---|---|---|---|---|
-| 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 13,9 cm | 7,2 pt | pionowa |
+| 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 16,0 cm | 7,5 pt | pionowa |
 | 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 13,2 cm | 7,7 pt | pionowa |
 | 02b-flow-create-campaign | Diagram aktywności: utworzenie kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,3 pt | pionowa |
 | 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
 | 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 14,2 cm | 8,3 pt | pionowa |
 | 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,0 pt | pionowa |
-| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 15,6 cm | 8,4 pt | pionowa |
+| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 14,3 cm | 7,7 pt | pionowa |
 | 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,9 pt | pionowa |
 | 05-campaign-states | Diagram maszyny stanów kampanii | maszyny stanów | 4.8 | 16,0 cm | 7,8 pt | pionowa |
 | 06a-seq-nearby | Diagram sekwencji: wyszukiwanie kampanii w promieniu | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
-| 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 6,9 pt | pionowa |
+| 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 7,0 pt | pionowa |
 | 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
 | 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT przy żądaniu chronionym | sekwencji | 4.7 | 14,3 cm | 10,0 pt | pionowa |
 | 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,4 pt | pionowa |
-| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
+| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 24,0 cm | 7,4 pt | **pozioma** |
 
 Diagramy sekwencji o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je
-wysokość ok. 16 cm), dlatego wszystkie są na stronie pionowej.
+wysokość ok. 16 cm), dlatego są na stronie pionowej. Diagram wdrożenia (08) ma układ poziomy
+(kontenery obok siebie); przy szerokości 16 cm miałby wysokość 6,9 cm, ale czcionkę tylko 4,9 pt,
+dlatego idzie na stronę poziomą (24 × 10,4 cm).
 
 ## Zasada nazewnictwa
 
@@ -77,9 +79,14 @@ cel (przypadek użycia) w granicach systemu (podmiot). Nie pokazuje kolejności 
 **Elementy:**
 - **Aktor**: rola pełniona przez byt zewnętrzny wobec systemu (człowiek, inny system, czas).
   „Czas” jest aktorem, bo zamykanie kampanii wyzwala upływ terminu, a nie człowiek.
-- **Generalizacja aktorów**: aktor szczegółowy (Użytkownik zarejestrowany) przejmuje wszystkie
-  powiązania aktora ogólnego (Gość).
+- **Aktor abstrakcyjny** `{abstract}` (nazwa kursywą): „Użytkownik” nie ma bezpośrednich instancji;
+  jest powiązany z UC04 i UC06, a dziedziczą po nim „Gość” (UC01, UC02) i „Użytkownik zarejestrowany”.
+- **Generalizacja aktorów**: aktor szczegółowy przejmuje wszystkie powiązania aktora ogólnego
+  (Uczestnik i Organizator po Użytkowniku zarejestrowanym).
 - **Podmiot (granica systemu)**: prostokąt z nazwą systemu.
+  Wszystkie powiązania aktorów prowadzą do przypadków bez wychodzenia poza granicę systemu;
+  na diagramie jest niewidoczny element pomocniczy (`<<pad>>`), który poszerza kolumnę przypadków
+  tak, by notatka warunku `<<extend>>` mieściła się w granicy.
 - **`<<include>>`**: przypadek bazowy zawsze wykonuje przypadek włączany (UC04 zawsze ustala lokalizację).
   Strzałka od bazowego do włączanego.
 - **`<<extend>>`**: przypadek rozszerzający może się wykonać warunkowo w nazwanym **punkcie rozszerzenia**
@@ -165,6 +172,9 @@ obiektów.
 - **specyfikacje wykonania** (paski aktywacji),
 - **fragmenty łączone:** `alt`, `opt`, `loop`, `par`, `critical` (region krytyczny: blokada wiersza
   kampanii w 06b, kończy się na COMMIT/ROLLBACK), `ref` (odwołanie do 06e),
+- w 06b nie ma linii życia bazy danych (szerokość strony); zapytanie `SELECT ... FOR UPDATE`
+  i zapis przy `commit()` opisuje notatka; linie życia `c : Campaign` i `p : Participation`
+  pokazują reaktywację (`reactivate`) albo utworzenie (`<<create>>`) uczestnictwa,
 - linia życia `:TransactionManager`: komunikaty `getTransaction()`, `commit()`, `rollback()`
   wysyła proxy `@Transactional`, nie kod serwisu (notatka na diagramach 06b i 06d),
 - numeracja komunikatów.
