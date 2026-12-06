@@ -1,7 +1,9 @@
 # Specyfikacja API (szkic)
 
 > Wersja robocza. Format błędów: RFC 9457 Problem Details (`application/problem+json`).
-> Uwierzytelnianie: nagłówek `Authorization: Bearer <JWT>`.
+> Uwierzytelnianie: nagłówek `Authorization: Bearer <JWT>`. Endpointy publiczne działają bez tokenu;
+> jeśli token jest przesłany, jest weryfikowany (opcjonalne uwierzytelnienie, D25), a nieprawidłowy
+> lub wygasły token daje 401 także przy endpoincie publicznym.
 > Współrzędne w API: `lat`, `lng` (stopnie, WGS 84). Czas: ISO 8601 w UTC. Kwoty: liczby dziesiętne (PLN).
 
 ## Uwierzytelnianie
@@ -17,7 +19,7 @@
 | Metoda | Ścieżka | Dostęp | Opis | Odpowiedź |
 |---|---|---|---|---|
 | GET | `/api/campaigns/nearby` | publiczny | Wyszukiwanie w promieniu (parametry niżej) | 200 `Page<CampaignSummaryDto>` |
-| GET | `/api/campaigns/{id}` | publiczny | Szczegóły, progi, aktualna cena, liczba uczestników | 200 `CampaignDetailsDto` |
+| GET | `/api/campaigns/{id}` | publiczny, opcjonalnie z tokenem | Szczegóły, progi, aktualna cena, liczba uczestników; z tokenem także `myParticipationStatus` i `isOrganizer` | 200 `CampaignDetailsDto` |
 | POST | `/api/campaigns` | zalogowany | Utworzenie kampanii | 201 `CampaignDetailsDto` + `Location` |
 | PUT | `/api/campaigns/{id}` | autor | Edycja; tylko bez uczestnictw `ACTIVE`, z `version` (409 przy konflikcie lub aktywnych uczestnictwach) | 200 `CampaignDetailsDto` |
 | POST | `/api/campaigns/{id}/cancel` | autor | Anulowanie (OPEN, THRESHOLD_REACHED, CLOSED) | 200 `CampaignDetailsDto` |
@@ -109,6 +111,8 @@ Wszystkie pola `CampaignSummaryDto` bez `distanceKm`, oraz:
 | `organizer` | `{ id, displayName }` | Organizator |
 | `createdAt` | datetime | Data utworzenia |
 | `version` | long | Wersja do blokady optymistycznej przy edycji (D05) |
+| `myParticipationStatus` | enum \| null | Status uczestnictwa wywołującego: `ACTIVE`, `CANCELLED`, `PICKED_UP`; `null` dla gościa i użytkownika bez uczestnictwa (D25) |
+| `isOrganizer` | boolean | `true`, gdy wywołujący jest autorem kampanii (frontend pokazuje „Edytuj” i „Anuluj kampanię”); `false` dla gościa (D25) |
 
 ### `ParticipationDto` (dołączenie, moje kampanie)
 

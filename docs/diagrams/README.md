@@ -53,14 +53,14 @@ czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
 | 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 7,0 pt | pionowa |
 | 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
-| 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT przy żądaniu chronionym | sekwencji | 4.7 | 14,3 cm | 10,0 pt | pionowa |
+| 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,4 pt | pionowa |
 | 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,4 pt | pionowa |
-| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 24,0 cm | 7,4 pt | **pozioma** |
+| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
 
-Diagramy sekwencji o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je
-wysokość ok. 16 cm), dlatego są na stronie pionowej. Diagram wdrożenia (08) ma układ poziomy
-(kontenery obok siebie); przy szerokości 16 cm miałby wysokość 6,9 cm, ale czcionkę tylko 4,9 pt,
-dlatego idzie na stronę poziomą (24 × 10,4 cm).
+Diagramy o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je wysokość
+ok. 16 cm), dlatego wszystkie są na stronie pionowej. Diagram wdrożenia (08) ma układ pionowy
+(kontenery jeden pod drugim): wariant poziomy przy szerokości 16 cm dawał czcionkę 4,9 pt,
+a ściśnięcie wariantu pionowego poniżej ok. 23 cm wymagałoby czcionki mniejszej niż 7 pt.
 
 ## Zasada nazewnictwa
 
@@ -175,6 +175,8 @@ obiektów.
 - w 06b nie ma linii życia bazy danych (szerokość strony); zapytanie `SELECT ... FOR UPDATE`
   i zapis przy `commit()` opisuje notatka; linie życia `c : Campaign` i `p : Participation`
   pokazują reaktywację (`reactivate`) albo utworzenie (`<<create>>`) uczestnictwa,
+- 06e pokazuje opcjonalne uwierzytelnienie (D25): bez tokenu żądanie przechodzi jako anonimowe,
+  nieprawidłowy token daje 401 także przy endpoincie publicznym,
 - linia życia `:TransactionManager`: komunikaty `getTransaction()`, `commit()`, `rollback()`
   wysyła proxy `@Transactional`, nie kod serwisu (notatka na diagramach 06b i 06d),
 - numeracja komunikatów.

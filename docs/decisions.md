@@ -214,3 +214,16 @@ Ostatnio wybraną lokalizację frontend zapamiętuje w `localStorage`; backend j
 
 *Uzasadnienie:* minimalizacja danych osobowych; lokalizacja jest potrzebna tylko do bieżącego
 wyszukiwania.
+
+## D25. Szczegóły kampanii z kontekstem wywołującego (opcjonalne uwierzytelnienie)
+
+`CampaignDetailsDto` zawiera `myParticipationStatus` (`ACTIVE`, `CANCELLED`, `PICKED_UP` albo
+`null` dla gościa i użytkownika bez uczestnictwa) oraz `isOrganizer` (`false` dla gościa).
+`GET /api/campaigns/{id}` pozostaje publiczny z opcjonalnym uwierzytelnieniem: `JwtAuthFilter`
+odczytuje token, jeśli jest, ale go nie wymaga; bez tokenu żądanie jest anonimowe. Nieprawidłowy
+lub wygasły token daje 401 także przy endpoincie publicznym.
+
+*Uzasadnienie:* frontend jednym zapytaniem dostaje wszystko, czego potrzebuje do wyboru akcji
+(„Dołącz”, „Zrezygnuj”, „Edytuj”, „Anuluj kampanię”), bez dodatkowego wywołania
+`GET /api/me/participations`. 401 przy złym tokenie zamiast cichego przejścia do trybu
+anonimowego pozwala klientowi wykryć wygaśnięcie sesji (D09).

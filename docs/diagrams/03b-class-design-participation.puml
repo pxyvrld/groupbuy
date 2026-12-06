@@ -8,13 +8,14 @@ package "campaign" {
     class "<<controller>>\nCampaignController" as CampaignController {
       + create(req, user) : CampaignDetailsDto
       + update(id, req, user) : CampaignDetailsDto
-      + get(id) : CampaignDetailsDto
+      + get(id, user [0..1])\n  : CampaignDetailsDto
       + cancel(id, user)
       + complete(id, user)
     }
   }
   package "campaign.service" as csvc {
     class "<<service>>\nCampaignService" as CampaignService {
+      + getDetails(id, viewerId [0..1])\n  : CampaignDetailsDto
       + create(cmd, organizerId) : Campaign
       + update(id, cmd, organizerId) : Campaign
       + cancel(id, requesterId)
@@ -85,7 +86,8 @@ JpaParticipation ..> JpaRepository : <<bind>>
 
 note bottom of sd
   Typy parametrów: id, pid, campaignId, userId,
-  organizerId, requesterId : UUID; user : AuthUser;
+  organizerId, requesterId, viewerId : UUID; user : AuthUser
+  ([0..1]: brak przy wywołaniu anonimowym, D25);
   now : Instant; limit : Integer; req/cmd: obiekt
   żądania/polecenia operacji. Encje wg diagramu 03a.
   join(), leave(): @Transactional, kampania blokowana

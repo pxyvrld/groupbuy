@@ -7,24 +7,34 @@ participant ":JwtAuthFilter" as F
 participant ":JwtService" as J
 participant ":DispatcherServlet" as CT
 
-[-> F : żądanie +\nBearer <jwt>
+[-> F : żądanie HTTP
 activate F
-F -> J : validate(jwt)
-activate J
-J --> F : userId | błąd
-deactivate J
-alt token ważny
-  F -> F : ustaw\nSecurityContext
-  F -> CT : doFilter(request)
-else token nieważny lub brak
-  [<-- F : 401 Unauthorized
+alt brak nagłówka Authorization
+  F -> CT : doFilter(request)\n(użytkownik anonimowy)
+else nagłówek Bearer <jwt>
+  F -> J : validate(jwt)
+  activate J
+  J --> F : userId | błąd
+  deactivate J
+  alt token ważny
+    F -> F : ustaw SecurityContext\n(userId, ROLE_USER)
+    F -> CT : doFilter(request)
+  else token nieważny
+    [<-- F : 401 Unauthorized
+  end
 end
 deactivate F
 
-
 note right of CT
-  Publiczne bez tokenu: POST /api/auth/*,
-  GET /api/campaigns/nearby,
-  GET /api/campaigns/{id}.
+  Opcjonalne uwierzytelnienie (D25): filtr
+  odczytuje token, jeśli jest, ale go nie wymaga.
+  Endpointy publiczne (POST /api/auth/*,
+  GET /api/campaigns/nearby, GET /api/campaigns/{id})
+  działają bez tokenu; z tokenem szczegóły
+  kampanii zawierają myParticipationStatus
+  i isOrganizer. Nieprawidłowy token = 401
+  także przy endpoincie publicznym.
+  Endpoint chroniony bez tokenu: 401 zwraca
+  reguła autoryzacji Spring Security.
 end note
 @enduml
