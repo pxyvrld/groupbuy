@@ -1,0 +1,88 @@
+@startuml 04-erd
+!include _style.iuml
+skinparam linetype ortho
+hide circle
+hide empty members
+title Diagram związków encji (notacja Information Engineering, „crow's foot”)
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar(255) <<UK>>
+  * password_hash : varchar(100)
+  * display_name : varchar(100)
+  * role : varchar(20) DEFAULT 'USER'
+    home_location : geography(Point,4326)
+  * created_at : timestamptz DEFAULT now()
+}
+
+entity "campaigns" as campaigns {
+  * id : uuid <<PK>>
+  --
+  * organizer_id : uuid <<FK>>
+  * title : varchar(150)
+    description : text
+  * category : varchar(30)
+    image_url : varchar(500)
+  * base_price : numeric(10,2)
+  * min_participants : int
+  * max_participants : int
+  * deadline : timestamptz
+  * pickup_address : varchar(255)
+  * pickup_location : geography(Point,4326)
+  * pickup_time : timestamptz
+  * status : varchar(30) DEFAULT 'OPEN'
+  * version : bigint DEFAULT 0
+  * created_at : timestamptz DEFAULT now()
+  ..
+  CHECK (base_price > 0)
+  CHECK (min_participants > 0)
+  CHECK (max_participants >= min_participants)
+  CHECK (pickup_time > deadline)
+  CHECK (status IN ('OPEN','THRESHOLD_REACHED',
+         'CLOSED','COMPLETED','CANCELLED'))
+  ..
+  IDX GiST (pickup_location)
+  IDX B-tree (status, deadline)
+  IDX B-tree (organizer_id)
+}
+
+entity "price_tiers" as price_tiers {
+  * id : uuid <<PK>>
+  --
+  * campaign_id : uuid <<FK>> ON DELETE CASCADE
+  * min_participants : int
+  * unit_price : numeric(10,2)
+  ..
+  UNIQUE (campaign_id, min_participants)
+  CHECK (min_participants > 0)
+  CHECK (unit_price > 0)
+}
+
+entity "participations" as participations {
+  * id : uuid <<PK>>
+  --
+  * campaign_id : uuid <<FK>> ON DELETE CASCADE
+  * user_id : uuid <<FK>> ON DELETE RESTRICT
+  * quantity : int DEFAULT 1
+  * status : varchar(20) DEFAULT 'ACTIVE'
+  * joined_at : timestamptz DEFAULT now()
+  ..
+  UNIQUE (campaign_id, user_id)
+  CHECK (quantity > 0)
+  CHECK (status IN ('ACTIVE','CANCELLED','PICKED_UP'))
+  ..
+  IDX B-tree (user_id)
+}
+
+users ||--o{ campaigns : "organizuje"
+campaigns ||--|{ price_tiers : "ma progi"
+campaigns ||--o{ participations : "ma zgłoszenia"
+users ||--o{ participations : "zgłasza się"
+
+note bottom of campaigns
+  * = NOT NULL.  geography(Point,4326): punkt WGS 84,
+  odległości liczone na elipsoidzie, w metrach.
+  version: blokada optymistyczna (opcjonalnie obok FOR UPDATE).
+end note
+@enduml

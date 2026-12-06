@@ -1,0 +1,68 @@
+@startuml 06b-seq-join
+!include _style.iuml
+autonumber
+title Diagram sekwencji: dołączenie do kampanii (UML 2.5.1)
+
+actor "u : Uczestnik" as U
+participant ":AplikacjaKliencka" as SPA
+participant ":JwtAuthFilter" as F
+participant ":ParticipationController" as C
+participant ":ParticipationService" as S
+participant ":CampaignRepository" as R
+participant ":ParticipationRepository" as PR
+database ":PostgreSQL" as DB
+
+ref over U, F : Uwierzytelnienie (diagram 06c)
+
+U -> SPA : dołącz(campaignId)
+activate SPA
+SPA -> F : POST /api/campaigns/{id}/participations\nAuthorization: Bearer <JWT>
+activate F
+F -> F : weryfikujToken()
+F -> C : join(id, authUser)
+activate C
+C -> S : join(campaignId, userId)
+activate S
+S -> DB : BEGIN
+critical blokada rekordu kampanii do końca transakcji
+  S -> R : findByIdForUpdate(campaignId)
+  activate R
+  R -> DB : SELECT … FROM campaigns WHERE id = :id FOR UPDATE
+  DB --> R : wiersz kampanii
+  R --> S : campaign
+  deactivate R
+  S -> PR : findByCampaignIdAndUserId(campaignId, userId)
+  activate PR
+  PR --> S : brak | participation
+  deactivate PR
+  alt kampania nie przyjmuje zgłoszeń\n(status, termin) lub brak miejsc\nlub użytkownik już uczestniczy
+    S -> DB : ROLLBACK
+    S --> C : CampaignNotJoinableException
+    C --> F : 409 Conflict (Problem Details)
+    F --> SPA : 409 Conflict
+    SPA --> U : komunikat z przyczyną
+  else warunki spełnione
+    S -> S : campaign.join(user, now)
+    S -> PR : save(participation)
+    activate PR
+    PR -> DB : INSERT INTO participations …
+    deactivate PR
+    opt n >= minParticipants i status = OPEN
+      S -> S : status := THRESHOLD_REACHED
+    end
+    S -> R : save(campaign)
+    activate R
+    R -> DB : UPDATE campaigns SET status = …, version = version + 1
+    deactivate R
+    S -> DB : COMMIT
+    S --> C : participation, currentUnitPrice
+    C --> F : 201 Created
+    F --> SPA : 201 Created, JSON
+    SPA --> U : potwierdzenie, nowa cena i liczba uczestników
+  end
+end
+deactivate S
+deactivate C
+deactivate F
+deactivate SPA
+@enduml

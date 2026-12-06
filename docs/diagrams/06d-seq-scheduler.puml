@@ -1,0 +1,49 @@
+@startuml 06d-seq-scheduler
+!include _style.iuml
+autonumber
+title Diagram sekwencji: zamykanie kampanii po terminie (UML 2.5.1)
+
+participant ":Harmonogram\n(@Scheduled, co 1 min)" as T
+participant ":CampaignDeadlineScheduler" as S
+participant ":Clock" as CL
+participant ":CampaignRepository" as R
+participant "c : Campaign" as C
+database ":PostgreSQL" as DB
+
+T -> S : closeExpired()
+activate S
+S -> CL : instant()
+activate CL
+CL --> S : now
+deactivate CL
+S -> DB : BEGIN
+S -> R : findExpired(now)
+activate R
+R -> DB : SELECT … WHERE status IN ('OPEN','THRESHOLD_REACHED')\nAND deadline <= :now FOR UPDATE SKIP LOCKED
+DB --> R : wiersze
+R --> S : kampanie
+deactivate R
+loop dla każdej kampanii c
+  S -> C : closeAfterDeadline()
+  activate C
+  alt n >= minParticipants
+    C -> C : status := CLOSED
+  else
+    C -> C : status := CANCELLED
+  end
+  C --> S
+  deactivate C
+  S -> R : save(c)
+  activate R
+  R -> DB : UPDATE campaigns SET status = …
+  deactivate R
+end
+S -> DB : COMMIT
+deactivate S
+
+note over S, R
+  Clock wstrzykiwany jako zależność,
+  co pozwala testować logikę terminów
+  bez czekania na upływ czasu.
+end note
+@enduml

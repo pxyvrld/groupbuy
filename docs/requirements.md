@@ -1,0 +1,66 @@
+# Wymagania: platforma lokalnych zakupów grupowych
+
+## 1. Opis problemu
+
+Zakupy grupowe obniżają cenę jednostkową, gdy więcej osób kupuje ten sam produkt. Przy małych
+zamówieniach koszt wysyłki często zjada uzyskaną zniżkę. Platforma łączy zakupy grupowe z
+**odbiorem osobistym w punkcie lokalnym**, dzięki czemu wysyłka znika, a użytkownik szuka ofert
+w zadanym promieniu od siebie.
+
+## 2. Aktorzy
+
+| Aktor | Opis |
+|---|---|
+| Gość | Niezalogowany użytkownik. Przegląda kampanie na mapie i liście, szuka w promieniu, ogląda szczegóły. |
+| Użytkownik zalogowany | Gość po zalogowaniu. Może występować jako uczestnik i jako organizator. |
+| Uczestnik | Użytkownik, który dołącza do kampanii, rezygnuje z niej i przegląda swoje kampanie. |
+| Organizator | Użytkownik, który utworzył kampanię. Zarządza nią i oznacza odbiór. |
+| System (harmonogram) | Proces cykliczny, który zmienia statusy kampanii po upływie terminu. |
+
+Uwaga projektowa: w systemie jest jedna rola `USER`. Organizatorem jest autor danej kampanii,
+uczestnikiem każdy, kto do niej dołączył.
+
+## 3. Wymagania funkcjonalne
+
+| ID | Wymaganie |
+|---|---|
+| FR01 | System umożliwia rejestrację konta (e-mail, nazwa wyświetlana, hasło). |
+| FR02 | System umożliwia logowanie i wylogowanie. |
+| FR03 | Użytkownik może ustalić swoją lokalizację: z przeglądarki (Geolocation API) lub przez kliknięcie na mapie. |
+| FR04 | System wyszukuje kampanie, których punkt odbioru leży w promieniu R km od lokalizacji użytkownika. |
+| FR05 | Wyniki można filtrować (kategoria, maksymalna cena, termin) i sortować (odległość, termin, cena). |
+| FR06 | Kampanie są prezentowane jednocześnie na mapie i na liście, z odległością w km. |
+| FR07 | Szczegóły kampanii zawierają: opis, progi cenowe, aktualną cenę, liczbę uczestników, limit miejsc, punkt i termin odbioru. |
+| FR08 | Zalogowany użytkownik może dołączyć do otwartej kampanii przed terminem, jeśli są wolne miejsca. |
+| FR09 | Uczestnik może zrezygnować z udziału, dopóki kampania nie jest zamknięta. |
+| FR10 | Aktualna cena jednostkowa jest wyznaczana według progów cenowych na podstawie liczby uczestników. |
+| FR11 | Kampania ma limit miejsc. Liczba aktywnych uczestników nigdy nie przekracza limitu, także przy jednoczesnych zgłoszeniach. |
+| FR12 | Zalogowany użytkownik może utworzyć kampanię, wskazując punkt odbioru na mapie oraz progi cenowe. |
+| FR13 | Organizator może edytować kampanię (do pierwszego uczestnika) i anulować ją (przed realizacją). |
+| FR14 | System automatycznie zamyka kampanię po terminie: realizuje ją, gdy osiągnięto minimalną liczbę uczestników, w przeciwnym razie anuluje. |
+| FR15 | Organizator widzi listę uczestników i może oznaczyć odbiór towaru. |
+| FR16 | Uczestnik widzi listę swoich kampanii (aktywne, zakończone). |
+| FR17 | Organizator widzi listę swoich kampanii ze statusami. |
+
+## 4. Wymagania niefunkcjonalne
+
+| ID | Wymaganie |
+|---|---|
+| NFR01 | Wydajność: wyszukiwanie w promieniu do 20 km przy 100 tys. kampanii trwa poniżej 200 ms (mediana, po stronie serwera). |
+| NFR02 | Dokładność: błąd wyznaczonej odległości poniżej 1% dla promieni do 50 km. |
+| NFR03 | Bezpieczeństwo: hasła hashowane (BCrypt), uwierzytelnianie bezstanowe (JWT), autoryzacja operacji organizatora. |
+| NFR04 | Użyteczność: interfejs responsywny (telefon i komputer), w języku polskim. |
+| NFR05 | Przenośność: całość uruchamiana jednym poleceniem `docker compose up`. |
+| NFR06 | Jakość: testy automatyczne dla logiki biznesowej i wyszukiwania przestrzennego. |
+| NFR07 | Zgodność: dane przestrzenne w układzie WGS 84 (SRID 4326), mapa na danych OpenStreetMap z atrybucją. |
+
+## 5. Słownik pojęć
+
+| Pojęcie | Znaczenie |
+|---|---|
+| Kampania | Oferta wspólnego zakupu produktu z terminem, limitem miejsc, progami cen i punktem odbioru. |
+| Próg cenowy | Para (minimalna liczba uczestników, cena jednostkowa). |
+| Minimalna liczba uczestników | Liczba potrzebna do realizacji kampanii. |
+| Punkt odbioru | Miejsce (współrzędne + adres), w którym uczestnicy odbierają towar. |
+| Promień wyszukiwania | Odległość w km od lokalizacji użytkownika, w której szukane są kampanie. |
+| Uczestnictwo | Zgłoszenie użytkownika do kampanii (aktywne, anulowane, odebrane). |

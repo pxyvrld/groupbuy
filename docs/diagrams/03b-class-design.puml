@@ -1,0 +1,100 @@
+@startuml 03b-class-design
+!include _style.iuml
+skinparam classAttributeIconSize 0
+hide empty members
+hide circle
+left to right direction
+title Diagram klas: projekt warstw aplikacji serwerowej (moduł kampanii i uczestnictwa)
+
+package "web" {
+  class "<<controller>>\nCampaignController" as CampaignController {
+    + create(req : CreateCampaignRequest, user : AuthUser) : CampaignDetailsDto
+    + get(id : UUID) : CampaignDetailsDto
+    + cancel(id : UUID, user : AuthUser)
+  }
+  class "<<controller>>\nCampaignSearchController" as SearchController {
+    + nearby(q : NearbyQuery, page : Pageable) : Page<CampaignSummaryDto>
+  }
+  class "<<controller>>\nParticipationController" as ParticipationController {
+    + join(id : UUID, user : AuthUser) : ParticipationDto
+    + leave(id : UUID, user : AuthUser)
+  }
+  class "<<dto>>\nNearbyQuery" as NearbyQuery {
+    + lat : Real
+    + lng : Real
+    + radiusKm : Real
+    + category : Category [0..1]
+    + maxPrice : Decimal [0..1]
+    + sort : SortKey
+  }
+  class "<<dto>>\nCampaignSummaryDto" as SummaryDto {
+    + id : UUID
+    + title : String
+    + currentUnitPrice : Decimal
+    + participants : Integer
+    + distanceKm : Real
+  }
+}
+
+package "service" {
+  class "<<service>>\nCampaignService" as CampaignService {
+    + create(cmd : CreateCampaignCommand, organizerId : UUID) : Campaign
+    + cancel(id : UUID, requesterId : UUID)
+  }
+  class "<<service>>\nCampaignSearchService" as SearchService {
+    + findNearby(point : Point, radiusM : Real,\n  filters : Filters, page : Pageable) : Page<CampaignSummary>
+  }
+  class "<<service>>\nParticipationService" as ParticipationService {
+    + join(campaignId : UUID, userId : UUID) : Participation
+    + leave(campaignId : UUID, userId : UUID)
+  }
+  class "<<component>>\nCampaignDeadlineScheduler" as Scheduler {
+    + closeExpired()
+  }
+  interface "Clock" as Clock {
+    + instant() : DateTime
+  }
+}
+
+package "persistence" {
+  interface "<<repository>>\nCampaignRepository" as CampaignRepository {
+    + findByIdForUpdate(id : UUID) : Campaign [0..1]
+    + findWithinRadius(p : Point, r : Real, ...) : Page<CampaignSummary>
+    + findExpired(now : DateTime) : List<Campaign>
+  }
+  interface "<<repository>>\nParticipationRepository" as ParticipationRepository {
+    + findByCampaignIdAndUserId(c : UUID, u : UUID) : Participation [0..1]
+  }
+  interface "JpaRepository<T, ID>" as JpaRepository
+}
+
+CampaignController ..> CampaignService : <<use>>
+SearchController ..> SearchService : <<use>>
+SearchController ..> NearbyQuery
+SearchController ..> SummaryDto
+ParticipationController ..> ParticipationService : <<use>>
+
+CampaignService ..> CampaignRepository : <<use>>
+SearchService ..> CampaignRepository : <<use>>
+ParticipationService ..> CampaignRepository : <<use>>
+ParticipationService ..> ParticipationRepository : <<use>>
+ParticipationService ..> Clock : <<use>>
+Scheduler ..> CampaignRepository : <<use>>
+Scheduler ..> Clock : <<use>>
+
+CampaignRepository --|> JpaRepository
+ParticipationRepository --|> JpaRepository
+
+note bottom of ParticipationService
+  join(): metoda transakcyjna (@Transactional).
+  Kampania blokowana do zapisu (SELECT ... FOR UPDATE),
+  co gwarantuje niezmiennik limitu miejsc przy
+  jednoczesnych zgłoszeniach.
+end note
+
+note bottom of CampaignRepository
+  findWithinRadius: zapytanie natywne
+  z ST_DWithin i ST_Distance (PostGIS),
+  korzysta z indeksu GiST.
+end note
+@enduml

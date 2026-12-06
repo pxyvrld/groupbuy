@@ -1,0 +1,52 @@
+@startuml 05-campaign-states
+!include _style.iuml
+hide empty description
+title Maszyna stanów: cykl życia kampanii (UML 2.5.1)
+
+[*] --> Aktywna : utworzenie
+
+state "Aktywna" as Aktywna {
+  state "OPEN\nzbiórka poniżej minimum" as OPEN
+  state "THRESHOLD_REACHED\nminimum osiągnięte" as TR
+
+  [*] --> OPEN
+  OPEN --> TR : dołączenie [n + 1 >= min]\n/ przeliczCenę()
+  TR --> OPEN : rezygnacja [n - 1 < min]\n/ przeliczCenę()
+
+  OPEN : dołączenie [n + 1 < min] / przeliczCenę()
+  OPEN : rezygnacja / przeliczCenę()
+  TR : dołączenie [n < max] / przeliczCenę()
+  TR : rezygnacja [n - 1 >= min] / przeliczCenę()
+}
+
+state termin <<choice>>
+
+Aktywna --> termin : when(now >= deadline)
+termin --> CLOSED : [n >= min]
+termin --> CANCELLED : [else]
+
+Aktywna --> CANCELLED : anuluj()
+
+state "CLOSED\noczekiwanie na odbiór" as CLOSED
+state "COMPLETED\nzrealizowana" as COMPLETED
+state "CANCELLED\nanulowana" as CANCELLED
+
+CLOSED --> COMPLETED : oznaczRealizację()
+CLOSED --> CANCELLED : anuluj()
+
+COMPLETED --> [*]
+CANCELLED --> [*]
+
+note right of Aktywna
+  n = liczba aktywnych uczestników,
+  min / max = minParticipants / maxParticipants.
+  Przejścia wewnętrzne (zapisane w stanie)
+  nie zmieniają stanu. Dołączenie przy n = max
+  jest odrzucane (brak przejścia).
+end note
+
+note bottom of termin
+  Zdarzenie zmiany when(...) wykrywa
+  harmonogram (UC16).
+end note
+@enduml

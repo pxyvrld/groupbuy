@@ -1,0 +1,48 @@
+@startuml 06a-seq-nearby
+!include _style.iuml
+autonumber
+autoactivate on
+title Diagram sekwencji: wyszukiwanie kampanii w promieniu (UML 2.5.1)
+
+actor "u : Użytkownik" as U
+participant ":AplikacjaKliencka" as SPA
+participant ":CampaignSearchController" as C
+participant ":CampaignSearchService" as S
+participant ":CampaignRepository" as R
+database ":PostgreSQL/PostGIS" as DB
+
+U -> SPA : ustawLokalizacjęIPromień(lat, lng, R)
+SPA -> C : GET /api/campaigns/nearby?lat&lng&radiusKm&sort
+C -> C : walidujParametry()
+return
+alt parametry niepoprawne
+  C --> SPA : 400 Bad Request (Problem Details)
+  SPA --> U : komunikat o błędzie
+else parametry poprawne
+  C -> S : findNearby(point, R*1000, filtry, strona)
+  S -> R : findWithinRadius(point, R*1000, filtry, strona)
+  R -> DB : SELECT …, ST_Distance(pickup_location, :p) AS d\nWHERE ST_DWithin(pickup_location, :p, :r)\n[AND filtry] ORDER BY d LIMIT :size OFFSET :off
+  note right of DB
+    Planista używa indeksu GiST
+    (filtr prostokątem ograniczającym),
+    potem dokładny test odległości.
+  end note
+  return wiersze + odległość
+  return Page<CampaignSummary>
+  loop dla każdej kampanii na stronie
+    S -> S : wyznaczCenęWgProgów()
+    return
+  end
+  return Page<CampaignSummary>
+  C --> SPA : 200 OK, JSON
+  deactivate C
+  par
+    SPA -> SPA : rysujZnacznikiNaMapie()
+    return
+  else
+    SPA -> SPA : renderujListęZOdległością()
+    return
+  end
+  SPA --> U : mapa i lista kampanii
+end
+@enduml

@@ -1,0 +1,37 @@
+@startuml 02b-flow-create-campaign
+!include _style.iuml
+title Diagram aktywności: utworzenie kampanii (UML 2.5.1)
+
+|Organizator|
+start
+:Wybierz „Utwórz kampanię”;
+|Aplikacja kliencka|
+if () then ([niezalogowany])
+  |Organizator|
+  :Zaloguj się;
+else ([zalogowany])
+endif
+|Organizator|
+repeat
+  :Podaj dane produktu\n(nazwa, opis, kategoria, zdjęcie);
+  :Zdefiniuj progi cenowe,\nminimum uczestników, limit miejsc;
+  :Wskaż punkt odbioru na mapie\ni podaj adres;
+  :Ustal termin zbiórki\ni termin odbioru;
+  |Aplikacja kliencka|
+  :Walidacja formularza;
+repeat while () is ([błędy walidacji])
+->[dane poprawne];
+:Wyślij POST /campaigns;
+|Serwer|
+:Walidacja reguł domenowych\n(progi rosnące, terminy w przyszłości,\nminimum <= limit);
+if () then ([reguły spełnione])
+  :Zapisz kampanię\nw stanie OPEN;
+  |Aplikacja kliencka|
+  :Pokaż kampanię na mapie;
+  stop
+else ([naruszenie reguł])
+  |Aplikacja kliencka|
+  :Wskaż błędne pola;
+  stop
+endif
+@enduml

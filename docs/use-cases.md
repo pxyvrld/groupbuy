@@ -1,0 +1,70 @@
+# Przypadki użycia
+
+## Lista
+
+| ID | Nazwa | Aktor | Wymagania |
+|---|---|---|---|
+| UC01 | Zarejestruj konto | Gość | FR01 |
+| UC02 | Zaloguj się | Gość | FR02 |
+| UC03 | Ustal lokalizację | Gość | FR03 |
+| UC04 | Wyszukaj kampanie w promieniu | Gość | FR04, FR06 |
+| UC05 | Filtruj i sortuj kampanie | Gość | FR05 |
+| UC06 | Wyświetl szczegóły kampanii | Gość | FR07, FR10 |
+| UC07 | Dołącz do kampanii | Uczestnik | FR08, FR10, FR11 |
+| UC08 | Zrezygnuj z udziału | Uczestnik | FR09 |
+| UC09 | Przeglądaj moje kampanie | Uczestnik | FR16 |
+| UC10 | Utwórz kampanię | Organizator | FR12 |
+| UC11 | Wskaż punkt odbioru na mapie | Organizator | FR12 |
+| UC12 | Edytuj kampanię | Organizator | FR13 |
+| UC13 | Anuluj kampanię | Organizator | FR13 |
+| UC14 | Przeglądaj uczestników kampanii | Organizator | FR15, FR17 |
+| UC15 | Oznacz odbiór | Organizator | FR15 |
+| UC16 | Zamknij kampanie po terminie | Czas | FR14 |
+
+Relacje: UC04 `<<include>>` UC03, UC10 i UC12 `<<include>>` UC11,
+UC05 `<<extend>>` UC04 (punkt rozszerzenia: filtrowanie wyników),
+UC07 `<<extend>>` UC06 (punkt rozszerzenia: akcje uczestnika).
+Uczestnik i Organizator dziedziczą po Użytkowniku zarejestrowanym, a ten po Gościu.
+UC16 wyzwala aktor Czas (upływ terminu kampanii).
+
+## Scenariusze kluczowych przypadków
+
+### UC04: Wyszukaj kampanie w promieniu
+
+- **Warunek początkowy:** brak (dostępne dla gościa).
+- **Scenariusz główny:**
+  1. Użytkownik otwiera stronę główną.
+  2. System prosi o lokalizację (UC03); użytkownik zgadza się albo klika na mapie.
+  3. Użytkownik ustawia promień (domyślnie 5 km).
+  4. System zwraca kampanie z punktem odbioru w promieniu, posortowane według odległości.
+  5. System pokazuje kampanie jako pinezki na mapie i karty na liście z odległością.
+- **Scenariusze alternatywne:**
+  - 2a. Brak zgody na lokalizację: system centruje mapę na domyślnym mieście i prosi o kliknięcie.
+  - 4a. Brak wyników: system proponuje zwiększenie promienia.
+
+### UC07: Dołącz do kampanii
+
+- **Warunek początkowy:** użytkownik zalogowany, kampania w stanie OPEN lub THRESHOLD_REACHED, przed terminem.
+- **Scenariusz główny:**
+  1. Uczestnik w szczegółach kampanii klika „Dołącz”.
+  2. System blokuje kampanię na czas transakcji i sprawdza: status, termin, wolne miejsca, brak wcześniejszego udziału.
+  3. System zapisuje uczestnictwo i przelicza aktualną cenę według progów.
+  4. Jeśli osiągnięto minimalną liczbę uczestników, system zmienia status na THRESHOLD_REACHED.
+  5. System pokazuje potwierdzenie, nową liczbę uczestników i aktualną cenę.
+- **Scenariusze alternatywne:**
+  - 2a. Brak miejsc: komunikat „Brak wolnych miejsc” (HTTP 409).
+  - 2b. Użytkownik już uczestniczy: komunikat (HTTP 409).
+  - 2c. Kampania zamknięta lub po terminie: komunikat (HTTP 409).
+
+### UC10: Utwórz kampanię
+
+- **Warunek początkowy:** użytkownik zalogowany.
+- **Scenariusz główny:**
+  1. Organizator wybiera „Utwórz kampanię”.
+  2. Podaje dane produktu (nazwa, opis, kategoria, zdjęcie).
+  3. Definiuje progi cenowe, minimalną liczbę uczestników i limit miejsc.
+  4. Wskazuje punkt odbioru na mapie i podaje adres (UC11).
+  5. Ustala termin zbiórki i termin odbioru.
+  6. System waliduje dane i zapisuje kampanię w stanie OPEN.
+- **Scenariusze alternatywne:**
+  - 6a. Błędy walidacji (np. progi nierosnące wg liczby uczestników, termin w przeszłości): system wskazuje pola do poprawy.

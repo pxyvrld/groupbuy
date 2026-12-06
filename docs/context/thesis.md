@@ -1,0 +1,45 @@
+# Kontekst pracy dyplomowej
+
+## Dane formalne
+
+| | |
+|---|---|
+| Uczelnia | Politechnika Krakowska, Wydział Mechaniczny |
+| Kierunek | Informatyka Stosowana, studia stacjonarne I stopnia (inżynierskie) |
+| Promotor | dr hab. inż. Grzegorz Filo, prof. PK |
+| Tytuł roboczy | Projekt i implementacja platformy lokalnych zakupów grupowych z wykorzystaniem danych przestrzennych |
+
+## Problem i rozwiązanie
+
+- **Problem:** w zakupach grupowych cena jednostkowa spada wraz z liczbą uczestników, ale przy
+  małych zamówieniach koszt wysyłki zjada uzyskaną zniżkę.
+- **Rozwiązanie:** kampania kończy się odbiorem osobistym w lokalnym punkcie (brak wysyłki),
+  a użytkownik wyszukuje kampanie w zadanym promieniu od swojej lokalizacji (PostgreSQL + PostGIS).
+
+## Część badawcza
+
+Porównanie wydajności trzech metod wyszukiwania kampanii w promieniu:
+
+| Metoda | Opis |
+|---|---|
+| M1 | Haversine w Javie (pobranie kampanii z bazy, odległość i filtr liczone w aplikacji) |
+| M2 | `ST_DWithin` na `geography` bez indeksu przestrzennego |
+| M3 | `ST_DWithin` na `geography` z indeksem GiST |
+
+- Liczba kampanii: od 1 tys. do 1 mln.
+- Promienie: 1, 5, 20 km.
+- Pomiary wyłącznie lokalnie, na opisanym w pracy sprzęcie (moduł `bench/`).
+- Powiązane wymagania: NFR01 (wydajność), NFR02 (dokładność odległości).
+
+## Harmonogram
+
+| Termin | Etap |
+|---|---|
+| do 6.12 | Projekt (wymagania, przypadki użycia, API, diagramy) |
+| 12–15.12 | Implementacja |
+| 16–17.12 | Pomiary |
+| 22.12 | Pełny tekst pracy do promotora |
+
+## Środowisko pracy
+
+Windows (PowerShell), VS Code, Docker Desktop. Backend uruchamiany przez `./mvnw.cmd`.

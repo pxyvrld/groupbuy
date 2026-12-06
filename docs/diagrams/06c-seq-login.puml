@@ -1,0 +1,65 @@
+@startuml 06c-seq-login
+!include _style.iuml
+autonumber
+title Diagram sekwencji: uwierzytelnienie z użyciem JWT (UML 2.5.1)
+
+actor "u : Użytkownik" as U
+participant ":AplikacjaKliencka" as SPA
+participant ":AuthController" as C
+participant ":AuthenticationManager" as AM
+participant ":UserRepository" as R
+participant ":PasswordEncoder" as PE
+participant ":JwtService" as J
+participant ":JwtAuthFilter" as F
+
+== Logowanie ==
+U -> SPA : podajDane(email, hasło)
+activate SPA
+SPA -> C : POST /api/auth/login {email, password}
+activate C
+C -> AM : authenticate(email, hasło)
+activate AM
+AM -> R : findByEmail(email)
+activate R
+R --> AM : user | brak
+deactivate R
+alt użytkownik istnieje
+  AM -> PE : matches(hasło, user.passwordHash)
+  activate PE
+  PE --> AM : true | false
+  deactivate PE
+end
+alt dane poprawne
+  AM --> C : Authentication
+  deactivate AM
+  C -> J : generateToken(user)
+  activate J
+  J -> J : podpisz HMAC-SHA256,\nexp = now + 1 h
+  J --> C : jwt
+  deactivate J
+  C --> SPA : 200 OK {token, expiresIn}
+  SPA -> SPA : zapiszToken()
+  SPA --> U : zalogowano
+else dane niepoprawne
+  AM --> C : BadCredentialsException
+  C --> SPA : 401 Unauthorized
+  deactivate C
+  SPA --> U : komunikat o błędzie
+end
+deactivate SPA
+
+== Każde kolejne żądanie chronione ==
+SPA -> F : żądanie + Authorization: Bearer <jwt>
+activate F
+F -> J : validate(jwt)
+activate J
+J --> F : userId, role | błąd podpisu/ważności
+deactivate J
+alt token ważny
+  F -> F : ustaw SecurityContext
+  F -> F : przekaż żądanie do kontrolera
+else token nieważny lub brak
+  F --> SPA : 401 Unauthorized
+end
+deactivate F
+@enduml

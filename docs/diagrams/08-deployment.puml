@@ -1,0 +1,42 @@
+@startuml 08-deployment
+!include _style.iuml
+title Diagram wdrożenia (UML 2.5.1)
+
+node "<<device>>\nKomputer lub smartfon użytkownika" as Client {
+  node "<<executionEnvironment>>\nPrzeglądarka WWW" as Browser {
+    artifact "<<artifact>>\nindex.html, app.[hash].js,\napp.[hash].css" as Bundle
+  }
+}
+
+node "<<device>>\nSerwer aplikacji (Linux)" as Server {
+  node "<<executionEnvironment>>\nDocker Engine" as Docker {
+    node "<<container>>\nfrontend" as CFront {
+      node "<<executionEnvironment>>\nnginx" as Nginx {
+        artifact "<<artifact>>\ndist/ (zbudowana SPA)" as Dist
+      }
+    }
+    node "<<container>>\nbackend" as CBack {
+      node "<<executionEnvironment>>\nJVM 21" as JVM {
+        artifact "<<artifact>>\nbackend.jar\n(Spring Boot)" as Jar
+      }
+    }
+    node "<<container>>\ndb" as CDb {
+      node "<<executionEnvironment>>\nPostgreSQL 16 + PostGIS 3" as PG {
+        artifact "<<artifact>>\nschemat groupbuy\n(migracje Flyway)" as Schema
+      }
+    }
+  }
+}
+
+node "<<device>>\nSerwery kafelków OpenStreetMap" as OSM
+
+Client -- Server : <<protocol>> HTTPS (443)
+Client -- OSM : <<protocol>> HTTPS (kafelki)
+CFront -- CBack : <<protocol>> HTTP (sieć wewnętrzna Dockera)
+CBack -- CDb : <<protocol>> JDBC / TCP 5432
+
+note bottom of Bundle
+  Kopia artefaktu dist/ pobrana
+  z kontenera frontend przez HTTPS.
+end note
+@enduml

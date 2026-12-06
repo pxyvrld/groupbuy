@@ -1,0 +1,62 @@
+@startuml 07-components
+!include _style.iuml
+title Diagram komponentów (UML 2.5.1)
+
+component "<<subsystem>>\nAplikacja kliencka (SPA)" as SPA {
+  component "Widok mapy\ni listy" as MapView
+  component "Szczegóły\nkampanii" as Details
+  component "Formularz\nkampanii" as Form
+  component "Klient API\n+ AuthContext" as ApiClient
+}
+MapView ..> ApiClient
+Details ..> ApiClient
+Form ..> ApiClient
+
+interface "AuthAPI" as IAuth
+interface "SearchAPI" as ISearch
+interface "CampaignAPI" as ICampaign
+interface "ParticipationAPI" as IPart
+
+ApiClient ..> IAuth
+ApiClient ..> ISearch
+ApiClient ..> ICampaign
+ApiClient ..> IPart
+
+component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
+  component "Auth\n(JWT, BCrypt)" as Auth
+  component "Search\n(wyszukiwanie\nprzestrzenne)" as Search
+  component "Campaign" as Campaign
+  component "Participation" as Part
+  component "Scheduler" as Sched
+  component "Persistence\n(JPA, Hibernate Spatial,\nFlyway)" as Persist
+}
+
+IAuth -- Auth
+ISearch -- Search
+ICampaign -- Campaign
+IPart -- Part
+
+Campaign ..> Auth : <<use>>
+Part ..> Auth : <<use>>
+Search ..> Persist : <<use>>
+Campaign ..> Persist : <<use>>
+Part ..> Persist : <<use>>
+Sched ..> Persist : <<use>>
+
+interface "JDBC" as IJdbc
+component "<<database>>\nPostgreSQL + PostGIS" as DB
+Persist ..> IJdbc
+IJdbc -- DB
+
+interface "Tile API (HTTPS)" as ITiles
+component "<<external>>\nSerwer kafelków\nOpenStreetMap" as OSM
+MapView ..> ITiles
+ITiles -- OSM
+
+note right of IPart
+  Interfejsy udostępniane (notacja „lizaka”)
+  realizowane jako REST/JSON przez HTTPS.
+  Zależność od interfejsu oznacza
+  interfejs wymagany.
+end note
+@enduml
