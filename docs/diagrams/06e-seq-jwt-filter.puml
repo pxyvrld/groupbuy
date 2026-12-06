@@ -1,0 +1,30 @@
+@startuml 06e-seq-jwt-filter
+!include _style.iuml
+hide footbox
+autonumber
+
+participant ":JwtAuthFilter" as F
+participant ":JwtService" as J
+participant ":DispatcherServlet" as CT
+
+[-> F : żądanie +\nBearer <jwt>
+activate F
+F -> J : validate(jwt)
+activate J
+J --> F : userId | błąd
+deactivate J
+alt token ważny
+  F -> F : ustaw\nSecurityContext
+  F -> CT : doFilter(request)
+else token nieważny lub brak
+  [<-- F : 401 Unauthorized
+end
+deactivate F
+
+
+note right of CT
+  Publiczne bez tokenu: POST /api/auth/*,
+  GET /api/campaigns/nearby,
+  GET /api/campaigns/{id}.
+end note
+@enduml

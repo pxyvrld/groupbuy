@@ -20,6 +20,7 @@
 | UC14 | Przeglądaj uczestników kampanii | Organizator | FR15, FR17 |
 | UC15 | Oznacz odbiór | Organizator | FR15 |
 | UC16 | Zamknij kampanie po terminie | Czas | FR14 |
+| UC17 | Zakończ kampanię | Organizator | FR15 |
 
 Relacje: UC04 `<<include>>` UC03, UC10 i UC12 `<<include>>` UC11,
 UC05 `<<extend>>` UC04 (punkt rozszerzenia: filtrowanie wyników),
@@ -39,32 +40,73 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
   4. System zwraca kampanie z punktem odbioru w promieniu, posortowane według odległości.
   5. System pokazuje kampanie jako pinezki na mapie i karty na liście z odległością.
 - **Scenariusze alternatywne:**
-  - 2a. Brak zgody na lokalizację: system centruje mapę na domyślnym mieście i prosi o kliknięcie.
+  - 2a. Brak zgody na lokalizację: system centruje mapę na ostatnio wybranej lokalizacji
+    (zapamiętanej w przeglądarce) albo na domyślnym mieście i prosi o kliknięcie.
   - 4a. Brak wyników: system proponuje zwiększenie promienia.
+
+### UC05: Filtruj i sortuj kampanie
+
+- **Warunek początkowy:** wykonano UC04.
+- **Scenariusz główny:**
+  1. Użytkownik wpisuje frazę z tytułu i/lub wybiera kategorię.
+  2. Użytkownik wybiera sortowanie: odległość (domyślnie), termin lub najnowsze.
+  3. System powtarza wyszukiwanie w promieniu z filtrami i pokazuje wyniki.
 
 ### UC07: Dołącz do kampanii
 
 - **Warunek początkowy:** użytkownik zalogowany, kampania w stanie OPEN lub THRESHOLD_REACHED, przed terminem.
 - **Scenariusz główny:**
   1. Uczestnik w szczegółach kampanii klika „Dołącz”.
-  2. System blokuje kampanię na czas transakcji i sprawdza: status, termin, wolne miejsca, brak wcześniejszego udziału.
-  3. System zapisuje uczestnictwo i przelicza aktualną cenę według progów.
+  2. System blokuje kampanię na czas transakcji i sprawdza: status, termin, wolne miejsca,
+     brak aktywnego udziału.
+  3. System zapisuje nowe uczestnictwo albo reaktywuje wcześniej anulowane, zwiększa liczbę
+     uczestników i przelicza aktualną cenę według progów.
   4. Jeśli osiągnięto minimalną liczbę uczestników, system zmienia status na THRESHOLD_REACHED.
   5. System pokazuje potwierdzenie, nową liczbę uczestników i aktualną cenę.
 - **Scenariusze alternatywne:**
   - 2a. Brak miejsc: komunikat „Brak wolnych miejsc” (HTTP 409).
-  - 2b. Użytkownik już uczestniczy: komunikat (HTTP 409).
+  - 2b. Użytkownik ma już aktywne uczestnictwo: komunikat (HTTP 409).
   - 2c. Kampania zamknięta lub po terminie: komunikat (HTTP 409).
+
+### UC08: Zrezygnuj z udziału
+
+- **Warunek początkowy:** aktywne uczestnictwo; kampania w stanie OPEN lub THRESHOLD_REACHED, przed terminem.
+- **Scenariusz główny:**
+  1. Uczestnik klika „Zrezygnuj”.
+  2. System blokuje kampanię, oznacza uczestnictwo jako anulowane, zmniejsza liczbę uczestników
+     i w razie spadku poniżej minimum przywraca status OPEN.
+- **Scenariusze alternatywne:**
+  - 2a. Kampania po terminie lub zamknięta: komunikat (HTTP 409).
 
 ### UC10: Utwórz kampanię
 
 - **Warunek początkowy:** użytkownik zalogowany.
 - **Scenariusz główny:**
   1. Organizator wybiera „Utwórz kampanię”.
-  2. Podaje dane produktu (nazwa, opis, kategoria, zdjęcie).
+  2. Podaje dane produktu (nazwa, opis, kategoria, adres URL zdjęcia).
   3. Definiuje progi cenowe, minimalną liczbę uczestników i limit miejsc.
   4. Wskazuje punkt odbioru na mapie i podaje adres (UC11).
   5. Ustala termin zbiórki i termin odbioru.
   6. System waliduje dane i zapisuje kampanię w stanie OPEN.
 - **Scenariusze alternatywne:**
-  - 6a. Błędy walidacji (np. progi nierosnące wg liczby uczestników, termin w przeszłości): system wskazuje pola do poprawy.
+  - 6a. Błędy walidacji (np. progi nierosnące wg liczby uczestników, termin w przeszłości):
+    system wskazuje pola do poprawy, organizator wraca do edycji formularza.
+
+### UC12: Edytuj kampanię
+
+- **Warunek początkowy:** użytkownik jest autorem kampanii, kampania nie ma aktywnych uczestnictw.
+- **Scenariusz główny:** jak UC10, kroki 2–6, na danych istniejącej kampanii.
+- **Scenariusze alternatywne:**
+  - Kampania ma aktywne uczestnictwa albo w międzyczasie ktoś dołączył: komunikat (HTTP 409).
+
+### UC15: Oznacz odbiór
+
+- **Warunek początkowy:** organizator kampanii w stanie CLOSED.
+- **Scenariusz główny:** organizator na liście uczestników (UC14) oznacza uczestnictwo jako odebrane.
+
+### UC17: Zakończ kampanię
+
+- **Warunek początkowy:** organizator kampanii w stanie CLOSED.
+- **Scenariusz główny:**
+  1. Organizator wybiera „Zakończ kampanię”.
+  2. System zmienia status na COMPLETED. Odbiór przez wszystkich uczestników nie jest wymagany.

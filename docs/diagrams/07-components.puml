@@ -1,6 +1,6 @@
 @startuml 07-components
 !include _style.iuml
-title Diagram komponentów (UML 2.5.1)
+skinparam componentStyle uml2
 
 component "<<subsystem>>\nAplikacja kliencka (SPA)" as SPA {
   component "Widok mapy\ni listy" as MapView
@@ -8,55 +8,55 @@ component "<<subsystem>>\nAplikacja kliencka (SPA)" as SPA {
   component "Formularz\nkampanii" as Form
   component "Klient API\n+ AuthContext" as ApiClient
 }
-MapView ..> ApiClient
-Details ..> ApiClient
-Form ..> ApiClient
-
-interface "AuthAPI" as IAuth
-interface "SearchAPI" as ISearch
-interface "CampaignAPI" as ICampaign
-interface "ParticipationAPI" as IPart
-
-ApiClient ..> IAuth
-ApiClient ..> ISearch
-ApiClient ..> ICampaign
-ApiClient ..> IPart
+MapView ..> ApiClient : <<use>>
+Details ..> ApiClient : <<use>>
+Form ..> ApiClient : <<use>>
 
 component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
+  portin "auth" as pAuth
+  portin "search" as pSearch
+  portin "campaign" as pCampaign
+  portin "participation" as pPart
+  portout "data" as pData
+
   component "Auth\n(JWT, BCrypt)" as Auth
-  component "Search\n(wyszukiwanie\nprzestrzenne)" as Search
+  component "Search" as Search
   component "Campaign" as Campaign
   component "Participation" as Part
   component "Scheduler" as Sched
-  component "Persistence\n(JPA, Hibernate Spatial,\nFlyway)" as Persist
+  component "Infrastruktura danych\n(Spring Data JPA,\nHibernate Spatial, Flyway)" as Infra
+
+  pAuth --> Auth : <<delegate>>
+  pSearch --> Search : <<delegate>>
+  pCampaign --> Campaign : <<delegate>>
+  pPart --> Part : <<delegate>>
+  Infra --> pData : <<delegate>>
+
+  Campaign ..> Auth : <<use>>
+  Part ..> Auth : <<use>>
+  Part ..> Campaign : <<use>>
+  Sched ..> Campaign : <<use>>
+  Search ..> Infra : <<use>>
+  Campaign ..> Infra : <<use>>
+  Part ..> Infra : <<use>>
 }
 
-IAuth -- Auth
-ISearch -- Search
-ICampaign -- Campaign
-IPart -- Part
+ApiClient -(0- pAuth : AuthAPI
+ApiClient -(0- pSearch : SearchAPI
+ApiClient -(0- pCampaign : CampaignAPI
+ApiClient -(0- pPart : ParticipationAPI
 
-Campaign ..> Auth : <<use>>
-Part ..> Auth : <<use>>
-Search ..> Persist : <<use>>
-Campaign ..> Persist : <<use>>
-Part ..> Persist : <<use>>
-Sched ..> Persist : <<use>>
-
-interface "JDBC" as IJdbc
 component "<<database>>\nPostgreSQL + PostGIS" as DB
-Persist ..> IJdbc
-IJdbc -- DB
+pData -(0- DB : JDBC
 
-interface "Tile API (HTTPS)" as ITiles
 component "<<external>>\nSerwer kafelków\nOpenStreetMap" as OSM
-MapView ..> ITiles
-ITiles -- OSM
+MapView -(0- OSM : Tile API
 
-note right of IPart
-  Interfejsy udostępniane (notacja „lizaka”)
-  realizowane jako REST/JSON przez HTTPS.
-  Zależność od interfejsu oznacza
-  interfejs wymagany.
+note left of DB
+  „Infrastruktura danych” to wspólna
+  konfiguracja dostępu do danych;
+  repozytoria leżą w warstwie
+  persistence każdego pakietu
+  funkcji (D01).
 end note
 @enduml

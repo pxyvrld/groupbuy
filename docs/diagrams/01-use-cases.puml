@@ -1,7 +1,6 @@
 @startuml 01-use-cases
 !include _style.iuml
 left to right direction
-title Diagram przypadków użycia (UML 2.5.1)
 
 actor "Gość" as Guest
 actor "Użytkownik\nzarejestrowany" as User
@@ -9,44 +8,62 @@ actor "Uczestnik" as Participant
 actor "Organizator" as Organizer
 actor "Czas" as Time
 
-' Generalizacja aktorów: aktor szczegółowy dziedziczy powiązania aktora ogólnego
-Guest <|-- User
-User <|-- Participant
-User <|-- Organizer
+' Generalizacja aktorów: aktor szczegółowy dziedziczy powiązania aktora ogólnego.
+' (w układzie left to right kierunki up/down/left/right są obrócone)
+Guest <|-left- User
+User <|-left- Participant
+Participant -[hidden]left- Organizer
+User <|-left- Organizer
 
 rectangle "Platforma lokalnych zakupów grupowych" {
   usecase "UC01 Zarejestruj konto" as UC01
   usecase "UC02 Zaloguj się" as UC02
-  usecase "UC03 Ustal lokalizację" as UC03
-  usecase UC04 as "UC04 Wyszukaj kampanie w promieniu
+  usecase UC04 as "UC04 Wyszukaj kampanie
+w promieniu
 --
 punkty rozszerzenia:
 filtrowanie wyników"
-  usecase "UC05 Filtruj i sortuj kampanie" as UC05
-  usecase UC06 as "UC06 Wyświetl szczegóły kampanii
+  usecase "UC03 Ustal\nlokalizację" as UC03
+  usecase "UC05 Filtruj i sortuj\nkampanie" as UC05
+  usecase UC06 as "UC06 Wyświetl szczegóły
+kampanii
 --
 punkty rozszerzenia:
 akcje uczestnika"
-  usecase "UC07 Dołącz do kampanii" as UC07
+  usecase "UC07 Dołącz\ndo kampanii" as UC07
   usecase "UC08 Zrezygnuj z udziału" as UC08
-  usecase "UC09 Przeglądaj swoje uczestnictwa" as UC09
+  usecase "UC09 Przeglądaj moje kampanie" as UC09
   usecase "UC10 Utwórz kampanię" as UC10
-  usecase "UC11 Wskaż punkt odbioru na mapie" as UC11
   usecase "UC12 Edytuj kampanię" as UC12
+  usecase "UC11 Wskaż punkt\nodbioru na mapie" as UC11
   usecase "UC13 Anuluj kampanię" as UC13
-  usecase "UC14 Przeglądaj uczestników kampanii" as UC14
-  usecase "UC15 Oznacz odbiór towaru" as UC15
-  usecase "UC16 Zamknij kampanie po terminie" as UC16
+  usecase "UC14 Przeglądaj uczestników\nkampanii" as UC14
+  usecase "UC15 Oznacz odbiór" as UC15
+  usecase "UC17 Zakończ kampanię" as UC17
+  usecase "UC16 Zamknij kampanie\npo terminie" as UC16
 }
 
-Guest -- UC01
-Guest -- UC02
-Guest -- UC04
 Guest -- UC06
+Guest -- UC04
+Guest -- UC02
+Guest -- UC01
 
-UC04 ..> UC03 : <<include>>
+UC04 .left.> UC03 : <<include>>
 UC05 ..> UC04 : <<extend>>
+note on link
+  warunek: {użytkownik
+  zmienia filtry}
+  punkt rozszerzenia:
+  filtrowanie wyników
+end note
 UC07 ..> UC06 : <<extend>>
+note on link
+  warunek: {użytkownik
+  zalogowany i kampania
+  przyjmuje zgłoszenia}
+  punkt rozszerzenia:
+  akcje uczestnika
+end note
 UC10 ..> UC11 : <<include>>
 UC12 ..> UC11 : <<include>>
 
@@ -59,21 +76,11 @@ Organizer -- UC12
 Organizer -- UC13
 Organizer -- UC14
 Organizer -- UC15
+Organizer -- UC17
 
-Time -- UC16
+UC16 -- Time
 
-note bottom of UC05
-  extend: warunek {użytkownik zmienia filtry},
-  punkt rozszerzenia: filtrowanie wyników
-end note
-
-note bottom of UC07
-  extend: warunek {użytkownik zalogowany
-  i kampania przyjmuje zgłoszenia},
-  punkt rozszerzenia: akcje uczestnika
-end note
-
-note top of Time
+note bottom of Time
   Zdarzenie czasowe:
   upływ terminu kampanii
 end note

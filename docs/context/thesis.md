@@ -22,13 +22,14 @@ Porównanie wydajności trzech metod wyszukiwania kampanii w promieniu:
 
 | Metoda | Opis |
 |---|---|
-| M1 | Haversine w Javie (pobranie kampanii z bazy, odległość i filtr liczone w aplikacji) |
+| M1 | Haversine w Javie: pobranie wszystkich aktywnych kampanii z bazy, odległość i filtr liczone w aplikacji, bez wstępnego zawężenia prostokątem; celowo naiwna linia bazowa (D22) |
 | M2 | `ST_DWithin` na `geography` bez indeksu przestrzennego |
 | M3 | `ST_DWithin` na `geography` z indeksem GiST |
 
 - Liczba kampanii: od 1 tys. do 1 mln.
 - Promienie: 1, 5, 20 km.
 - Pomiary wyłącznie lokalnie, na opisanym w pracy sprzęcie (moduł `bench/`).
+- Mierzone jest czyste zapytanie przestrzenne (bez liczenia ceny i bez filtrów cenowych, D14, D15).
 - Powiązane wymagania: NFR01 (wydajność), NFR02 (dokładność odległości).
 
 ## Harmonogram

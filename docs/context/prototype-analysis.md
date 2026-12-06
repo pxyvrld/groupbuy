@@ -4,6 +4,11 @@
 lokalnie w `../groupbuy-platform` (tylko do odczytu). Wcześniejszy projekt portfolio rozwijany
 etapami (gałęzie `week1`–`week6`).
 
+**Zasada (D02):** z prototypu przenosimy wyłącznie **strukturę**: listę ekranów, routing, typy
+danych (po dostosowaniu do API) i przepływy użytkownika. **Nie przenosimy wyglądu ani CSS.**
+Interfejs zostanie zaprojektowany od nowa na podstawie makiet przygotowanych przed implementacją;
+sposób stylowania wybierzemy po makietach.
+
 ## Stan prototypu
 
 | Obszar | Stan |
@@ -14,86 +19,78 @@ etapami (gałęzie `week1`–`week6`).
 | Baza | `docker-compose.yml` z obrazem `postgres:16` (bez PostGIS). |
 | Docs | README (portfolio), `progress.md`, `tech-stack.md`, `database_schema.md`, wireframe'y (5), screenshoty week1–week4 (desktop + mobile). |
 
-## Frontend: struktura
+## Co przenosimy (struktura)
 
-```
-src/
-  App.tsx            BrowserRouter + Header/Footer + Routes
-  main.tsx, index.css (reset, zmienne CSS), App.css (layout, siatka kart, media queries)
-  types/index.ts     Campaign, Pricing, PricingTier{min,max,pricePerPerson}, People, Category, Organizer
-  data/campaigns.ts  12 kampanii-atrap (obrazki z assets/)
-  components/        Header, Footer, Hero, HowItWorks, CampaignCard, Filters  (+ styles/*.css)
-  pages/             Home, Campaigns, CampaignDetails, Login, SignUp, Dashboard, CreateCampaign, NotFound (+ styles/*.css)
-  assets/            logo.png, timeicon.png, peopleicon.png, 12 zdjęć produktów
-```
+### Lista ekranów i routing
 
-Trasy: `/`, `/campaigns`, `/campaign/:id`, `/login`, `/signup`, `/dashboard`, `/create`, `*`.
-
-Styl wizualny (do zachowania): ciemny pasek nawigacji `#111827`, tło `#0d7e58`, akcent
-`#10B981`, białe karty z zaokrągleniami, pigułki kategorii i licznika czasu na zdjęciu,
-pasek postępu, lista progów z wyróżnieniem aktywnego, menu „hamburger” na telefonie.
-Zmienne w `index.css` (`--color-primary`, `--color-dark`, `--color-bg`, `--color-accent`),
-choć część CSS ma kolory wpisane na sztywno.
-
-## Co przenosimy
-
-| Element | Pliki | Uwagi |
+| Trasa w prototypie | Ekran | W nowej aplikacji |
 |---|---|---|
-| Konfiguracja Vite/TS/ESLint | `vite.config.js`, `tsconfig.json`, `eslint.config.js`, `index.html`, `package.json` | Dodać zależności ze stacku (TanStack Query, react-leaflet + leaflet, react-hook-form, zod). W `vite.config` proxy `/api` → `localhost:8080` dla trybu dev. |
-| Style globalne | `index.css`, `App.css` | Kolory sprowadzić do zmiennych CSS. |
-| Układ | `Header.tsx`, `Footer.tsx` + CSS | Linki zależne od stanu zalogowania (Zaloguj / Moje kampanie / Wyloguj). |
-| Strona główna | `Hero.tsx`, `HowItWorks.tsx`, `HomePage.tsx` + CSS | Teksty po polsku; kroki „Jak to działa” uzupełnić o odbiór osobisty. |
-| Karta kampanii | `CampaignCard.tsx` + CSS | Główny komponent listy, patrz zmiany niżej. |
-| Filtry | `Filters.tsx` + CSS | Rozszerzyć o promień i maks. cenę. |
-| Szczegóły | `CampaignDetailsPage.tsx` + CSS | Sekcje postępu, progów i dołączenia zostają. |
-| Formularze | `LoginPage`, `SignUpPage`, `CreateCampaignPage` + CSS | Zostaje wygląd; logika formularzy od nowa. |
-| Panel | `DashboardPage.tsx` + CSS | Zakładki „Moje kampanie” / „Dołączone” odpowiadają `GET /api/me/campaigns` i `GET /api/me/participations`. |
-| 404 | `NotFoundPage.tsx` + CSS | Tylko tłumaczenie. |
-| Grafiki | `assets/logo.png`, `timeicon.png`, `peopleicon.png`, `public/favicon.png` | Zdjęcia produktów tylko jako dane przykładowe (seed), nie w kodzie UI. |
+| `/` | Strona główna (hero, wyróżnione kampanie, „Jak to działa”) | Strona główna z wejściem do wyszukiwania w okolicy |
+| `/campaigns` | Lista kampanii z filtrami | Wyszukiwanie: mapa + lista, promień, fraza, kategoria, sortowanie (UC04, UC05) |
+| `/campaign/:id` | Szczegóły kampanii | Szczegóły z mapą punktu odbioru; akcje uczestnika i organizatora (UC06–UC08, UC12–UC15, UC17) |
+| `/login`, `/signup` | Logowanie, rejestracja | Bez zmian funkcjonalnych (UC01, UC02), JWT |
+| `/dashboard` | Panel: „Moje kampanie” / „Dołączone” | Bez zmian (UC09, UC14, FR17), dane z `GET /api/me/campaigns` i `GET /api/me/participations` |
+| `/create` | Formularz kampanii | Formularz z progami, mapą punktu odbioru i terminem odbioru (UC10, UC11); ten sam formularz do edycji (UC12) |
+| `*` | 404 | Bez zmian |
 
-## Co odrzucamy i dlaczego
+Trasy chronione: `/dashboard`, `/create`, edycja kampanii.
+
+### Typy danych (po dostosowaniu do API)
+
+Prototyp (`types/index.ts`) ma `Campaign` z zagnieżdżonymi `pricing`, `people`, `category`,
+`organizer`. Przenosimy podział na podtypy, ale pola zgodnie z `docs/api.md`:
+
+- `id: number` → UUID (`string`); trasy bez `parseInt`;
+- progi `{min, max, pricePerPerson}` → `{ minParticipants, unitPrice }` (zakres „do” liczony
+  z następnego progu);
+- `people.{current, capacity, minRequired}` → `participantCount`, `maxParticipants`, `minParticipants`;
+- `pricing.currentPrice` → `currentUnitPrice` (wyliczana na serwerze);
+- nowe: `pickup { lat, lng, address }`, `pickupTime`, `distanceKm`, `status` wg `CampaignStatus`;
+- kategorie wg enumu `Category` (FOOD, HOME, GARDEN, BEAUTY, SPORT, ELECTRONICS, OTHER);
+- usunięte: `slug`, `organizer.username`, `category.{icon,color}`.
+
+### Przepływy użytkownika
+
+- Przeglądanie bez logowania, logowanie dopiero przy akcji wymagającej konta (dołączenie,
+  utworzenie kampanii) — zgodne z D09 i diagramami 02a–02c.
+- Karta kampanii jako punkt wejścia do szczegółów; postęp zbiórki (liczba uczestników / limit)
+  i lista progów z wyróżnieniem aktywnego.
+- Panel z dwiema zakładkami (organizowane / dołączone) i przyciskiem tworzenia kampanii.
+- Formularz kampanii w sekcjach: dane produktu, ceny i progi, liczba uczestników, terminy.
+
+## Czego nie przenosimy i dlaczego
 
 | Element | Powód |
 |---|---|
+| Wygląd i wszystkie pliki CSS (`components/styles/*.css`, `pages/styles/*.css`, `index.css`, `App.css`) | Interfejs projektowany od nowa na podstawie makiet (D02). |
+| Kod komponentów JSX jako taki | Przeniesiona jest struktura ekranów, nie implementacja; komponenty powstaną według makiet. |
+| Grafiki (`assets/*`) | Nowa identyfikacja wizualna według makiet; zdjęcia produktów mogą posłużyć wyłącznie jako dane przykładowe (seed). |
 | `data/campaigns.ts` | Mock; dane pochodzą z API. |
 | Atrapa auth w `localStorage` (`user`, `username`) | Zastąpiona przez JWT (D09). |
 | `mockUser` i liczenie oszczędności w `DashboardPage` | Dane z API; „oszczędność” nie występuje w wymaganiach. |
-| Wyszukiwanie tekstowe po tytule w `Filters` | Brak w wymaganiach i w API (`/nearby` nie ma parametru tekstowego). |
-| Sortowanie „popular” i „price-desc” | API ma `distance`, `deadline`, `price` (rosnąco). |
-| `slug`, `Organizer.username`, `Category.{icon,color}` w typach | Brak w modelu danych; ikona i kolor kategorii jako słownik po stronie frontu. |
+| Sortowanie „popular” i po cenie | API ma `distance`, `deadline`, `newest` (D14). |
 | Cały backend prototypu | In-memory, `Long id`, własny format błędów, `ddl-auto=update`, brak PostGIS i JWT; nowy backend pisany od zera wg `docs/` (pakiety per funkcja, D01). |
 | `docker-compose.yml` prototypu | Obraz `postgres:16` bez PostGIS; nowy compose z `postgis/postgis:16-3.4`, backendem i frontendem z nginx (D12). |
 | README „dla rekruterów”, `progress.md`, `tech-stack.md` | Dokumenty portfolio, nie dotyczą pracy. |
 | Java 25 / Spring Boot 4 z prototypu | Stack pracy: Java 21 (LTS). |
 
-## Co trzeba zmienić przy przenoszeniu
+Wyszukiwanie tekstowe po tytule z prototypu wraca jako parametr `q` (D14).
 
-1. **Mocki → API.** Klient HTTP (`fetch` z nagłówkiem `Authorization`) + hooki TanStack Query
-   (`useNearbyCampaigns`, `useCampaign`, `useJoinCampaign`…). Obsługa błędów Problem Details
-   (`title`, `detail`, `errors` pól) i stanów ładowania.
-2. **Auth: localStorage-atrapa → JWT.** `AuthContext` przechowuje token z `POST /api/auth/login`
-   (localStorage, ważność 1 h, `expiresIn`), pobiera `/api/me`, wylogowuje po 401 lub wygaśnięciu.
-   Chronione trasy: `/dashboard`, `/create`, edycja kampanii.
-3. **UI po polsku.** Wszystkie teksty, formaty dat `pl-PL`, waluta `zł`. `Footer`: aktualny rok,
-   bez linków portfolio.
-4. **`id: number` → UUID (`string`).** Trasy `/campaign/:id` bez `parseInt`; klucze list po UUID.
-5. **Typy zgodne z API.** `CampaignSummary` (z `/nearby`, z `distanceKm`) i `CampaignDetails`.
-   Progi: `{ minParticipants, unitPrice }` zamiast `{min, max, pricePerPerson}`; zakres „do” liczony
-   z następnego progu. `currentUnitPrice`, `participants`, `maxParticipants`, `minParticipants`
-   zamiast `people`/`pricing`. Kategorie wg enumu `Category` (FOOD, HOME, GARDEN, BEAUTY, SPORT,
-   ELECTRONICS, OTHER). Statusy wg `CampaignStatus`.
-6. **Brak mapy → react-leaflet.** Nowe komponenty: mapa z pinezkami wyników i okręgiem promienia,
-   wybór lokalizacji (Geolocation API lub kliknięcie), wybór punktu odbioru w formularzu.
-   Strona `/campaigns` jako widok mapa + lista (FR06). Atrybucja OSM (NFR07).
-7. **Odległość i punkt odbioru.** Karta pokazuje `distanceKm` i adres odbioru; szczegóły pokazują
-   punkt na mapie i termin odbioru.
-8. **`CampaignCard`.** Licznik czasu: jeden wspólny interwał zamiast `setInterval` co sekundę w każdej
-   karcie; usunąć zagnieżdżony `<button>` w `<Link>` (niepoprawny HTML); poprawić `campaign. id` (spacje).
-   Pasek postępu względem `maxParticipants`, znacznik minimum.
-9. **Formularz kampanii.** react-hook-form + zod: dynamiczna lista progów (`useFieldArray`), walidacja
-   reguł z `03a` (progi rosnące wg liczby, malejące wg ceny, `min ≤ max`, `pickupTime > deadline`,
-   terminy w przyszłości), punkt odbioru na mapie, termin odbioru (brak w prototypie).
-10. **Szczegóły kampanii.** Przycisk „Dołącz” / „Zrezygnuj” zależnie od stanu uczestnictwa i statusu;
-    widok organizatora: lista uczestników, „Oznacz odbiór”, „Anuluj”, „Edytuj”.
-11. **Responsywność.** Media queries z `App.css` odwołują się do klas innych komponentów
-    (`.hero`, `.filters`); przenieść je do plików CSS komponentów.
+## Co trzeba zmienić względem prototypu
+
+1. **Mocki → API.** Klient HTTP z nagłówkiem `Authorization` + hooki TanStack Query. Obsługa
+   błędów Problem Details i stanów ładowania.
+2. **Auth: atrapa → JWT.** `AuthContext` z tokenem z `POST /api/auth/login` (localStorage, 1 h),
+   `/api/me`, wylogowanie po 401 lub wygaśnięciu; chronione trasy.
+3. **UI po polsku.** Teksty, formaty dat `pl-PL`, waluta `zł`.
+4. **Mapa (react-leaflet).** Wyniki jako pinezki z okręgiem promienia, wybór lokalizacji
+   (Geolocation API lub kliknięcie, ostatnia lokalizacja w `localStorage`, D24), wybór punktu
+   odbioru w formularzu, atrybucja OSM (NFR07).
+5. **Formularz kampanii.** react-hook-form + zod: dynamiczna lista progów, walidacja reguł z `03a`,
+   adres URL zdjęcia (D20), termin odbioru.
+6. **Szczegóły kampanii.** „Dołącz” / „Zrezygnuj” zależnie od stanu uczestnictwa i statusu; widok
+   organizatora: lista uczestników, „Oznacz odbiór”, „Zakończ kampanię”, „Anuluj”, „Edytuj”
+   (tylko bez aktywnych uczestnictw, D16).
+7. **Uwagi do kodu prototypu, których nie powtarzamy:** licznik czasu z `setInterval` w każdej
+   karcie, `<button>` zagnieżdżony w `<Link>`, media queries w `App.css` odwołujące się do klas
+   innych komponentów, kolory wpisane na sztywno obok zmiennych CSS.

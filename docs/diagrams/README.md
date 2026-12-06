@@ -1,11 +1,28 @@
 # Diagramy projektowe
 
-Źródła: PlantUML (`*.puml`) + wspólny styl `_style.iuml` (czarno-biały, do druku).
-Obrazy: PNG 300 dpi.
+Źródła: PlantUML (`*.puml`) + wspólny styl `_style.iuml` (czarno-biały, Arial, czcionka 10 pt,
+notatki i etykiety 9 pt). Obrazy: SVG (do wstawienia do pracy) i PNG 300 dpi (podgląd w repozytorium).
+Obrazy nie mają tytułów; podpis „Rys. X.Y” jest pod rysunkiem w dokumencie pracy, pełne nazwy
+diagramów są w tabeli niżej.
 
-Renderowanie po zmianach:
+## Renderowanie
 
-    plantuml -tpng -charset UTF-8 -DPLANTUML_LIMIT_SIZE=16384 [0-9]*.puml
+Wymagania: Java 21, Graphviz (`winget install Graphviz.Graphviz`), PlantUML w `tools/plantuml.jar`
+(`net.sourceforge.plantuml:plantuml` z Maven Central; katalog `tools/` jest w `.gitignore`).
+
+PowerShell, z katalogu głównego repozytorium:
+
+```powershell
+$env:GRAPHVIZ_DOT = "C:\Program Files\Graphviz\bin\dot.exe"
+java -jar tools/plantuml.jar -tsvg -charset UTF-8 docs/diagrams
+java -jar tools/plantuml.jar -tpng -charset UTF-8 "-DPLANTUML_LIMIT_SIZE=16384" docs/diagrams
+```
+
+`GRAPHVIZ_DOT` wskazuje zainstalowany Graphviz (bez tego PlantUML może użyć starszej wersji).
+`PLANTUML_LIMIT_SIZE` zapobiega przycięciu PNG szerszych niż 4096 px.
+
+SVG odwołują się do czcionki Arial (`font-family="Arial"`), nie osadzają pliku czcionki; Word na
+Windows ma Arial, polskie znaki są zapisane w UTF-8.
 
 > Przed wstawieniem do pracy każdy diagram należy sprawdzić względem wymagań i kodu.
 
@@ -18,21 +35,37 @@ Renderowanie po zmianach:
 
 ## Spis diagramów
 
-| Plik | Rodzaj (UML 2.5.1) | Kategoria | Rozdz. pracy |
-|---|---|---|---|
-| 01-use-cases | Diagram przypadków użycia | zachowanie | 4.3 |
-| 02a-flow-find-and-join | Diagram aktywności z partycjami | zachowanie | 4.4 |
-| 02b-flow-create-campaign | Diagram aktywności z partycjami | zachowanie | 4.4 |
-| 03a-class-domain | Diagram klas: model dziedziny + OCL | struktura | 4.6 |
-| 03b-class-design | Diagram klas: projekt warstw | struktura | 4.6 / 5.1 |
-| 04-erd | Diagram związków encji (IE) | model danych (poza UML) | 4.5 |
-| 05-campaign-states | Diagram maszyny stanów (behawioralnej) | zachowanie | 4.8 |
-| 06a-seq-nearby | Diagram sekwencji | interakcja | 4.7 |
-| 06b-seq-join | Diagram sekwencji | interakcja | 4.7 |
-| 06c-seq-login | Diagram sekwencji | interakcja | 4.7 |
-| 06d-seq-scheduler | Diagram sekwencji | interakcja | 4.7 |
-| 07-components | Diagram komponentów | struktura | 4.9 |
-| 08-deployment | Diagram wdrożenia | struktura | 4.9 / 5.7 |
+Szerokość w pracy: przy której rysunek mieści się na stronie A4 pionowej (pole tekstu ok. 16 × 23 cm);
+czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
+
+| Plik | Pełna nazwa (podpis) | Rodzaj (UML 2.5.1) | Rozdz. | Szer. w pracy | Czcionka | Strona |
+|---|---|---|---|---|---|---|
+| 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 13,9 cm | 7,2 pt | pionowa |
+| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 13,2 cm | 7,7 pt | pionowa |
+| 02b-flow-create-campaign | Diagram aktywności: utworzenie kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,3 pt | pionowa |
+| 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
+| 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 14,2 cm | 8,3 pt | pionowa |
+| 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,0 pt | pionowa |
+| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 15,6 cm | 8,4 pt | pionowa |
+| 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,9 pt | pionowa |
+| 05-campaign-states | Diagram maszyny stanów kampanii | maszyny stanów | 4.8 | 16,0 cm | 7,8 pt | pionowa |
+| 06a-seq-nearby | Diagram sekwencji: wyszukiwanie kampanii w promieniu | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
+| 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 6,9 pt | pionowa |
+| 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
+| 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
+| 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT przy żądaniu chronionym | sekwencji | 4.7 | 14,3 cm | 10,0 pt | pionowa |
+| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,4 pt | pionowa |
+| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
+
+Diagramy sekwencji o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je
+wysokość ok. 16 cm), dlatego wszystkie są na stronie pionowej.
+
+## Zasada nazewnictwa
+
+Identyfikatory z kodu po angielsku: klasy, atrybuty, operacje, linie życia, tabele, kolumny,
+endpointy. Stany na diagramie stanów nazwane jak wartości enuma `CampaignStatus`; stan złożony
+„Aktywna” jest po polsku, bo nie istnieje w kodzie. Przypadki użycia, akcje na diagramach
+aktywności, notatki i opisy po polsku.
 
 ## Definicje i użyte elementy notacji
 
@@ -50,84 +83,109 @@ cel (przypadek użycia) w granicach systemu (podmiot). Nie pokazuje kolejności 
 - **`<<include>>`**: przypadek bazowy zawsze wykonuje przypadek włączany (UC04 zawsze ustala lokalizację).
   Strzałka od bazowego do włączanego.
 - **`<<extend>>`**: przypadek rozszerzający może się wykonać warunkowo w nazwanym **punkcie rozszerzenia**
-  bazowego. Strzałka od rozszerzającego do bazowego, warunek w notatce.
+  bazowego. Strzałka od rozszerzającego do bazowego; warunek i punkt rozszerzenia w notatce
+  przypiętej do relacji.
 
 **Decyzja projektowa do obrony:** „Zaloguj się” jest osobnym przypadkiem użycia, a nie `<<include>>`
 w przypadkach chronionych. Uwierzytelnienie jest warunkiem wstępnym, a `<<include>>` dla warunków
-wstępnych to częsty błąd modelowania.
+wstępnych to częsty błąd modelowania. UC17 „Zakończ kampanię” odpowiada operacji `complete()`;
+UC15 „Oznacz odbiór” dotyczy pojedynczego uczestnictwa (`markPickedUp()`).
 
-### Diagram aktywności (02a, 02b)
+### Diagram aktywności (02a, 02b, 02c)
 
 **Co to jest:** modeluje przepływ sterowania między akcjami w procesie, w tym decyzje, współbieżność
 i odpowiedzialność uczestników.
 
-**Elementy:** węzeł początkowy (pełne koło), akcje (prostokąty zaokrąglone), węzeł decyzyjny i węzeł
-scalenia (romb) z **dozorami** w nawiasach kwadratowych, **rozwidlenie i złączenie** (gruba belka:
-mapa i lista rysowane równolegle), **partycje** (tory: Użytkownik, Aplikacja kliencka, Serwer),
-węzeł końcowy aktywności (koło w kole).
+**Elementy:** węzeł początkowy (pełne koło), akcje (prostokąty zaokrąglone) nazwane biznesowo,
+węzeł decyzyjny i węzeł scalenia (romb) z **dozorami** w nawiasach kwadratowych, **rozwidlenie
+i złączenie** (gruba belka: mapa i lista rysowane równolegle), **partycje** (tory: Użytkownik,
+Aplikacja kliencka, Serwer), **pętla** (powrót do edycji formularza w 02b), węzeł końcowy aktywności
+(koło w kole). Akcje „Zaloguj się (UC02)” i „Dołącz do kampanii (02c)” to wywołania innych
+zachowań (CallBehaviorAction); odwołanie podano w nawiasie.
 
-### Diagram klas (03a, 03b)
+### Diagram klas (03a, 03b, 03c)
 
 **Co to jest:** statyczna struktura systemu: klasy, ich atrybuty i operacje oraz związki między nimi.
 
 **Elementy w 03a (model dziedziny):**
 - atrybuty z widocznością (`-` prywatny, `+` publiczny), typem i **krotnością** (`[0..1]`),
-- **atrybuty pochodne** oznaczone `/` (`/currentUnitPrice`), wyliczane według reguły `derive` w OCL,
+- **typy prymitywne** `<<primitive>>` (UUID, DateTime, Decimal) obok standardowych typów UML
+  (Integer, Real, String, Boolean),
+- **atrybuty pochodne** oznaczone `/` (`/participantCount`, `/currentUnitPrice`), wyliczane według
+  reguły `derive` w OCL (w bazie `participant_count` jest przechowywany, D23),
 - **asocjacje** z nazwą, kierunkiem czytania (`>`), **nazwami ról** i krotnościami na obu końcach,
 - **kompozycja** (wypełniony romb): progi cenowe nie istnieją bez kampanii, `{ordered}` ustala kolejność,
 - **klasa asocjacyjna** `Participation`: asocjacja User–Campaign, która ma własne atrybuty (status, data),
 - **typ danych** `<<dataType>>` GeoPoint (wartość bez tożsamości) i **wyliczenia** `<<enumeration>>`,
-- **ograniczenia OCL** (`inv`, `derive`) w notatce: niezmienniki, które implementacja musi zachować.
+- **ograniczenia OCL** (`inv`, `derive`) w notatce, w tym unikalność e-maila
+  `User.allInstances()->isUnique(email)` i próg w limicie miejsc.
 
-**Elementy w 03b (projekt):** stereotypy warstw (`<<controller>>`, `<<service>>`, `<<repository>>`,
-`<<dto>>`), interfejsy, **generalizacja** interfejsów, **zależności** `<<use>>` (linia przerywana).
+**Elementy w 03b i 03c (projekt):** pakiety per funkcja z warstwami `web` / `service` /
+`persistence` w środku (D01), stereotypy (`<<controller>>`, `<<service>>`, `<<repository>>`,
+`<<dto>>`, `<<projection>>`, `<<scheduler>>`), klasa abstrakcyjna `java.time.Clock`,
+**szablon** `JpaRepository<T, ID>` i **elementy związane** `JpaRepository<T -> Campaign, ID -> UUID>`
+z zależnością `<<bind>>`, **generalizacja** interfejsów, **zależności** `<<use>>` i `<<create>>`.
+03c: zapytania `CampaignSearchRepository` to natywne zapytania PostGIS (`ST_DWithin`, `ST_Distance`)
+na `geography(Point,4326)` z indeksem GiST; punkt JTS w kolejności (lng, lat).
 
-### Diagram związków encji (04)
+### Fizyczny model danych (04)
 
-**Co to jest:** model logiczny/fizyczny bazy danych: tabele, kolumny, klucze i związki. Notacja
+**Co to jest:** model fizyczny bazy danych: tabele, kolumny, klucze i związki. Notacja
 Information Engineering („kurza łapka”) pokazuje krotność na końcach linii: `||` dokładnie jeden,
 `o{` zero lub wiele, `|{` jeden lub wiele. Dodatkowo: ograniczenia `CHECK`, `UNIQUE`, akcje `ON DELETE`
-i indeksy (w tym przestrzenny **GiST**).
+i indeksy (w tym przestrzenny **GiST**). „Co najmniej jeden próg” pilnuje walidacja aplikacji.
 
 ### Diagram maszyny stanów (05)
 
 **Co to jest:** dopuszczalne stany obiektu (kampanii) i przejścia między nimi wyzwalane zdarzeniami.
 
 **Elementy:**
-- **przejście** opisane jako `zdarzenie [dozór] / efekt`,
-- **stan złożony** „Aktywna” z podstanami OPEN i THRESHOLD_REACHED: przejście `anuluj()` wychodzące
-  z brzegu stanu złożonego dotyczy każdego podstanu (bez powielania strzałek),
+- **przejście** opisane jako `zdarzenie [dozór]`; zdarzenia to wywołania operacji z 03a
+  (`join()`, `leave()`, `cancel()`, `complete()`, `closeAfterDeadline()`),
+- **stan złożony** „Aktywna” z podstanami OPEN i THRESHOLD_REACHED: przejście `cancel()` wychodzące
+  z brzegu stanu złożonego dotyczy każdego podstanu (bez powielania strzałek); „Aktywna” nie jest
+  wartością w bazie,
 - **przejścia wewnętrzne** zapisane w stanie: obsługują zdarzenie bez zmiany stanu,
-- **zdarzenie zmiany** `when(now >= deadline)`: wyzwalane, gdy warunek staje się prawdziwy,
 - **pseudostan wyboru** (romb) z dozorami `[n >= min]` i `[else]`,
-- pseudostan początkowy i stan końcowy.
+- pseudostan początkowy (bez etykiety przejścia) i stan końcowy.
 
-### Diagram sekwencji (06a–06d)
+Cena bieżąca jest atrybutem pochodnym, więc przejścia nie mają efektu „przelicz cenę”.
 
-**Co to jest:** interakcja jako uporządkowana w czasie wymiana komunikatów między linią życia
+### Diagram sekwencji (06a–06e)
+
+**Co to jest:** interakcja jako uporządkowana w czasie wymiana komunikatów między liniami życia
 obiektów.
 
 **Elementy:**
 - **linie życia** w formacie `nazwa : Typ` (lub `:Typ` dla anonimowej instancji),
 - **komunikaty synchroniczne** (pełny grot) i **odpowiedzi** (linia przerywana),
+- **komunikaty znalezione i utracone** (bramki na brzegu diagramu): żądanie HTTP przychodzi od
+  aplikacji klienckiej, która nie jest pokazana jako linia życia, żeby diagram zmieścił się
+  na stronie; przebieg po stronie klienta pokazują diagramy aktywności 02a i 02c,
 - **specyfikacje wykonania** (paski aktywacji),
-- **fragmenty łączone:** `alt` (alternatywa), `opt` (opcja), `loop` (pętla), `par` (współbieżność),
-  `critical` (region krytyczny: blokada rekordu w 06b), `ref` (odwołanie do innej interakcji),
+- **fragmenty łączone:** `alt`, `opt`, `loop`, `par`, `critical` (region krytyczny: blokada wiersza
+  kampanii w 06b, kończy się na COMMIT/ROLLBACK), `ref` (odwołanie do 06e),
+- linia życia `:TransactionManager`: komunikaty `getTransaction()`, `commit()`, `rollback()`
+  wysyła proxy `@Transactional`, nie kod serwisu (notatka na diagramach 06b i 06d),
 - numeracja komunikatów.
 
 ### Diagram komponentów (07)
 
 **Co to jest:** podział systemu na wymienne moduły (komponenty) i ich połączenia przez interfejsy.
 
-**Elementy:** komponenty i podsystemy `<<subsystem>>`, **interfejsy udostępniane** (notacja „lizaka”),
-**interfejsy wymagane** (zależność od interfejsu), zależności `<<use>>` między komponentami.
+**Elementy:** komponenty i podsystemy `<<subsystem>>`, **porty** na brzegu podsystemu serwerowego,
+**łączniki delegujące** `<<delegate>>` od portów do komponentów wewnętrznych, **łączniki składające**
+w notacji „kula i gniazdo” (interfejs udostępniany i wymagany), zależności `<<use>>` między
+komponentami. Bez protokołów i portów sieciowych (te są na 08, D12).
 
 ### Diagram wdrożenia (08)
 
 **Co to jest:** fizyczne rozmieszczenie artefaktów oprogramowania na węzłach sprzętowych
 i programowych oraz ścieżki komunikacji.
 
-**Elementy:** węzły `<<device>>` (sprzęt) i `<<executionEnvironment>>` (środowisko uruchomieniowe:
-przeglądarka, JVM, PostgreSQL), **artefakty** `<<artifact>>` (backend.jar, dist/), **ścieżki komunikacji**
-ze stereotypem protokołu. Stereotyp `<<container>>` (kontener Dockera) jest stereotypem
-zdefiniowanym na potrzeby projektu (rozszerzenie profilu), co należy zaznaczyć w opisie w pracy.
+**Elementy:** węzły `<<device>>` (sprzęt) i `<<executionEnvironment>>` (przeglądarka, Docker Engine),
+**artefakty** `<<artifact>>` (backend.jar, dist/), **manifestacja** `<<manifest>>` artefaktów
+w podsystemach z diagramu 07, **ścieżki komunikacji** ze stereotypem protokołu (HTTPS produkcyjnie,
+HTTP lokalnie, reverse proxy `/api`, JDBC). Stereotyp `<<container>>` (kontener Dockera) jest
+stereotypem zdefiniowanym na potrzeby projektu (rozszerzenie ExecutionEnvironment), co należy
+zaznaczyć w opisie w pracy.

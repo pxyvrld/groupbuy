@@ -1,10 +1,22 @@
-' Wspólny styl diagramów (czarno-biały, czytelny w druku)
+' Wspólny styl diagramów: czarno-biały, Arial, jednolite rozmiary czcionek (druk A4)
 skinparam dpi 300
-skinparam defaultFontName DejaVu Sans
-skinparam defaultFontSize 11
-skinparam shadowing false
 skinparam monochrome true
-skinparam roundcorner 8
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName Arial
+skinparam defaultFontSize 10
 skinparam ArrowColor black
-skinparam noteBackgroundColor #F5F5F5
+skinparam ArrowFontSize 9
+skinparam NoteFontSize 9
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor black
+skinparam StereotypeFontSize 9
 skinparam packageStyle rectangle
+skinparam PackageFontSize 10
+skinparam ClassAttributeIconSize 0
+skinparam SequenceGroupFontSize 9
+skinparam SequenceGroupHeaderFontSize 9
+skinparam SequenceReferenceFontSize 9
+skinparam SequenceMessageAlign left
+skinparam MaxMessageSize 220
+skinparam Padding 2

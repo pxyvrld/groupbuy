@@ -1,48 +1,59 @@
 @startuml 06a-seq-nearby
 !include _style.iuml
+hide footbox
 autonumber
-autoactivate on
-title Diagram sekwencji: wyszukiwanie kampanii w promieniu (UML 2.5.1)
 
-actor "u : Użytkownik" as U
-participant ":AplikacjaKliencka" as SPA
-participant ":CampaignSearchController" as C
-participant ":CampaignSearchService" as S
-participant ":CampaignRepository" as R
-database ":PostgreSQL/PostGIS" as DB
+participant ":CampaignSearch\nController" as C
+participant ":CampaignSearch\nService" as S
+participant ":CampaignSearch\nRepository" as R
+participant ":PriceTier\nRepository" as PT
+database ":PostgreSQL" as DB
 
-U -> SPA : ustawLokalizacjęIPromień(lat, lng, R)
-SPA -> C : GET /api/campaigns/nearby?lat&lng&radiusKm&sort
-C -> C : walidujParametry()
-return
+[-> C : GET /api/campaigns/nearby\n?lat&lng&radiusKm&q\n&category&sort&page&size
+activate C
+C -> C : validate(query)
 alt parametry niepoprawne
-  C --> SPA : 400 Bad Request (Problem Details)
-  SPA --> U : komunikat o błędzie
+  [<-- C : 400 Bad Request\n(Problem Details)
 else parametry poprawne
-  C -> S : findNearby(point, R*1000, filtry, strona)
-  S -> R : findWithinRadius(point, R*1000, filtry, strona)
-  R -> DB : SELECT …, ST_Distance(pickup_location, :p) AS d\nWHERE ST_DWithin(pickup_location, :p, :r)\n[AND filtry] ORDER BY d LIMIT :size OFFSET :off
-  note right of DB
-    Planista używa indeksu GiST
-    (filtr prostokątem ograniczającym),
-    potem dokładny test odległości.
-  end note
-  return wiersze + odległość
-  return Page<CampaignSummary>
-  loop dla każdej kampanii na stronie
-    S -> S : wyznaczCenęWgProgów()
-    return
+  C -> S : findNearby(point,\nradiusM, filters, page)
+  activate S
+  S -> R : findWithinRadius(p, r,\nfilters, page)
+  activate R
+  R -> DB : SELECT ... ST_Distance\nWHERE ST_DWithin\nORDER BY ... LIMIT
+  activate DB
+  DB --> R : wiersze strony
+  deactivate DB
+  R --> S : List<CampaignSummary>
+  deactivate R
+  S -> R : countWithinRadius(p, r,\nfilters)
+  activate R
+  R -> DB : SELECT count(*)\nWHERE ST_DWithin
+  activate DB
+  DB --> R : liczba wyników
+  deactivate DB
+  R --> S : totalElements
+  deactivate R
+  S -> PT : findByCampaignIdIn(ids)
+  activate PT
+  PT -> DB : SELECT ... FROM\nprice_tiers WHERE\ncampaign_id IN (...)
+  activate DB
+  DB --> PT : progi
+  deactivate DB
+  PT --> S : List<PriceTier>
+  deactivate PT
+  loop każda kampania strony
+    S -> S : unitPriceFor(tiers,\nparticipantCount)
   end
-  return Page<CampaignSummary>
-  C --> SPA : 200 OK, JSON
-  deactivate C
-  par
-    SPA -> SPA : rysujZnacznikiNaMapie()
-    return
-  else
-    SPA -> SPA : renderujListęZOdległością()
-    return
-  end
-  SPA --> U : mapa i lista kampanii
+  S --> C : Page<CampaignSummaryDto>
+  deactivate S
+  [<-- C : 200 OK (JSON)
 end
+deactivate C
+
+note over S, R
+  Planista używa indeksu GiST (filtr prostokątem
+  ograniczającym), potem dokładny test odległości.
+  Pomiary (część badawcza) dotyczą tylko zapytania
+  przestrzennego (kroki 4–5).
+end note
 @enduml

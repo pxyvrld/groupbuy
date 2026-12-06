@@ -1,12 +1,14 @@
 @startuml 06d-seq-scheduler
 !include _style.iuml
+hide footbox
 autonumber
-title Diagram sekwencji: zamykanie kampanii po terminie (UML 2.5.1)
 
-participant ":Harmonogram\n(@Scheduled, co 1 min)" as T
-participant ":CampaignDeadlineScheduler" as S
+participant ":TaskScheduler" as T
+participant ":CampaignDeadline\nScheduler" as S
 participant ":Clock" as CL
-participant ":CampaignRepository" as R
+participant ":Campaign\nService" as CS
+participant ":Transaction\nManager" as TM
+participant ":Campaign\nRepository" as R
 participant "c : Campaign" as C
 database ":PostgreSQL" as DB
 
@@ -16,34 +18,47 @@ S -> CL : instant()
 activate CL
 CL --> S : now
 deactivate CL
-S -> DB : BEGIN
-S -> R : findExpired(now)
-activate R
-R -> DB : SELECT … WHERE status IN ('OPEN','THRESHOLD_REACHED')\nAND deadline <= :now FOR UPDATE SKIP LOCKED
-DB --> R : wiersze
-R --> S : kampanie
-deactivate R
-loop dla każdej kampanii c
-  S -> C : closeAfterDeadline()
-  activate C
-  alt n >= minParticipants
-    C -> C : status := CLOSED
-  else
-    C -> C : status := CANCELLED
-  end
-  C --> S
-  deactivate C
-  S -> R : save(c)
+loop dopóki partia niepusta (k > 0)
+  S -> CS : closeExpiredBatch(now, 100)
+  activate CS
+  CS -> TM : getTransaction()
+  activate TM
+  TM -> DB : BEGIN
+  deactivate TM
+  CS -> R : findExpiredBatch(now, 100)
   activate R
-  R -> DB : UPDATE campaigns SET status = …
+  R -> DB : SELECT ... WHERE status\nIN ('OPEN',\n'THRESHOLD_REACHED')\nAND deadline <= :now\nLIMIT 100 FOR UPDATE\nSKIP LOCKED
+  R --> CS : kampanie (k)
   deactivate R
+  loop dla każdej kampanii c
+    CS -> C : closeAfterDeadline()
+    activate C
+    alt participantCount\n>= minParticipants
+      C -> C : status := CLOSED
+    else
+      C -> C : status := CANCELLED
+    end
+    C --> CS
+    deactivate C
+  end
+  CS -> TM : commit()
+  activate TM
+  TM -> DB : UPDATE campaigns; COMMIT
+  deactivate TM
+  CS --> S : k
+  deactivate CS
 end
-S -> DB : COMMIT
 deactivate S
 
-note over S, R
-  Clock wstrzykiwany jako zależność,
-  co pozwala testować logikę terminów
-  bez czekania na upływ czasu.
+note over CS, TM
+  Transakcję otwiera i zamyka proxy
+  @Transactional metody closeExpiredBatch().
+end note
+
+note over R, DB
+  Partie po 100 w osobnych transakcjach: krótkie
+  blokady; SKIP LOCKED pomija kampanie zablokowane
+  przez trwające dołączenia (D10). Clock
+  wstrzykiwany: testy terminów bez czekania (D11).
 end note
 @enduml

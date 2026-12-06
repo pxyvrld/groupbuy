@@ -26,19 +26,19 @@ uczestnikiem każdy, kto do niej dołączył.
 |---|---|
 | FR01 | System umożliwia rejestrację konta (e-mail, nazwa wyświetlana, hasło). |
 | FR02 | System umożliwia logowanie i wylogowanie. |
-| FR03 | Użytkownik może ustalić swoją lokalizację: z przeglądarki (Geolocation API) lub przez kliknięcie na mapie. |
+| FR03 | Użytkownik może ustalić swoją lokalizację: z przeglądarki (Geolocation API) lub przez kliknięcie na mapie. Ostatnio wybraną lokalizację zapamiętuje przeglądarka (`localStorage`); serwer jej nie przechowuje. |
 | FR04 | System wyszukuje kampanie, których punkt odbioru leży w promieniu R km od lokalizacji użytkownika. |
-| FR05 | Wyniki można filtrować (kategoria, maksymalna cena, termin) i sortować (odległość, termin, cena). |
+| FR05 | Wyniki można zawęzić frazą w tytule i kategorią oraz sortować według odległości (domyślnie), terminu lub daty utworzenia (najnowsze). |
 | FR06 | Kampanie są prezentowane jednocześnie na mapie i na liście, z odległością w km. |
 | FR07 | Szczegóły kampanii zawierają: opis, progi cenowe, aktualną cenę, liczbę uczestników, limit miejsc, punkt i termin odbioru. |
 | FR08 | Zalogowany użytkownik może dołączyć do otwartej kampanii przed terminem, jeśli są wolne miejsca. |
-| FR09 | Uczestnik może zrezygnować z udziału, dopóki kampania nie jest zamknięta. |
+| FR09 | Uczestnik może zrezygnować z udziału, gdy kampania jest w stanie OPEN lub THRESHOLD_REACHED i nie minął termin. Ponowne dołączenie przywraca wcześniejsze uczestnictwo. |
 | FR10 | Aktualna cena jednostkowa jest wyznaczana według progów cenowych na podstawie liczby uczestników. |
 | FR11 | Kampania ma limit miejsc. Liczba aktywnych uczestników nigdy nie przekracza limitu, także przy jednoczesnych zgłoszeniach. |
 | FR12 | Zalogowany użytkownik może utworzyć kampanię, wskazując punkt odbioru na mapie oraz progi cenowe. |
-| FR13 | Organizator może edytować kampanię (do pierwszego uczestnika) i anulować ją (przed realizacją). |
-| FR14 | System automatycznie zamyka kampanię po terminie: realizuje ją, gdy osiągnięto minimalną liczbę uczestników, w przeciwnym razie anuluje. |
-| FR15 | Organizator widzi listę uczestników i może oznaczyć odbiór towaru. |
+| FR13 | Organizator może edytować kampanię, dopóki nie ma aktywnych uczestnictw, i anulować ją przed realizacją. |
+| FR14 | System automatycznie zamyka kampanię po terminie: przechodzi ona do oczekiwania na odbiór (CLOSED), gdy osiągnięto minimalną liczbę uczestników, w przeciwnym razie zostaje anulowana. |
+| FR15 | Organizator widzi listę uczestników, oznacza odbiór towaru przez poszczególnych uczestników i ręcznie kończy (realizuje) zamkniętą kampanię; zakończenie nie wymaga odbioru przez wszystkich. |
 | FR16 | Uczestnik widzi listę swoich kampanii (aktywne, zakończone). |
 | FR17 | Organizator widzi listę swoich kampanii ze statusami. |
 
@@ -63,4 +63,6 @@ uczestnikiem każdy, kto do niej dołączył.
 | Minimalna liczba uczestników | Liczba potrzebna do realizacji kampanii. |
 | Punkt odbioru | Miejsce (współrzędne + adres), w którym uczestnicy odbierają towar. |
 | Promień wyszukiwania | Odległość w km od lokalizacji użytkownika, w której szukane są kampanie. |
-| Uczestnictwo | Zgłoszenie użytkownika do kampanii (aktywne, anulowane, odebrane). |
+| Uczestnictwo | Zgłoszenie użytkownika do kampanii na jedną sztukę towaru (aktywne, anulowane, odebrane). |
+| Liczba uczestników | Liczba uczestnictw aktywnych i odebranych w kampanii; od niej zależy cena bieżąca. |
+| Cena bieżąca | Cena jednostkowa wynikająca z progów i liczby uczestników; wyliczana, nieprzechowywana. |

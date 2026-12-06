@@ -1,0 +1,33 @@
+@startuml 02c-flow-join-campaign
+!include _style.iuml
+
+|Uczestnik|
+start
+:Wybierz „Dołącz”
+w szczegółach kampanii;
+|Aplikacja kliencka|
+if () then ([niezalogowany])
+  |Uczestnik|
+  :Zaloguj się (UC02);
+else ([zalogowany])
+endif
+|Aplikacja kliencka|
+:Zleć dołączenie;
+|Serwer|
+:Zablokuj kampanię\ndo końca transakcji;
+:Sprawdź status, termin,\nwolne miejsca i udział;
+if () then ([warunki spełnione])
+  if () then ([wcześniejszy udział\nanulowany])
+    :Reaktywuj\nuczestnictwo;
+  else ([brak udziału])
+    :Zapisz nowe\nuczestnictwo;
+  endif
+  :Zwiększ liczbę uczestników,\nzaktualizuj status;
+  |Aplikacja kliencka|
+  :Pokaż potwierdzenie,\nnową cenę i liczbę uczestników;
+else ([warunki niespełnione])
+  |Aplikacja kliencka|
+  :Pokaż przyczynę\nodmowy;
+endif
+stop
+@enduml

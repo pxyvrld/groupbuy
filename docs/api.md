@@ -8,7 +8,7 @@
 | Metoda | Ścieżka | Dostęp | Opis |
 |---|---|---|---|
 | POST | `/api/auth/register` | publiczny | Rejestracja. Body: `email`, `displayName`, `password`. 201 |
-| POST | `/api/auth/login` | publiczny | Logowanie. Body: `email`, `password`. 200 `{ "token": "...", "expiresIn": 3600 }` |
+| POST | `/api/auth/login` | publiczny | Logowanie. Body: `email`, `password`. 200 `{ "token": "...", "expiresIn": 3600 }`; 401 przy błędnych danych |
 | GET | `/api/me` | zalogowany | Dane użytkownika |
 
 ## Kampanie
@@ -18,10 +18,12 @@
 | GET | `/api/campaigns/nearby` | publiczny | Wyszukiwanie w promieniu (parametry niżej) |
 | GET | `/api/campaigns/{id}` | publiczny | Szczegóły, progi, aktualna cena, liczba uczestników |
 | POST | `/api/campaigns` | zalogowany | Utworzenie kampanii. 201 + `Location` |
-| PUT | `/api/campaigns/{id}` | autor | Edycja (tylko bez uczestników) |
-| POST | `/api/campaigns/{id}/cancel` | autor | Anulowanie |
-| POST | `/api/campaigns/{id}/complete` | autor | Oznaczenie realizacji (po odbiorze) |
+| PUT | `/api/campaigns/{id}` | autor | Edycja; tylko bez uczestnictw `ACTIVE`, z `version` (409 przy konflikcie lub aktywnych uczestnictwach) |
+| POST | `/api/campaigns/{id}/cancel` | autor | Anulowanie (OPEN, THRESHOLD_REACHED, CLOSED) |
+| POST | `/api/campaigns/{id}/complete` | autor | Zakończenie kampanii; tylko ze stanu CLOSED, nie wymaga odbioru przez wszystkich (409 w innym stanie) |
 | GET | `/api/campaigns/{id}/participants` | autor | Lista uczestników |
+
+`imageUrl` w treści żądania to wyłącznie adres URL (bez przesyłania plików).
 
 ### `GET /api/campaigns/nearby`
 
@@ -30,10 +32,13 @@
 | `lat` | double | tak | Szerokość geograficzna (−90..90) |
 | `lng` | double | tak | Długość geograficzna (−180..180) |
 | `radiusKm` | double | tak | Promień 0,1..100 |
-| `category` | string | nie | Kategoria |
-| `maxPrice` | decimal | nie | Maks. aktualna cena |
-| `sort` | enum | nie | `distance` (domyślnie), `deadline`, `price` |
+| `q` | string | nie | Fraza w tytule (`ILIKE`, bez rozróżniania wielkości liter) |
+| `category` | enum | nie | Kategoria (`FOOD`, `HOME`, `GARDEN`, `BEAUTY`, `SPORT`, `ELECTRONICS`, `OTHER`) |
+| `sort` | enum | nie | `distance` (domyślnie), `deadline`, `newest` |
 | `page`, `size` | int | nie | Paginacja (domyślnie 0, 20) |
+
+Zwraca tylko kampanie w stanach OPEN i THRESHOLD_REACHED. `totalElements` pochodzi z osobnego
+zapytania `count(*)` z tym samym warunkiem przestrzennym.
 
 Przykładowa odpowiedź (fragment):
 
@@ -45,7 +50,7 @@ Przykładowa odpowiedź (fragment):
       "title": "Miód wielokwiatowy z pasieki pod Wieliczką",
       "category": "FOOD",
       "currentUnitPrice": 32.00,
-      "participants": 7,
+      "participantCount": 7,
       "maxParticipants": 20,
       "deadline": "2026-12-20T18:00:00Z",
       "pickup": { "lat": 50.0614, "lng": 19.9366, "address": "ul. Przykładowa 1, Kraków" },
@@ -59,10 +64,12 @@ Przykładowa odpowiedź (fragment):
 
 ## Uczestnictwo
 
+Jedno uczestnictwo = jedna sztuka towaru (brak pola `quantity`).
+
 | Metoda | Ścieżka | Dostęp | Opis |
 |---|---|---|---|
-| POST | `/api/campaigns/{id}/participations` | zalogowany | Dołączenie. 201; 409 gdy brak miejsc / już uczestniczy / zamknięta |
-| DELETE | `/api/campaigns/{id}/participations/me` | uczestnik | Rezygnacja. 204 |
-| POST | `/api/campaigns/{id}/participations/{pid}/picked-up` | autor | Oznaczenie odbioru |
+| POST | `/api/campaigns/{id}/participations` | zalogowany | Dołączenie. 201; reaktywuje wcześniejsze uczestnictwo `CANCELLED`; 409 gdy brak miejsc / aktywne uczestnictwo / kampania zamknięta lub po terminie |
+| DELETE | `/api/campaigns/{id}/participations/me` | uczestnik | Rezygnacja (OPEN, THRESHOLD_REACHED, przed terminem). 204; 409 w innym przypadku |
+| POST | `/api/campaigns/{id}/participations/{pid}/picked-up` | autor | Oznaczenie odbioru (kampania w stanie CLOSED) |
 | GET | `/api/me/participations` | zalogowany | Moje kampanie (uczestnik) |
 | GET | `/api/me/campaigns` | zalogowany | Moje kampanie (organizator) |

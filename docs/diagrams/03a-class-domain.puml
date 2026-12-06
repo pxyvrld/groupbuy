@@ -1,46 +1,23 @@
 @startuml 03a-class-domain
 !include _style.iuml
-skinparam classAttributeIconSize 0
 hide empty members
 hide circle
-title Diagram klas: model dziedziny (UML 2.5.1)
-
-class "<<dataType>>\nGeoPoint" as GeoPoint {
-  + latitude : Real {-90..90}
-  + longitude : Real {-180..180}
-}
-
-enum "<<enumeration>>\nCampaignStatus" as CampaignStatus {
-  OPEN
-  THRESHOLD_REACHED
-  CLOSED
-  COMPLETED
-  CANCELLED
-}
-
-enum "<<enumeration>>\nParticipationStatus" as ParticipationStatus {
-  ACTIVE
-  CANCELLED
-  PICKED_UP
-}
-
-enum "<<enumeration>>\nCategory" as Category {
-  FOOD
-  HOME
-  GARDEN
-  BEAUTY
-  SPORT
-  ELECTRONICS
-  OTHER
-}
 
 class "<<entity>>\nUser" as User {
   - id : UUID {id}
-  - email : String {unique}
+  - email : String
   - passwordHash : String
   - displayName : String
-  - homeLocation : GeoPoint [0..1]
   - createdAt : DateTime
+}
+
+class "<<entity>>\nParticipation" as Participation {
+  - status : ParticipationStatus
+  - joinedAt : DateTime
+  --
+  + cancel()
+  + reactivate(now : DateTime)
+  + markPickedUp()
 }
 
 class "<<entity>>\nCampaign" as Campaign {
@@ -57,12 +34,14 @@ class "<<entity>>\nCampaign" as Campaign {
   - pickupLocation : GeoPoint
   - pickupTime : DateTime
   - status : CampaignStatus
-  - /activeParticipantsCount : Integer
+  - createdAt : DateTime
+  - /participantCount : Integer
   - /currentUnitPrice : Decimal
   --
   + canAcceptParticipant(now : DateTime) : Boolean
-  + join(user : User, now : DateTime) : Participation
-  + leave(user : User)
+  + isEditable() : Boolean
+  + join(user : User, now : DateTime,\n    existing : Participation [0..1]) : Participation
+  + leave(user : User, now : DateTime)
   + closeAfterDeadline()
   + cancel()
   + complete()
@@ -73,45 +52,89 @@ class "<<entity>>\nPriceTier" as PriceTier {
   - unitPrice : Decimal
 }
 
-class "<<entity>>\nParticipation" as Participation {
-  - quantity : Integer = 1
-  - status : ParticipationStatus
-  - joinedAt : DateTime
-  --
-  + cancel()
-  + markPickedUp()
+together {
+  class "<<dataType>>\nGeoPoint" as GeoPoint {
+    + latitude : Real {-90..90}
+    + longitude : Real {-180..180}
+  }
+  class "<<primitive>>\nUUID" as UUID
+  class "<<primitive>>\nDateTime" as DateTime
+  class "<<primitive>>\nDecimal" as Decimal
 }
 
-User "1\n+organizator" -- "0..*\n+organizowane" Campaign : organizuje >
-Campaign "1" *-- "1..*\n+priceTiers\n{ordered}" PriceTier
-User "0..*\n+uczestnicy" -- "0..*\n+kampanieUczestnika" Campaign : uczestniczy w >
-(User, Campaign) .. Participation
+together {
+  enum "<<enumeration>>\nCampaignStatus" as CampaignStatus {
+    OPEN
+    THRESHOLD_REACHED
+    CLOSED
+    COMPLETED
+    CANCELLED
+  }
+  enum "<<enumeration>>\nParticipationStatus" as ParticipationStatus {
+    ACTIVE
+    CANCELLED
+    PICKED_UP
+  }
+  enum "<<enumeration>>\nCategory" as Category {
+    FOOD
+    HOME
+    GARDEN
+    BEAUTY
+    SPORT
+    ELECTRONICS
+    OTHER
+  }
+}
 
+User "1\n+organizer" -- "0..*\n+organizedCampaigns" Campaign : organizuje >
+User "0..*\n+participants" -- "0..*\n+joinedCampaigns" Campaign : uczestniczy w >
+(User, Campaign) .. Participation
+Campaign "1" *-- "1..*\n+priceTiers\n{ordered}" PriceTier
+
+' rozmieszczenie elementów pomocniczych (ukryte powiązania)
+PriceTier -[hidden]right- CampaignStatus
+CampaignStatus -[hidden]right- ParticipationStatus
+ParticipationStatus -[hidden]right- Category
+User -[hidden]right- GeoPoint
+GeoPoint -[hidden]right- UUID
+UUID -[hidden]right- DateTime
+DateTime -[hidden]right- Decimal
 
 note right of Campaign
   <b>OCL</b>
+  context User
+  inv unikalnyEmail:
+    User.allInstances()->isUnique(email)
+
   context Campaign
   inv limitMiejsc:
-    activeParticipantsCount <= maxParticipants
+    participantCount <= maxParticipants
   inv minimumWLimicie:
-    0 < minParticipants and minParticipants <= maxParticipants
-  inv kolejnoscTerminow:
-    pickupTime > deadline
+    0 < minParticipants
+    and minParticipants <= maxParticipants
+  inv progWLimicie:
+    priceTiers->forAll(t |
+      t.minParticipants <= maxParticipants)
   inv progiMalejace:
     priceTiers->forAll(a, b |
       a.minParticipants < b.minParticipants
       implies a.unitPrice > b.unitPrice)
-  derive activeParticipantsCount:
-    participation->select(status <> CANCELLED)->size()
+  inv kolejnoscTerminow:
+    pickupTime > deadline
+  derive participantCount:
+    participation->select(status <>
+      ParticipationStatus::CANCELLED)->size()
   derive currentUnitPrice:
     let t = priceTiers->select(minParticipants
-            <= activeParticipantsCount) in
+            <= participantCount) in
     if t->isEmpty() then basePrice
     else t->last().unitPrice endif
 end note
 
-note bottom of Participation
-  Klasa asocjacyjna: każda para (User, Campaign)
+note right of Participation
+  Klasa asocjacyjna: para (User, Campaign)
   ma co najwyżej jedno uczestnictwo.
+  Rezygnacja ustawia CANCELLED, ponowne
+  dołączenie reaktywuje ten rekord (D06).
 end note
 @enduml

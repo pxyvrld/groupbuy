@@ -3,7 +3,6 @@
 skinparam linetype ortho
 hide circle
 hide empty members
-title Diagram związków encji (notacja Information Engineering, „crow's foot”)
 
 entity "users" as users {
   * id : uuid <<PK>>
@@ -11,15 +10,13 @@ entity "users" as users {
   * email : varchar(255) <<UK>>
   * password_hash : varchar(100)
   * display_name : varchar(100)
-  * role : varchar(20) DEFAULT 'USER'
-    home_location : geography(Point,4326)
   * created_at : timestamptz DEFAULT now()
 }
 
 entity "campaigns" as campaigns {
   * id : uuid <<PK>>
   --
-  * organizer_id : uuid <<FK>>
+  * organizer_id : uuid <<FK>> ON DELETE RESTRICT
   * title : varchar(150)
     description : text
   * category : varchar(30)
@@ -27,6 +24,7 @@ entity "campaigns" as campaigns {
   * base_price : numeric(10,2)
   * min_participants : int
   * max_participants : int
+  * participant_count : int DEFAULT 0
   * deadline : timestamptz
   * pickup_address : varchar(255)
   * pickup_location : geography(Point,4326)
@@ -38,9 +36,13 @@ entity "campaigns" as campaigns {
   CHECK (base_price > 0)
   CHECK (min_participants > 0)
   CHECK (max_participants >= min_participants)
+  CHECK (participant_count >= 0
+    AND participant_count <= max_participants)
   CHECK (pickup_time > deadline)
+  CHECK (category IN ('FOOD','HOME','GARDEN',
+    &#39;BEAUTY','SPORT','ELECTRONICS','OTHER'))
   CHECK (status IN ('OPEN','THRESHOLD_REACHED',
-         'CLOSED','COMPLETED','CANCELLED'))
+    &#39;CLOSED','COMPLETED','CANCELLED'))
   ..
   IDX GiST (pickup_location)
   IDX B-tree (status, deadline)
@@ -64,25 +66,33 @@ entity "participations" as participations {
   --
   * campaign_id : uuid <<FK>> ON DELETE CASCADE
   * user_id : uuid <<FK>> ON DELETE RESTRICT
-  * quantity : int DEFAULT 1
   * status : varchar(20) DEFAULT 'ACTIVE'
   * joined_at : timestamptz DEFAULT now()
   ..
   UNIQUE (campaign_id, user_id)
-  CHECK (quantity > 0)
-  CHECK (status IN ('ACTIVE','CANCELLED','PICKED_UP'))
+  CHECK (status IN ('ACTIVE','CANCELLED',
+    &#39;PICKED_UP'))
   ..
   IDX B-tree (user_id)
 }
 
 users ||--o{ campaigns : "organizuje"
-campaigns ||--|{ price_tiers : "ma progi"
-campaigns ||--o{ participations : "ma zgłoszenia"
 users ||--o{ participations : "zgłasza się"
+campaigns ||--o{ participations : "ma zgłoszenia"
+campaigns ||--|{ price_tiers : "ma progi"
 
-note bottom of campaigns
-  * = NOT NULL.  geography(Point,4326): punkt WGS 84,
-  odległości liczone na elipsoidzie, w metrach.
-  version: blokada optymistyczna (opcjonalnie obok FOR UPDATE).
+note right of campaigns
+  Gwiazdka (*) = NOT NULL. geography(Point,4326): punkt WGS 84,
+  odległości na elipsoidzie, w metrach.
+  participant_count: denormalizacja (uczestnictwa ACTIVE
+  i PICKED_UP); spójność zapewnia blokada FOR UPDATE
+  przy dołączaniu i rezygnacji (D23).
+  version: blokada optymistyczna przy edycji przez
+  organizatora. Hibernate zwiększa ją przy każdej zmianie
+  wiersza (także przy dołączeniu); nie koliduje to
+  z edycją, bo jest ona możliwa tylko bez uczestnictw
+  ACTIVE (D05, D16).
+  „Co najmniej jeden próg” (|{) pilnuje walidacja
+  w aplikacji, nie ograniczenie bazy.
 end note
 @enduml

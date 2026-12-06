@@ -1,0 +1,97 @@
+@startuml 03b-class-design-participation
+!include _style.iuml
+hide empty members
+hide circle
+
+package "campaign" {
+  package "campaign.web" as cweb {
+    class "<<controller>>\nCampaignController" as CampaignController {
+      + create(req, user) : CampaignDetailsDto
+      + update(id, req, user) : CampaignDetailsDto
+      + get(id) : CampaignDetailsDto
+      + cancel(id, user)
+      + complete(id, user)
+    }
+  }
+  package "campaign.service" as csvc {
+    class "<<service>>\nCampaignService" as CampaignService {
+      + create(cmd, organizerId) : Campaign
+      + update(id, cmd, organizerId) : Campaign
+      + cancel(id, requesterId)
+      + complete(id, requesterId)
+      + closeExpiredBatch(now, limit) : Integer
+    }
+  }
+  package "campaign.persistence" as cpers {
+    interface "<<repository>>\nCampaignRepository" as CampaignRepository {
+      + findByIdForUpdate(id) : Campaign [0..1]
+      + findExpiredBatch(now, limit)\n  : List<Campaign>
+    }
+  }
+  class "<<scheduler>>\nCampaignDeadlineScheduler" as CampaignDeadlineScheduler {
+    + closeExpired()
+  }
+}
+
+package "participation" {
+  package "participation.web" as pweb {
+    class "<<controller>>\nParticipationController" as ParticipationController {
+      + join(id, user) : ParticipationDto
+      + leave(id, user)
+      + markPickedUp(id, pid, user)
+    }
+  }
+  package "participation.service" as psvc {
+    class "<<service>>\nParticipationService" as ParticipationService {
+      + join(campaignId, userId) : Participation
+      + leave(campaignId, userId)
+      + markPickedUp(campaignId, pid,\n  organizerId)
+    }
+  }
+  package "participation.persistence" as ppers {
+    interface "<<repository>>\nParticipationRepository" as ParticipationRepository {
+      + findByCampaignIdAndUserId(c, u)\n  : Participation [0..1]
+    }
+  }
+}
+
+package "java.time" as jt {
+  abstract class "Clock" as Clock {
+    + {abstract} instant() : Instant
+  }
+}
+
+package "org.springframework.data.jpa.repository" as sd {
+  interface "JpaRepository" as JpaRepository<T, ID>
+  interface "JpaRepository<T -> Campaign, ID -> UUID>" as JpaCampaign
+  interface "JpaRepository<T -> Participation, ID -> UUID>" as JpaParticipation
+}
+
+CampaignController ..> CampaignService : <<use>>
+CampaignService ..> CampaignRepository : <<use>>
+CampaignService ..> Clock : <<use>>
+CampaignDeadlineScheduler .up.> CampaignService : <<use>>
+CampaignDeadlineScheduler ..> Clock : <<use>>
+
+ParticipationController ..> ParticipationService : <<use>>
+ParticipationService ..> ParticipationRepository : <<use>>
+ParticipationService ..> CampaignRepository : <<use>>
+ParticipationService ..> Clock : <<use>>
+
+CampaignRepository --|> JpaCampaign
+ParticipationRepository --|> JpaParticipation
+JpaCampaign ..> JpaRepository : <<bind>>
+JpaParticipation ..> JpaRepository : <<bind>>
+
+note bottom of sd
+  Typy parametrów: id, pid, campaignId, userId,
+  organizerId, requesterId : UUID; user : AuthUser;
+  now : Instant; limit : Integer; req/cmd: obiekt
+  żądania/polecenia operacji. Encje wg diagramu 03a.
+  join(), leave(): @Transactional, kampania blokowana
+  przez findByIdForUpdate (SELECT ... FOR UPDATE, D05).
+  closeExpired(): @Scheduled co 1 min, wywołuje
+  closeExpiredBatch(now, 100), dopóki partia niepusta;
+  każda partia w osobnej transakcji (D10).
+end note
+@enduml

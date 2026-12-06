@@ -1,0 +1,44 @@
+@startuml 02a-flow-find-campaigns
+!include _style.iuml
+
+|Użytkownik|
+start
+:Otwórz stronę główną;
+|Aplikacja kliencka|
+:Zapytaj o lokalizację;
+if () then ([zgoda na geolokalizację])
+  :Pobierz współrzędne\nz przeglądarki;
+else ([brak zgody])
+  |Użytkownik|
+  :Wskaż punkt na mapie;
+endif
+|Użytkownik|
+:Ustaw promień i filtry;
+|Aplikacja kliencka|
+:Zleć wyszukiwanie;
+|Serwer|
+:Wyszukaj kampanie\nw promieniu;
+:Wyznacz bieżące ceny\nwg progów;
+|Aplikacja kliencka|
+if () then ([brak wyników])
+  :Zaproponuj\nwiększy promień;
+  stop
+else ([są wyniki])
+endif
+fork
+  :Pokaż znaczniki\nna mapie;
+fork again
+  :Pokaż listę\nz odległościami;
+end fork
+|Użytkownik|
+:Wybierz kampanię;
+|Aplikacja kliencka|
+:Pokaż szczegóły kampanii;
+|Użytkownik|
+if () then ([nie dołącza])
+  stop
+else ([dołącza])
+  :Dołącz do kampanii (02c);
+endif
+stop
+@enduml

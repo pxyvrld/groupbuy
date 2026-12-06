@@ -6,20 +6,25 @@ aktualizacja istniejącego z adnotacją, czego dotyczy zmiana.
 ## D01. Pakiety backendu per funkcja
 
 Pakiety `auth`, `campaign`, `search`, `participation`, `common`; wewnątrz każdego warstwy
-`web` / `service` / `persistence`.
+`web` / `service` / `persistence`. Harmonogram zamykania kampanii (`CampaignDeadlineScheduler`)
+leży w pakiecie `campaign`.
 
 *Uzasadnienie:* kod jednej funkcji leży razem, zależności między funkcjami są widoczne na poziomie
 pakietów i odpowiadają komponentom z diagramu `07-components`. Warstwy wewnątrz zachowują podział
-kontroler–serwis–repozytorium z diagramu `03b`.
+kontroler–serwis–repozytorium z diagramów `03b` i `03c`.
 
-## D02. Frontend przenoszony z prototypu, zwykłe CSS
+## D02. Frontend: z prototypu tylko struktura
 
-Komponenty, strony i style pochodzą z `groupbuy-platform/frontend`; style jako pliki CSS per
-komponent, bez Tailwinda.
+*Zmiana:* wcześniej zakładano przeniesienie komponentów i stylów z prototypu.
 
-*Uzasadnienie:* gotowy, przetestowany wizualnie interfejs (responsywny, z ekranami na telefon)
-skraca implementację; zmiana technologii stylów nie wnosi nic do celu pracy.
-Szczegóły w `docs/context/prototype-analysis.md`.
+Interfejs zostanie zaprojektowany od nowa; makiety powstaną przed implementacją. Z prototypu
+`groupbuy-platform/frontend` przenosimy tylko strukturę: listę ekranów, routing, typy danych
+(po dostosowaniu do API) i przepływy użytkownika. Nie przenosimy wyglądu ani CSS. Sposób
+stylowania zostanie wybrany po przygotowaniu makiet.
+
+*Uzasadnienie:* prototyp powstał jako projekt portfolio z innym zakresem (brak mapy, punktu
+odbioru, wyszukiwania w promieniu); nowe ekrany wymagają innego układu. Struktura i przepływy
+pozostają użyteczne. Szczegóły w `docs/context/prototype-analysis.md`.
 
 ## D03. Jedna rola `USER`
 
@@ -27,6 +32,7 @@ Organizatorem jest autor kampanii, uczestnikiem każdy, kto do niej dołączył.
 
 *Uzasadnienie:* uprawnienia wynikają z relacji użytkownika do konkretnej kampanii, nie z roli
 globalnej. Autoryzacja operacji organizatora to sprawdzenie `campaign.organizerId == userId`.
+Zobacz też D21.
 
 ## D04. `geography(Point,4326)` i indeks GiST
 
@@ -38,8 +44,12 @@ z metod porównywanych w części badawczej.
 
 ## D05. Blokada pesymistyczna przy dołączaniu, `version` tylko przy edycji
 
-Dołączanie chroni `SELECT ... FOR UPDATE` na wierszu kampanii. Kolumna `version` (blokada
-optymistyczna) służy wyłącznie do wykrywania konfliktów przy edycji kampanii przez organizatora.
+Dołączanie i rezygnację chroni `SELECT ... FOR UPDATE` na wierszu kampanii. Kolumna `version`
+(blokada optymistyczna) służy wyłącznie do wykrywania konfliktów przy edycji kampanii przez
+organizatora. Hibernate zwiększa `version` przy każdej zmianie wiersza kampanii, także przy
+dołączeniu (zmienia się `participant_count`, czasem `status`). Nie koliduje to z edycją, bo jest
+ona możliwa tylko bez uczestnictw `ACTIVE` (D16); jeśli ktoś dołączy w trakcie edycji, edycja
+kończy się 409, co jest pożądane.
 
 *Uzasadnienie:* przy jednoczesnych zgłoszeniach do popularnej kampanii blokada optymistyczna
 powodowałaby wiele nieudanych transakcji i ponowień; blokada wiersza serializuje zgłoszenia
@@ -49,10 +59,12 @@ optymistyczne wykrycie konfliktu (409) wystarcza.
 ## D06. Rezygnacja jako zmiana statusu, reaktywacja przy ponownym dołączeniu
 
 Rezygnacja ustawia `participations.status = CANCELLED`. Ponowne dołączenie reaktywuje ten sam
-rekord (`ACTIVE`, nowe `joined_at`). 409 tylko przy istniejącym aktywnym uczestnictwie.
+rekord (`ACTIVE`, nowe `joined_at`). 409 tylko przy istniejącym uczestnictwie `ACTIVE`.
+Operacja domenowa: `Campaign.join(user, now, existing)`, gdzie `existing` to dotychczasowe
+uczestnictwo (lub brak); przy `CANCELLED` metoda wywołuje `existing.reactivate(now)`.
 
 *Uzasadnienie:* zachowuje ograniczenie `UNIQUE (campaign_id, user_id)` i historię zgłoszeń;
-nie wymaga usuwania wierszy.
+nie wymaga usuwania wierszy. Przekazanie `existing` pozwala testować regułę bez JPA.
 
 ## D07. Logika statusów w klasie `Campaign`
 
@@ -65,6 +77,8 @@ w jednym miejscu i dają się testować jednostkowo bez Springa i bazy.
 ## D08. Transakcje przez `@Transactional`
 
 Granice transakcji deklaratywnie na metodach serwisów (Spring `PlatformTransactionManager`).
+Transakcję otwiera i zamyka proxy `@Transactional`; na diagramach sekwencji pokazuje to linia
+życia `:TransactionManager` z notatką.
 
 *Uzasadnienie:* standardowy mechanizm Springa; blokada `FOR UPDATE` trwa do końca transakcji
 metody serwisu.
@@ -80,12 +94,15 @@ surowego HTML. Gość może przeglądać oferty (aktor „Gość”).
 
 ## D10. Harmonogram zamykania kampanii
 
-`@Scheduled` co 1 min; wygasłe kampanie przetwarzane partiami (`LIMIT 100`,
-`FOR UPDATE SKIP LOCKED`), każda partia w osobnej transakcji.
+`@Scheduled` co 1 min. `CampaignDeadlineScheduler.closeExpired()` wywołuje w pętli
+`CampaignService.closeExpiredBatch(now, 100)`, dopóki partia nie jest pusta. Każde wywołanie to
+osobna transakcja; repozytorium pobiera partię przez `findExpiredBatch(now, limit)`
+(`LIMIT 100 FOR UPDATE SKIP LOCKED`).
 
-*Uzasadnienie:* krótkie transakcje; `SKIP LOCKED` nie czeka na kampanie zablokowane przez trwające
-dołączenia i pozwala bezpiecznie uruchomić więcej niż jedną instancję. Opóźnienie zamknięcia
-do 1 min jest akceptowalne.
+*Uzasadnienie:* krótkie transakcje i krótkie blokady; `SKIP LOCKED` nie czeka na kampanie
+zablokowane przez trwające dołączenia i pozwala bezpiecznie uruchomić więcej niż jedną instancję.
+Metoda partii jest w osobnym serwisie, bo wywołanie metody `@Transactional` z tej samej klasy
+pominęłoby proxy. Opóźnienie zamknięcia do 1 min jest akceptowalne.
 
 ## D11. Wstrzykiwany `Clock`
 
@@ -97,7 +114,8 @@ czasem, bez czekania.
 ## D12. nginx jako reverse proxy
 
 Kontener `frontend` (nginx) serwuje zbudowaną SPA i przekazuje `/api` do kontenera `backend`.
-Lokalnie HTTP, produkcyjnie HTTPS.
+Lokalnie HTTP, produkcyjnie HTTPS. Protokoły i porty pokazuje tylko diagram wdrożenia (`08`);
+diagram komponentów (`07`) jest od nich niezależny.
 
 *Uzasadnienie:* jeden adres dla przeglądarki, więc w tym wdrożeniu nie ma potrzeby konfiguracji
 CORS; backend nie jest wystawiony bezpośrednio.
@@ -108,3 +126,91 @@ Pomiary do części badawczej wykonywane lokalnie, na sprzęcie opisanym w pracy
 
 *Uzasadnienie:* powtarzalność i kontrola warunków (brak współdzielonych zasobów chmury,
 opóźnień sieci, zmiennej wydajności maszyn wirtualnych).
+
+## D14. Parametry wyszukiwania
+
+`GET /api/campaigns/nearby`: `lat`, `lng`, `radiusKm` (wymagane), `q` (opcjonalny, `ILIKE` po
+`title`), `category`, `sort` = `distance` (domyślnie) | `deadline` | `newest`, `page`, `size`.
+Bez filtra po terminie, bez `maxPrice` i bez sortowania po cenie. Strona wyników wymaga drugiego
+zapytania `count(*)` z tym samym warunkiem `ST_DWithin`.
+
+*Uzasadnienie:* filtry ceny działałyby na wartości pochodnej (D15) i komplikowały zapytanie;
+w pomiarach chodzi o czyste wyszukiwanie przestrzenne.
+
+## D15. Cena bieżąca jako atrybut pochodny liczony w aplikacji
+
+`currentUnitPrice` nie jest przechowywana; aplikacja wylicza ją z progów i `participantCount`.
+Przy wyszukiwaniu progi dla całej strony wyników pobiera jedno zapytanie
+`PriceTierRepository.findByCampaignIdIn(ids)` (bez problemu N+1).
+
+*Uzasadnienie:* brak redundancji ceny; zapytania mierzone w części badawczej pozostają czystym
+wyszukiwaniem przestrzennym.
+
+## D16. Edycja kampanii tylko bez aktywnych uczestnictw
+
+Organizator może edytować kampanię, dopóki nie ma uczestnictw `ACTIVE` (`Campaign.isEditable()`).
+
+*Uzasadnienie:* zmiana progów, limitu lub punktu odbioru po dołączeniu uczestników zmieniałaby
+warunki, na które się zgodzili. Uczestnictwa `CANCELLED` nie blokują edycji.
+
+## D17. Zakończenie kampanii i oznaczanie odbioru
+
+`complete()` wywołuje organizator ręcznie, tylko ze stanu `CLOSED`; nie wymaga odbioru przez
+wszystkich. Status `PICKED_UP` uczestnictwa ustawia organizator (`markPickedUp()`).
+
+*Uzasadnienie:* odbiór osobisty odbywa się poza systemem; organizator najlepiej wie, kiedy
+kampania jest zrealizowana. Nieodebrane zamówienia nie blokują zamknięcia.
+
+## D18. Rezygnacja tylko przed terminem
+
+Rezygnacja jest możliwa tylko w stanach `OPEN` i `THRESHOLD_REACHED` przed terminem
+(`leave(user, now)`).
+
+*Uzasadnienie:* po terminie organizator zamawia towar według liczby uczestników; późna
+rezygnacja przerzucałaby koszt na pozostałych.
+
+## D19. Bez ilości w uczestnictwie
+
+Kolumna i atrybut `quantity` zostają usunięte. Jedno uczestnictwo = jedna sztuka.
+
+*Uzasadnienie:* upraszcza model, progi i limit miejsc liczone w osobach; wymagania nie
+przewidują zamawiania wielu sztuk.
+
+## D20. Zdjęcie kampanii jako adres URL
+
+`imageUrl` przechowuje tylko adres URL; brak przesyłania plików.
+
+*Uzasadnienie:* przesyłanie i przechowywanie plików nie jest celem pracy.
+
+## D21. Brak kolumny roli
+
+Kolumna `users.role` i typ `Role` nie występują w modelu. Spring Security nadaje każdemu
+uwierzytelnionemu użytkownikowi stałą rolę `ROLE_USER` w kodzie.
+
+*Uzasadnienie:* jedna rola (D03); kolumna nie niosłaby informacji.
+
+## D22. Metoda M1 jako naiwna linia bazowa
+
+Metoda haversine w Javie pobiera wszystkie aktywne kampanie i filtruje je w aplikacji, bez
+wstępnego zawężenia prostokątem ograniczającym.
+
+*Uzasadnienie:* celowo naiwna linia bazowa pokazuje koszt braku wsparcia bazy; wariant
+z prostokątem byłby osobną metodą, niebędącą przedmiotem porównania.
+
+## D23. Licznik uczestników `participant_count`
+
+Kolumna `campaigns.participant_count` liczy uczestnictwa `ACTIVE` i `PICKED_UP`. Jest
+aktualizowana w `join()`, `leave()` i przy reaktywacji rekordu `CANCELLED`, zawsze w tej samej
+transakcji, pod `FOR UPDATE`. `CHECK (participant_count >= 0 AND participant_count <= max_participants)`.
+W modelu dziedziny (`03a`) to atrybut pochodny `/participantCount` z regułą OCL `derive`.
+
+*Uzasadnienie:* wyszukiwanie i szczegóły kampanii potrzebują liczby uczestników bez agregacji;
+zapytanie przestrzenne pozostaje czyste (D15). Spójność zapewnia blokada wiersza (D05).
+
+## D24. Lokalizacja użytkownika tylko w przeglądarce
+
+Ostatnio wybraną lokalizację frontend zapamiętuje w `localStorage`; backend jej nie przechowuje
+(usunięto `User.homeLocation` / `users.home_location`).
+
+*Uzasadnienie:* minimalizacja danych osobowych; lokalizacja jest potrzebna tylko do bieżącego
+wyszukiwania.

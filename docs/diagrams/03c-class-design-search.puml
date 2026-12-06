@@ -1,0 +1,68 @@
+@startuml 03c-class-design-search
+!include _style.iuml
+hide empty members
+hide circle
+
+package "search" {
+  package "search.web" as sweb {
+    class "<<controller>>\nCampaignSearchController" as CampaignSearchController {
+      + nearby(q : NearbyQuery, page : Pageable)\n  : Page<CampaignSummaryDto>
+    }
+    class "<<dto>>\nNearbyQuery" as NearbyQuery {
+      + lat : Real
+      + lng : Real
+      + radiusKm : Real
+      + q : String [0..1]
+      + category : Category [0..1]
+      + sort : SortKey
+    }
+    enum "<<enumeration>>\nSortKey" as SortKey {
+      DISTANCE
+      DEADLINE
+      NEWEST
+    }
+    class "<<dto>>\nCampaignSummaryDto" as CampaignSummaryDto {
+      + id : UUID
+      + title : String
+      + currentUnitPrice : Decimal
+      + participantCount : Integer
+      + maxParticipants : Integer
+      + distanceKm : Real
+    }
+  }
+  package "search.service" as ssvc {
+    class "<<service>>\nCampaignSearchService" as CampaignSearchService {
+      + findNearby(point : Point,\n  radiusM : Real, filters, page)\n  : Page<CampaignSummaryDto>
+    }
+  }
+  package "search.persistence" as spers {
+    interface "<<repository>>\nCampaignSearchRepository" as CampaignSearchRepository {
+      + findWithinRadius(p, r, filters, page)\n  : List<CampaignSummary>
+      + countWithinRadius(p, r, filters)\n  : Integer
+    }
+    class "<<projection>>\nCampaignSummary" as CampaignSummary {
+      + id : UUID
+      + title : String
+      + basePrice : Decimal
+      + participantCount : Integer
+      + distanceM : Real
+    }
+  }
+}
+
+package "campaign.persistence" as cpers {
+  interface "<<repository>>\nPriceTierRepository" as PriceTierRepository {
+    + findByCampaignIdIn(ids : UUID [*])\n  : List<PriceTier>
+  }
+}
+
+CampaignSearchController ..> NearbyQuery
+CampaignSearchController ..> CampaignSearchService : <<use>>
+NearbyQuery .right.> SortKey
+CampaignSearchService .up.> CampaignSummaryDto : <<create>>
+CampaignSearchService ..> CampaignSearchRepository : <<use>>
+CampaignSearchService ..> PriceTierRepository : <<use>>
+CampaignSearchRepository ..> CampaignSummary
+CampaignSummary -[hidden]down- PriceTierRepository
+
+@enduml

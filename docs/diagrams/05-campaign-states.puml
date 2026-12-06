@@ -1,52 +1,61 @@
 @startuml 05-campaign-states
 !include _style.iuml
 hide empty description
-title Maszyna stanów: cykl życia kampanii (UML 2.5.1)
 
-[*] --> Aktywna : utworzenie
+[*] --> Aktywna
 
 state "Aktywna" as Aktywna {
-  state "OPEN\nzbiórka poniżej minimum" as OPEN
-  state "THRESHOLD_REACHED\nminimum osiągnięte" as TR
+  state "OPEN" as OPEN
+  state "THRESHOLD_REACHED" as TR
 
   [*] --> OPEN
-  OPEN --> TR : dołączenie [n + 1 >= min]\n/ przeliczCenę()
-  TR --> OPEN : rezygnacja [n - 1 < min]\n/ przeliczCenę()
+  OPEN --> TR : join() [now < deadline\nand n + 1 >= min]
+  TR --> OPEN : leave() [now < deadline\nand n - 1 < min]
 
-  OPEN : dołączenie [n + 1 < min] / przeliczCenę()
-  OPEN : rezygnacja / przeliczCenę()
-  TR : dołączenie [n < max] / przeliczCenę()
-  TR : rezygnacja [n - 1 >= min] / przeliczCenę()
+  OPEN : join() [now < deadline and n + 1 < min]
+  OPEN : leave() [now < deadline]
+  TR : join() [now < deadline and n < max]
+  TR : leave() [now < deadline and n - 1 >= min]
 }
 
 state termin <<choice>>
 
-Aktywna --> termin : when(now >= deadline)
+Aktywna --> termin : closeAfterDeadline()
 termin --> CLOSED : [n >= min]
 termin --> CANCELLED : [else]
 
-Aktywna --> CANCELLED : anuluj()
+Aktywna --> CANCELLED : cancel()
 
-state "CLOSED\noczekiwanie na odbiór" as CLOSED
-state "COMPLETED\nzrealizowana" as COMPLETED
-state "CANCELLED\nanulowana" as CANCELLED
+state "CLOSED" as CLOSED
+state "COMPLETED" as COMPLETED
+state "CANCELLED" as CANCELLED
 
-CLOSED --> COMPLETED : oznaczRealizację()
-CLOSED --> CANCELLED : anuluj()
+CLOSED --> COMPLETED : complete()
+CLOSED --> CANCELLED : cancel()
 
 COMPLETED --> [*]
 CANCELLED --> [*]
 
 note right of Aktywna
-  n = liczba aktywnych uczestników,
-  min / max = minParticipants / maxParticipants.
-  Przejścia wewnętrzne (zapisane w stanie)
-  nie zmieniają stanu. Dołączenie przy n = max
-  jest odrzucane (brak przejścia).
+  „Aktywna” to stan złożony grupujący OPEN
+  i THRESHOLD_REACHED; nie jest wartością
+  w bazie. Przejście cancel() z brzegu stanu
+  złożonego dotyczy obu podstanów.
+  n = participantCount, min/max =
+  minParticipants/maxParticipants.
+  Przejścia wewnętrzne nie zmieniają stanu.
+  join() przy n = max lub po terminie jest
+  odrzucane (brak przejścia).
 end note
 
-note bottom of termin
-  Zdarzenie zmiany when(...) wykrywa
-  harmonogram (UC16).
+note right of termin
+  closeAfterDeadline() wywołuje
+  harmonogram (UC16), gdy now >= deadline.
+end note
+
+note right of CLOSED
+  W CLOSED organizator oznacza odbiór
+  (Participation.markPickedUp())
+  i ręcznie wywołuje complete() (D17).
 end note
 @enduml
