@@ -35,6 +35,11 @@ package "search" {
       + distanceKm : Real [0..1]
       + status : CampaignStatus
     }
+    class "<<dto>>\nPickupDto" as PickupDto {
+      + lat : Real
+      + lng : Real
+      + address : String
+    }
   }
   package "search.service" as ssvc {
     class "<<service>>\nCampaignSearchService" as CampaignSearchService {
@@ -69,6 +74,7 @@ CampaignSearchService .up.> CampaignSummaryDto : <<create>>
 CampaignSearchService ..> CampaignSearchRepository : <<use>>
 CampaignSearchService ..> PriceTierRepository : <<use>>
 CampaignSearchRepository ..> CampaignSummary
+CampaignSummaryDto *-- PickupDto
 CampaignSummary -[hidden]down- PriceTierRepository
 
 @enduml
