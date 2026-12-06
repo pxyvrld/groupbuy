@@ -54,6 +54,7 @@ uczestnikiem każdy, kto do niej dołączył.
 | NFR05 | Przenośność: całość uruchamiana jednym poleceniem `docker compose up`. |
 | NFR06 | Jakość: testy automatyczne dla logiki biznesowej i wyszukiwania przestrzennego. |
 | NFR07 | Zgodność: dane przestrzenne w układzie WGS 84 (SRID 4326), mapa na danych OpenStreetMap z atrybucją. |
+| NFR08 | Przejrzystość: platforma nie obsługuje płatności; płatność następuje przy odbiorze (gotówka lub BLIK, D26). Interfejs pokazuje informację „Płatność przy odbiorze” na karcie kampanii i w szczegółach kampanii. |
 
 ## 5. Słownik pojęć
 

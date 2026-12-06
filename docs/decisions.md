@@ -227,3 +227,15 @@ lub wygasły token daje 401 także przy endpoincie publicznym.
 („Dołącz”, „Zrezygnuj”, „Edytuj”, „Anuluj kampanię”), bez dodatkowego wywołania
 `GET /api/me/participations`. 401 przy złym tokenie zamiast cichego przejścia do trybu
 anonimowego pozwala klientowi wykryć wygaśnięcie sesji (D09).
+
+## D26. Płatność przy odbiorze
+
+Uczestnik płaci organizatorowi przy odbiorze towaru w punkcie odbioru (gotówka lub BLIK).
+Platforma nie pośredniczy w płatnościach i nie przechowuje danych płatniczych; model danych
+i API nie zawierają płatności. Interfejs informuje o tym napisem „Płatność przy odbiorze”
+na karcie i w szczegółach kampanii (NFR08).
+
+*Uzasadnienie:* płatności online wymagałyby integracji z bramką płatniczą w modelu marketplace
+(rozliczenie między uczestnikami a organizatorem) oraz obsługi zwrotów przy anulowaniu kampanii
+(UC13) i przy rezygnacji (D18). Wykracza to poza zakres pracy; płatności online są w kierunkach
+rozwoju.
