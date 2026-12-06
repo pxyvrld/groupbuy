@@ -10,7 +10,7 @@
 | UC04 | Wyszukaj kampanie w promieniu | Użytkownik (abstrakcyjny) | FR04, FR06 |
 | UC05 | Filtruj i sortuj kampanie | Użytkownik (abstrakcyjny) | FR05 |
 | UC06 | Wyświetl szczegóły kampanii | Użytkownik (abstrakcyjny) | FR07, FR10 |
-| UC07 | Dołącz do kampanii | Uczestnik | FR08, FR10, FR11 |
+| UC07 | Dołącz do kampanii | Użytkownik zarejestrowany | FR08, FR10, FR11 |
 | UC08 | Zrezygnuj z udziału | Uczestnik | FR09 |
 | UC09 | Przeglądaj moje kampanie | Uczestnik | FR16 |
 | UC10 | Utwórz kampanię | Organizator | FR12 |
@@ -27,7 +27,9 @@ UC05 `<<extend>>` UC04 (punkt rozszerzenia: filtrowanie wyników),
 UC07 `<<extend>>` UC06 (punkt rozszerzenia: akcje uczestnika).
 Aktor abstrakcyjny **Użytkownik** {abstract} jest powiązany z UC04 i UC06 (i przez `<<include>>`/`<<extend>>`
 z UC03 i UC05). Dziedziczą po nim **Gość** (UC01, UC02) i **Użytkownik zarejestrowany**;
-po Użytkowniku zarejestrowanym dziedziczą **Uczestnik** i **Organizator**. Gość i Użytkownik
+po Użytkowniku zarejestrowanym dziedziczą **Uczestnik** i **Organizator**. UC07 jest powiązany
+z Użytkownikiem zarejestrowanym, a nie z Uczestnikiem: uczestnikiem kampanii zostaje się dopiero
+po dołączeniu, a UC08 i UC09 dotyczą już istniejącego udziału. Gość i Użytkownik
 zarejestrowany są rozłączni: zalogowany użytkownik nie rejestruje się ani nie loguje ponownie.
 UC16 wyzwala aktor Czas (upływ terminu kampanii).
 
@@ -59,7 +61,7 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
 
 - **Warunek początkowy:** użytkownik zalogowany, kampania w stanie OPEN lub THRESHOLD_REACHED, przed terminem.
 - **Scenariusz główny:**
-  1. Uczestnik w szczegółach kampanii klika „Dołącz”.
+  1. Użytkownik zarejestrowany w szczegółach kampanii klika „Dołącz”.
   2. System blokuje kampanię na czas transakcji i sprawdza: status, termin, wolne miejsca,
      brak aktywnego udziału.
   3. System zapisuje nowe uczestnictwo albo reaktywuje wcześniej anulowane, zwiększa liczbę

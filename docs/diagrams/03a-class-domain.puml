@@ -89,7 +89,7 @@ together {
 User "1\n+organizer" -- "0..*\n+organizedCampaigns" Campaign : organizuje >
 User "0..*\n+participants" -- "0..*\n+joinedCampaigns" Campaign : uczestniczy w >
 (User, Campaign) .. Participation
-Campaign "1" *-- "1..*\n+priceTiers\n{ordered}" PriceTier
+Campaign "1" *-- "1..*\n+priceTiers\n{ordered by\nminParticipants}" PriceTier
 
 ' rozmieszczenie elementów pomocniczych (ukryte powiązania)
 PriceTier -[hidden]right- CampaignStatus

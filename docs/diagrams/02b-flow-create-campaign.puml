@@ -5,34 +5,38 @@
 start
 :Wybierz „Utwórz kampanię”;
 |Aplikacja kliencka|
-if () then ([niezalogowany])
+if () then ([zalogowany])
+else ([gość])
   |Organizator|
   :Zaloguj się (UC02);
-else ([zalogowany])
 endif
-repeat
-  |Organizator|
-  :Podaj dane produktu (nazwa, opis,\nkategoria, adres URL zdjęcia);
-  :Zdefiniuj progi cenowe, minimum\nuczestników i limit miejsc;
-  :Wskaż punkt odbioru na mapie\ni podaj adres (UC11);
-  :Ustal termin zbiórki\ni termin odbioru;
-  |Aplikacja kliencka|
-  :Sprawdź poprawność formularza;
-  if () then ([błędy w formularzu])
-    :Wskaż błędne pola;
-  else ([formularz poprawny])
-    :Zleć utworzenie kampanii;
+|Organizator|
+(B)
+:Podaj dane produktu (nazwa, opis,\nkategoria, adres URL zdjęcia);
+:Zdefiniuj progi cenowe, minimum\nuczestników i limit miejsc;
+:Wskaż punkt odbioru na mapie\ni podaj adres (UC11);
+:Ustal termin zbiórki\ni termin odbioru;
+|Aplikacja kliencka|
+:Sprawdź poprawność formularza;
+if () then ([błędy w formularzu])
+  (C)
+  :Wskaż błędne pola;
+  (B)
+  detach
+else ([formularz poprawny])
+  :Zleć utworzenie kampanii;
+  |Serwer|
+  :Sprawdź reguły domenowe\n(progi, terminy, minimum <= limit);
+  if () then ([reguły spełnione])
+    :Zapisz kampanię\nw stanie OPEN;
+    |Aplikacja kliencka|
+    :Pokaż kampanię na mapie;
+    stop
+  else ([naruszenie reguł])
     |Serwer|
-    :Sprawdź reguły domenowe\n(progi, terminy, minimum <= limit);
-    if () then ([reguły spełnione])
-      :Zapisz kampanię\nw stanie OPEN;
-    else ([naruszenie reguł])
-      |Aplikacja kliencka|
-      :Wskaż błędne pola;
-    endif
+    :Zwróć błędy\nwalidacji (400);
+    (C)
+    detach
   endif
-  |Aplikacja kliencka|
-repeat while () is ([kampania niezapisana]) not ([kampania zapisana])
-:Pokaż kampanię na mapie;
-stop
+endif
 @enduml

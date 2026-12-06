@@ -6,13 +6,15 @@ start
 :Otwórz stronę główną;
 |Aplikacja kliencka|
 :Zapytaj o lokalizację;
-if () then ([zgoda na geolokalizację])
-  :Pobierz współrzędne\nz przeglądarki;
-else ([brak zgody])
+if () then ([brak zgody])
   |Użytkownik|
   :Wskaż punkt na mapie;
+else ([zgoda na geolokalizację])
+  |Aplikacja kliencka|
+  :Pobierz współrzędne\nz przeglądarki;
 endif
 |Użytkownik|
+(A)
 :Ustaw promień i filtry;
 |Aplikacja kliencka|
 :Zleć wyszukiwanie;
@@ -20,10 +22,11 @@ endif
 :Wyszukaj kampanie\nw promieniu;
 :Wyznacz bieżące ceny\nwg progów;
 |Aplikacja kliencka|
-if () then ([brak wyników])
+if () then ([są wyniki])
+else ([brak\nwyników])
   :Zaproponuj\nwiększy promień;
-  stop
-else ([są wyniki])
+  (A)
+  detach
 endif
 fork
   :Pokaż znaczniki\nna mapie;
@@ -35,10 +38,9 @@ end fork
 |Aplikacja kliencka|
 :Pokaż szczegóły kampanii;
 |Użytkownik|
-if () then ([nie dołącza])
-  stop
-else ([dołącza])
+if () then ([dołącza])
   :Dołącz do kampanii (02c);
+else ([nie dołącza])
 endif
 stop
 @enduml

@@ -28,11 +28,11 @@ component "<<subsystem>>\nAplikacja serwerowa\n(Spring Boot)" as Backend
 
 Client -down- Server : <<protocol>>\nHTTPS 443 (produkcja)\nHTTP 80 (lokalnie)
 Client -right- OSM : <<protocol>>\nHTTPS
-CFront -down- CBack : <<protocol>>\nHTTP 8080\n/api (reverse proxy)
+CFront -down- CBack : <<protocol>>\nHTTP 8080\n/api
 CBack -down- CDb : <<protocol>>\nJDBC\nTCP 5432
 
-Dist .left.> SPA : <<manifest>>
-Jar .left.> Backend : <<manifest>>
+Dist .left.> "<<manifest>>" SPA
+Jar .left.> "<<manifest>>" Backend
 
 note bottom of Server
   nginx serwuje dist/ i przekazuje /api/* do kontenera

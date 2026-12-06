@@ -81,7 +81,7 @@ users ||--o{ participations : "zgłasza się"
 campaigns ||--o{ participations : "ma zgłoszenia"
 campaigns ||--|{ price_tiers : "ma progi"
 
-note right of campaigns
+note left of campaigns
   Gwiazdka (*) = NOT NULL. geography(Point,4326): punkt WGS 84,
   odległości na elipsoidzie, w metrach.
   participant_count: denormalizacja (uczestnictwa ACTIVE

@@ -9,17 +9,17 @@ participant ":DispatcherServlet" as CT
 
 [-> F : żądanie HTTP
 activate F
-alt brak nagłówka Authorization
+alt <back:white>brak tokenu</back>
   F -> CT : doFilter(request)\n(użytkownik anonimowy)
-else nagłówek Bearer <jwt>
+else <back:white>nagłówek Bearer <jwt></back>
   F -> J : validate(jwt)
   activate J
   J --> F : userId | błąd
   deactivate J
-  alt token ważny
+  alt <back:white>ważny</back>
     F -> F : ustaw SecurityContext\n(userId, ROLE_USER)
     F -> CT : doFilter(request)
-  else token nieważny
+  else <back:white>nieważny</back>
     [<-- F : 401 Unauthorized
   end
 end

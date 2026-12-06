@@ -20,19 +20,19 @@ UDS -> R : findByEmail(email)
 activate R
 R --> UDS : user [0..1]
 deactivate R
-alt brak użytkownika
+alt <back:white>brak użytkownika</back>
   UDS --> AM : UsernameNotFound\nException
-else użytkownik istnieje
+else <back:white>użytkownik istnieje</back>
   UDS --> AM : userDetails
 end
 deactivate UDS
-opt użytkownik istnieje
+opt <back:white>użytkownik istnieje</back>
   AM -> PE : matches(password,\npasswordHash)
   activate PE
   PE --> AM : true | false
   deactivate PE
 end
-alt dane poprawne
+alt <back:white>dane poprawne</back>
   AM --> C : Authentication
   C -> J : generateToken(user)
   activate J
@@ -40,7 +40,7 @@ alt dane poprawne
   J --> C : jwt
   deactivate J
   [<-- C : 200 OK\n{token, expiresIn}
-else dane niepoprawne
+else <back:white>dane niepoprawne</back>
   AM --> C : BadCredentials\nException
   [<-- C : 401 Unauthorized\n(Problem Details)
 end

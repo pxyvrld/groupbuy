@@ -77,7 +77,7 @@ UC12 ..> UC11 : <<include>>
 
 Participant -- UC08
 Participant -- UC09
-Participant -- UC07
+User -- UC07
 UC08 -[hidden]left- UC09
 UC09 -[hidden]left- UC07
 

@@ -18,7 +18,7 @@ S -> CL : instant()
 activate CL
 CL --> S : now
 deactivate CL
-loop dopóki partia niepusta (k > 0)
+loop <back:white>dopóki partia niepusta (k > 0)</back>
   S -> CS : closeExpiredBatch(now, 100)
   activate CS
   CS -> TM : getTransaction()
@@ -30,12 +30,12 @@ loop dopóki partia niepusta (k > 0)
   R -> DB : SELECT ... WHERE status\nIN ('OPEN',\n'THRESHOLD_REACHED')\nAND deadline <= :now\nLIMIT 100 FOR UPDATE\nSKIP LOCKED
   R --> CS : kampanie (k)
   deactivate R
-  loop dla każdej kampanii c
+  loop <back:white>dla każdej kampanii c</back>
     CS -> C : closeAfterDeadline()
     activate C
-    alt participantCount\n>= minParticipants
+    alt <back:white>participantCount</back>\n<back:white>>= minParticipants</back>
       C -> C : status := CLOSED
-    else
+    else <back:white>else</back>
       C -> C : status := CANCELLED
     end
     C --> CS

@@ -3,78 +3,80 @@
 hide empty members
 hide circle
 
-package "search" {
-  package "search.web" as sweb {
-    class "<<controller>>\nCampaignSearchController" as CampaignSearchController {
-      + nearby(q : NearbyQuery, page : Pageable)\n  : Page<CampaignSummaryDto>
-    }
-    class "<<dto>>\nNearbyQuery" as NearbyQuery {
-      + lat : Real
-      + lng : Real
-      + radiusKm : Real
-      + q : String [0..1]
-      + category : Category [0..1]
-      + sort : SortKey
-    }
-    enum "<<enumeration>>\nSortKey" as SortKey {
-      DISTANCE
-      DEADLINE
-      NEWEST
-    }
-    class "<<dto>>\nCampaignSummaryDto" as CampaignSummaryDto {
-      + id : UUID
-      + title : String
-      + category : Category
-      + imageUrl : String [0..1]
-      + currentUnitPrice : Decimal
-      + participantCount : Integer
-      + minParticipants : Integer
-      + maxParticipants : Integer
-      + deadline : DateTime
-      + pickup : PickupDto
-      + distanceKm : Real [0..1]
-      + status : CampaignStatus
-    }
-    class "<<dto>>\nPickupDto" as PickupDto {
-      + lat : Real
-      + lng : Real
-      + address : String
-    }
+' Pakiet funkcji search (D01); PriceTierRepository z pakietu campaign.persistence
+' pokazany nazwą kwalifikowaną. Twarde spacje w nazwach pakietów przesuwają tytuły
+' tak, by nie przecinały ich zależności.
+package "search.web" as sweb {
+  class "<<controller>>\nCampaignSearchController" as CampaignSearchController {
+    + nearby(q : NearbyQuery, page : Pageable)\n  : Page<CampaignSummaryDto>
   }
-  package "search.service" as ssvc {
-    class "<<service>>\nCampaignSearchService" as CampaignSearchService {
-      + findNearby(point : Point,\n  radiusM : Real, filters, page)\n  : Page<CampaignSummaryDto>
-    }
+  class "<<dto>>\nNearbyQuery" as NearbyQuery {
+    + lat : Real
+    + lng : Real
+    + radiusKm : Real
+    + q : String [0..1]
+    + category : Category [0..1]
+    + sort : SortKey
   }
-  package "search.persistence" as spers {
-    interface "<<repository>>\nCampaignSearchRepository" as CampaignSearchRepository {
-      + findWithinRadius(p, r, filters, page)\n  : List<CampaignSummary>
-      + countWithinRadius(p, r, filters)\n  : Integer
-    }
-    class "<<projection>>\nCampaignSummary" as CampaignSummary {
-      + id : UUID
-      + title : String
-      + basePrice : Decimal
-      + participantCount : Integer
-      + distanceM : Real
-    }
+  enum "<<enumeration>>\nSortKey" as SortKey {
+    DISTANCE
+    DEADLINE
+    NEWEST
+  }
+  class "<<dto>>\nCampaignSummaryDto" as CampaignSummaryDto {
+    + id : UUID
+    + title : String
+    + category : Category
+    + imageUrl : String [0..1]
+    + currentUnitPrice : Decimal
+    + participantCount : Integer
+    + minParticipants : Integer
+    + maxParticipants : Integer
+    + deadline : DateTime
+    + pickup : PickupDto
+    + distanceKm : Real [0..1]
+    + status : CampaignStatus
+  }
+  class "<<dto>>\nPickupDto" as PickupDto {
+    + lat : Real
+    + lng : Real
+    + address : String
   }
 }
 
-package "campaign.persistence" as cpers {
-  interface "<<repository>>\nPriceTierRepository" as PriceTierRepository {
-    + findByCampaignIdIn(ids : UUID [*])\n  : List<PriceTier>
+package "                search.service" as ssvc {
+  class "<<service>>\nCampaignSearchService" as CampaignSearchService {
+    + findNearby(point : Point,\n  radiusM : Real, filters, page)\n  : Page<CampaignSummaryDto>
   }
+}
+
+package "search.persistence                " as spers {
+  interface "<<repository>>\nCampaignSearchRepository" as CampaignSearchRepository {
+    + findWithinRadius(p, r, filters, page)\n  : List<CampaignSummary>
+    + countWithinRadius(p, r, filters)\n  : Integer
+  }
+  class "<<projection>>\nCampaignSummary" as CampaignSummary {
+    + id : UUID
+    + title : String
+    + basePrice : Decimal
+    + participantCount : Integer
+    + distanceM : Real
+  }
+}
+
+interface "<<repository>>\ncampaign.persistence::\nPriceTierRepository" as PriceTierRepository {
+  + findByCampaignIdIn(ids : UUID [*])\n  : List<PriceTier>
 }
 
 CampaignSearchController ..> NearbyQuery
 CampaignSearchController ..> CampaignSearchService : <<use>>
 NearbyQuery .right.> SortKey
+CampaignSearchController -[hidden]right- CampaignSummaryDto
 CampaignSearchService .up.> CampaignSummaryDto : <<create>>
 CampaignSearchService ..> CampaignSearchRepository : <<use>>
 CampaignSearchService ..> PriceTierRepository : <<use>>
 CampaignSearchRepository ..> CampaignSummary
 CampaignSummaryDto *-- PickupDto
-CampaignSummary -[hidden]down- PriceTierRepository
+CampaignSearchRepository -[hidden]right- PriceTierRepository
 
 @enduml

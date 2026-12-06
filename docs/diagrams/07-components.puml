@@ -13,16 +13,16 @@ Details ..> ApiClient : <<use>>
 Form ..> ApiClient : <<use>>
 
 component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
-  portin "auth" as pAuth
   portin "search" as pSearch
-  portin "campaign" as pCampaign
   portin "participation" as pPart
+  portin "campaign" as pCampaign
+  portin "auth" as pAuth
   portout "data" as pData
 
   component "Auth\n(JWT, BCrypt)" as Auth
   component "Search" as Search
-  component "Campaign" as Campaign
   component "Participation" as Part
+  component "Campaign" as Campaign
   component "Scheduler" as Sched
   component "Infrastruktura danych\n(Spring Data JPA,\nHibernate Spatial, Flyway)" as Infra
 
@@ -31,20 +31,24 @@ component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
   pCampaign --> Campaign : <<delegate>>
   pPart --> Part : <<delegate>>
   Infra --> pData : <<delegate>>
+  ' kolejność komponentów jak kolejność portów (łączniki delegujące bez przecięć)
+  Search -[hidden]right- Part
+  Part -[hidden]right- Campaign
+  Infra -[hidden]right- Auth
 
   Campaign ..> Auth : <<use>>
   Part ..> Auth : <<use>>
-  Part ..> Campaign : <<use>>
+  Part .[norank].> Campaign : <<use>>
   Sched ..> Campaign : <<use>>
   Search ..> Infra : <<use>>
   Campaign ..> Infra : <<use>>
   Part ..> Infra : <<use>>
 }
 
-ApiClient -(0- pAuth : AuthAPI
 ApiClient -(0- pSearch : SearchAPI
-ApiClient -(0- pCampaign : CampaignAPI
 ApiClient -(0- pPart : ParticipationAPI
+ApiClient -(0- pCampaign : CampaignAPI
+ApiClient -(0- pAuth : AuthAPI
 
 component "<<database>>\nPostgreSQL + PostGIS" as DB
 pData -(0- DB : JDBC

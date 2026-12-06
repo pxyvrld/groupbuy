@@ -20,7 +20,7 @@ activate S
 S -> TM : getTransaction()
 activate TM
 deactivate TM
-critical blokada wiersza kampanii
+critical <back:white>blokada wiersza kampanii</back>
   S -> R : findByIdForUpdate(\ncampaignId)
   activate R
   R --> S : c
@@ -31,21 +31,21 @@ critical blokada wiersza kampanii
   deactivate PR
   S -> CA : join(user, now, p)
   activate CA
-  alt odmowa (status, termin,\nbrak miejsc, p ACTIVE)
+  alt <back:white>odmowa (status, termin,</back>\n<back:white>brak miejsc, p ACTIVE)</back>
     CA --> S : CampaignNot\nJoinableException
     deactivate CA
     S -> TM : rollback()
     activate TM
     deactivate TM
-  else warunki spełnione
+  else <back:white>warunki spełnione</back>
     activate CA
-    alt p CANCELLED
+    alt <back:white>p CANCELLED</back>
       CA -> P : reactivate(now)
-    else brak p
+    else <back:white>brak p</back>
       CA -> P : <<create>>\n(user, now)
     end
     CA -> CA : participantCount++
-    opt participantCount\n>=\nminParticipants
+    opt <back:white>participantCount</back>\n<back:white>>=</back>\n<back:white>minParticipants</back>
       CA -> CA : status :=\nTHRESHOLD_REACHED
     end
     CA --> S : p
@@ -58,10 +58,10 @@ critical blokada wiersza kampanii
     deactivate TM
   end
 end
-alt odrzucono
+alt <back:white>odrzucono</back>
   S --> C : CampaignNot\nJoinableException
   [<-- C : 409 Conflict
-else przyjęto
+else <back:white>przyjęto</back>
   S --> C : ParticipationDto
   [<-- C : 201 Created
 end

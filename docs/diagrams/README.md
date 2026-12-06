@@ -40,21 +40,21 @@ czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
 
 | Plik | Pełna nazwa (podpis) | Rodzaj (UML 2.5.1) | Rozdz. | Szer. w pracy | Czcionka | Strona |
 |---|---|---|---|---|---|---|
-| 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 16,0 cm | 7,5 pt | pionowa |
-| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 13,2 cm | 7,7 pt | pionowa |
+| 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 15,7 cm | 7,5 pt | pionowa |
+| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 12,8 cm | 7,1 pt | pionowa |
 | 02b-flow-create-campaign | Diagram aktywności: utworzenie kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,3 pt | pionowa |
 | 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
 | 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 14,2 cm | 8,3 pt | pionowa |
 | 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,0 pt | pionowa |
-| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 14,3 cm | 7,7 pt | pionowa |
-| 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,9 pt | pionowa |
+| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 16,0 cm | 8,2 pt | pionowa |
+| 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,7 pt | pionowa |
 | 05-campaign-states | Diagram maszyny stanów kampanii | maszyny stanów | 4.8 | 16,0 cm | 7,8 pt | pionowa |
 | 06a-seq-nearby | Diagram sekwencji: wyszukiwanie kampanii w promieniu | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 7,0 pt | pionowa |
 | 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
 | 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,4 pt | pionowa |
-| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,4 pt | pionowa |
+| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,7 pt | pionowa |
 | 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
 
 Diagramy o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je wysokość
@@ -82,7 +82,9 @@ cel (przypadek użycia) w granicach systemu (podmiot). Nie pokazuje kolejności 
 - **Aktor abstrakcyjny** `{abstract}` (nazwa kursywą): „Użytkownik” nie ma bezpośrednich instancji;
   jest powiązany z UC04 i UC06, a dziedziczą po nim „Gość” (UC01, UC02) i „Użytkownik zarejestrowany”.
 - **Generalizacja aktorów**: aktor szczegółowy przejmuje wszystkie powiązania aktora ogólnego
-  (Uczestnik i Organizator po Użytkowniku zarejestrowanym).
+  (Uczestnik i Organizator po Użytkowniku zarejestrowanym). UC07 „Dołącz do kampanii” jest
+  powiązany z Użytkownikiem zarejestrowanym: uczestnikiem zostaje się dopiero po dołączeniu,
+  a Uczestnik ma przypadki dotyczące istniejącego udziału (UC08, UC09).
 - **Podmiot (granica systemu)**: prostokąt z nazwą systemu.
   Wszystkie powiązania aktorów prowadzą do przypadków bez wychodzenia poza granicę systemu;
   na diagramie jest niewidoczny element pomocniczy (`<<pad>>`), który poszerza kolumnę przypadków
@@ -106,9 +108,16 @@ i odpowiedzialność uczestników.
 **Elementy:** węzeł początkowy (pełne koło), akcje (prostokąty zaokrąglone) nazwane biznesowo,
 węzeł decyzyjny i węzeł scalenia (romb) z **dozorami** w nawiasach kwadratowych, **rozwidlenie
 i złączenie** (gruba belka: mapa i lista rysowane równolegle), **partycje** (tory: Użytkownik,
-Aplikacja kliencka, Serwer), **pętla** (powrót do edycji formularza w 02b), węzeł końcowy aktywności
-(koło w kole). Akcje „Zaloguj się (UC02)” i „Dołącz do kampanii (02c)” to wywołania innych
-zachowań (CallBehaviorAction); odwołanie podano w nawiasie.
+Aplikacja kliencka, Serwer), węzeł końcowy aktywności (koło w kole). Akcje „Zaloguj się (UC02)”
+i „Dołącz do kampanii (02c)” to wywołania innych zachowań (CallBehaviorAction); odwołanie podano
+w nawiasie.
+
+**Łączniki** (kółka z literą, np. `A`, `B`, `C`): para łączników o tej samej nazwie to jedna krawędź
+przepływu narysowana w dwóch kawałkach (UML 2.5.1, notacja ActivityEdge). Pętle
+powrotu są narysowane łącznikami zamiast długich strzałek w górę, żeby nie krzyżowały innych
+przepływów: w 02a „Zaproponuj większy promień” wraca (A) do „Ustaw promień i filtry”, w 02b
+błędy formularza i błędy walidacji z serwera (400) wracają (C → B) do edycji danych.
+Dozór każdej gałęzi stoi przy jej krawędzi; gałąź prowadząca w lewo jest zapisana jako pierwsza.
 
 ### Diagram klas (03a, 03b, 03c)
 
@@ -117,11 +126,14 @@ zachowań (CallBehaviorAction); odwołanie podano w nawiasie.
 **Elementy w 03a (model dziedziny):**
 - atrybuty z widocznością (`-` prywatny, `+` publiczny), typem i **krotnością** (`[0..1]`),
 - **typy prymitywne** `<<primitive>>` (UUID, DateTime, Decimal) obok standardowych typów UML
-  (Integer, Real, String, Boolean),
+  (Integer, Real, String, Boolean); `DateTime` z modelu dziedziny (03a) odpowiada w projekcie
+  (03b) typowi `java.time.Instant` (chwila w UTC, kolumny `timestamptz`), `Decimal` typowi `BigDecimal`,
 - **atrybuty pochodne** oznaczone `/` (`/participantCount`, `/currentUnitPrice`), wyliczane według
   reguły `derive` w OCL (w bazie `participant_count` jest przechowywany, D23),
 - **asocjacje** z nazwą, kierunkiem czytania (`>`), **nazwami ról** i krotnościami na obu końcach,
-- **kompozycja** (wypełniony romb): progi cenowe nie istnieją bez kampanii, `{ordered}` ustala kolejność,
+- **kompozycja** (wypełniony romb): progi cenowe nie istnieją bez kampanii; `{ordered by minParticipants}`
+  oznacza, że kolekcja `priceTiers` jest uporządkowana rosnąco według `minParticipants`
+  (na tym polega `t->last()` w regule `derive currentUnitPrice`),
 - **klasa asocjacyjna** `Participation`: asocjacja User–Campaign, która ma własne atrybuty (status, data),
 - **typ danych** `<<dataType>>` GeoPoint (wartość bez tożsamości) i **wyliczenia** `<<enumeration>>`,
 - **ograniczenia OCL** (`inv`, `derive`) w notatce, w tym unikalność e-maila
@@ -133,7 +145,10 @@ zachowań (CallBehaviorAction); odwołanie podano w nawiasie.
 **szablon** `JpaRepository<T, ID>` i **elementy związane** `JpaRepository<T -> Campaign, ID -> UUID>`
 z zależnością `<<bind>>`, **generalizacja** interfejsów, **zależności** `<<use>>` i `<<create>>`.
 03c: zapytania `CampaignSearchRepository` to natywne zapytania PostGIS (`ST_DWithin`, `ST_Distance`)
-na `geography(Point,4326)` z indeksem GiST; punkt JTS w kolejności (lng, lat).
+na `geography(Point,4326)` z indeksem GiST; punkt JTS w kolejności (lng, lat). W 03c jest jeden
+pakiet funkcji, więc warstwy pokazano jako pakiety o nazwach kwalifikowanych (`search.web` itd.)
+bez ramy nadrzędnej; `PriceTierRepository` z innego pakietu ma nazwę kwalifikowaną
+`campaign.persistence::PriceTierRepository`.
 
 ### Fizyczny model danych (04)
 
@@ -179,7 +194,8 @@ obiektów.
   nieprawidłowy token daje 401 także przy endpoincie publicznym,
 - linia życia `:TransactionManager`: komunikaty `getTransaction()`, `commit()`, `rollback()`
   wysyła proxy `@Transactional`, nie kod serwisu (notatka na diagramach 06b i 06d),
-- numeracja komunikatów.
+- numeracja komunikatów; dozory fragmentów mają białe tło, żeby linie życia i paski aktywacji
+  nie przekreślały tekstu.
 
 ### Diagram komponentów (07)
 
@@ -188,7 +204,9 @@ obiektów.
 **Elementy:** komponenty i podsystemy `<<subsystem>>`, **porty** na brzegu podsystemu serwerowego,
 **łączniki delegujące** `<<delegate>>` od portów do komponentów wewnętrznych, **łączniki składające**
 w notacji „kula i gniazdo” (interfejs udostępniany i wymagany), zależności `<<use>>` między
-komponentami. Bez protokołów i portów sieciowych (te są na 08, D12).
+komponentami. Bez protokołów i portów sieciowych (te są na 08, D12). Porty (search,
+participation, campaign, auth) stoją w tej samej kolejności co komponenty, do których delegują,
+więc łączniki `<<delegate>>` się nie krzyżują.
 
 ### Diagram wdrożenia (08)
 

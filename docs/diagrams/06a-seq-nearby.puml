@@ -12,9 +12,9 @@ database ":PostgreSQL" as DB
 [-> C : GET /api/campaigns/nearby\n?lat&lng&radiusKm&q\n&category&sort&page&size
 activate C
 C -> C : validate(query)
-alt parametry niepoprawne
+alt <back:white>błędne</back>\n<back:white>dane</back>
   [<-- C : 400 Bad Request\n(Problem Details)
-else parametry poprawne
+else <back:white>poprawne dane</back>
   C -> S : findNearby(point,\nradiusM, filters, page)
   activate S
   S -> R : findWithinRadius(p, r,\nfilters, page)
@@ -41,7 +41,7 @@ else parametry poprawne
   deactivate DB
   PT --> S : List<PriceTier>
   deactivate PT
-  loop każda kampania strony
+  loop <back:white>każda kampania strony</back>
     S -> S : unitPriceFor(tiers,\nparticipantCount)
   end
   S --> C : Page<CampaignSummaryDto>
@@ -51,9 +51,9 @@ end
 deactivate C
 
 note over S, R
-  Planista używa indeksu GiST (filtr prostokątem
+  Planer zapytań PostgreSQL używa indeksu GiST (filtr prostokątem
   ograniczającym), potem dokładny test odległości.
   Pomiary (część badawcza) dotyczą tylko zapytania
-  przestrzennego (kroki 4–5).
+  przestrzennego (kroki 5–8).
 end note
 @enduml
