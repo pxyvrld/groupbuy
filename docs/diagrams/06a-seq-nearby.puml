@@ -55,5 +55,6 @@ note over S, R
   ograniczającym), potem dokładny test odległości.
   Pomiary (część badawcza) dotyczą tylko zapytania
   przestrzennego (kroki 5–8).
+  Walidacja (krok 2): 0,5 ≤ radiusKm ≤ 50 (D27).
 end note
 @enduml

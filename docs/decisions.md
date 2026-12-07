@@ -239,3 +239,21 @@ na karcie i w szczegółach kampanii (NFR08).
 (rozliczenie między uczestnikami a organizatorem) oraz obsługi zwrotów przy anulowaniu kampanii
 (UC13) i przy rezygnacji (D18). Wykracza to poza zakres pracy; płatności online są w kierunkach
 rozwoju.
+
+## D27. Zakres promienia wyszukiwania 0,5–50 km
+
+*Zmiana:* wcześniej `api.md` dopuszczał promień 0,1–100 km.
+
+`radiusKm` w `GET /api/campaigns/nearby` jest wymagany i spełnia 0,5 ≤ `radiusKm` ≤ 50; wartość
+spoza zakresu daje 400 (Problem Details). API przyjmuje dowolną wartość z zakresu. Interfejs
+oferuje szybkie przyciski 1, 5 i 20 km oraz suwak 0,5–50 km z krokiem 0,5 km; domyślnie 5 km
+(UC04).
+
+*Uzasadnienie:* platforma opiera się na odbiorze osobistym, więc dojazd dłuższy niż kilkadziesiąt
+kilometrów przekreśla oszczędność na wysyłce; 50 km to też granica, dla której określono
+dokładność odległości (NFR02). Górny limit chroni bazę (NFR09): przy dużym promieniu warunek
+`ST_DWithin` obejmuje znaczną część tabeli, indeks GiST traci przewagę nad pełnym skanem,
+a `count(*)` i sortowanie po odległości przetwarzają wiele wierszy. Dolna granica 0,5 km
+odpowiada dokładności lokalizacji z przeglądarki (często kilkaset metrów); mniejszy promień
+dawałby wyniki zależne od błędu geolokalizacji. Szybkie opcje 1, 5 i 20 km to promienie
+mierzone w części badawczej; krok suwaka 0,5 km wystarcza do ustawienia promienia na mapie.

@@ -34,11 +34,15 @@
 |---|---|---|---|
 | `lat` | double | tak | Szerokość geograficzna (−90..90) |
 | `lng` | double | tak | Długość geograficzna (−180..180) |
-| `radiusKm` | double | tak | Promień 0,1..100 |
+| `radiusKm` | double | tak | Promień w km: 0,5 ≤ `radiusKm` ≤ 50 (D27) |
 | `q` | string | nie | Fraza w tytule (`ILIKE`, bez rozróżniania wielkości liter) |
 | `category` | enum | nie | Kategoria (`FOOD`, `HOME`, `GARDEN`, `BEAUTY`, `SPORT`, `ELECTRONICS`, `OTHER`) |
 | `sort` | enum | nie | `distance` (domyślnie), `deadline`, `newest` |
 | `page`, `size` | int | nie | Paginacja (domyślnie 0, 20) |
+
+Brak `lat`, `lng` lub `radiusKm` albo wartość spoza zakresu (np. `radiusKm=0.2` lub `radiusKm=80`)
+daje 400 Bad Request (Problem Details). API przyjmuje dowolną wartość z zakresu; krok 0,5 km
+dotyczy tylko suwaka w interfejsie (szybkie przyciski 1, 5, 20 km i suwak 0,5–50 km).
 
 Zwraca tylko kampanie w stanach OPEN i THRESHOLD_REACHED. `totalElements` pochodzi z osobnego
 zapytania `count(*)` z tym samym warunkiem przestrzennym.

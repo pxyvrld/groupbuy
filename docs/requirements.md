@@ -28,8 +28,8 @@ uczestnikiem każdy, kto do niej dołączył.
 | FR01 | System umożliwia rejestrację konta (e-mail, nazwa wyświetlana, hasło). |
 | FR02 | System umożliwia logowanie i wylogowanie. |
 | FR03 | Użytkownik może ustalić swoją lokalizację: z przeglądarki (Geolocation API) lub przez kliknięcie na mapie. Ostatnio wybraną lokalizację zapamiętuje przeglądarka (`localStorage`); serwer jej nie przechowuje. |
-| FR04 | System wyszukuje kampanie, których punkt odbioru leży w promieniu R km od lokalizacji użytkownika. |
-| FR05 | Wyniki można zawęzić frazą w tytule i kategorią oraz sortować według odległości (domyślnie), terminu lub daty utworzenia (najnowsze). |
+| FR04 | System wyszukuje kampanie, których punkt odbioru leży w promieniu R km od lokalizacji użytkownika; R jest dowolną wartością z zakresu 0,5–50 km (domyślnie 5 km). |
+| FR05 | Użytkownik ustawia promień szybkimi przyciskami 1, 5 i 20 km albo suwakiem (0,5–50 km, krok 0,5 km). Wyniki można zawęzić frazą w tytule i kategorią oraz sortować według odległości (domyślnie), terminu lub daty utworzenia (najnowsze). |
 | FR06 | Kampanie są prezentowane jednocześnie na mapie i na liście, z odległością w km. |
 | FR07 | Szczegóły kampanii zawierają: opis, progi cenowe, aktualną cenę, liczbę uczestników, limit miejsc, punkt i termin odbioru. |
 | FR08 | Zalogowany użytkownik może dołączyć do otwartej kampanii przed terminem, jeśli są wolne miejsca. |
@@ -55,6 +55,7 @@ uczestnikiem każdy, kto do niej dołączył.
 | NFR06 | Jakość: testy automatyczne dla logiki biznesowej i wyszukiwania przestrzennego. |
 | NFR07 | Zgodność: dane przestrzenne w układzie WGS 84 (SRID 4326), mapa na danych OpenStreetMap z atrybucją. |
 | NFR08 | Przejrzystość: platforma nie obsługuje płatności; płatność następuje przy odbiorze (gotówka lub BLIK, D26). Interfejs pokazuje informację „Płatność przy odbiorze” na karcie kampanii i w szczegółach kampanii. |
+| NFR09 | Ochrona bazy: serwer odrzuca wyszukiwanie z promieniem spoza zakresu 0,5–50 km (400, Problem Details), więc pojedyncze zapytanie nie obejmuje bardzo dużego obszaru i nie zwraca znacznej części tabeli kampanii (D27). |
 
 ## 5. Słownik pojęć
 
@@ -64,7 +65,7 @@ uczestnikiem każdy, kto do niej dołączył.
 | Próg cenowy | Para (minimalna liczba uczestników, cena jednostkowa). |
 | Minimalna liczba uczestników | Liczba potrzebna do realizacji kampanii. |
 | Punkt odbioru | Miejsce (współrzędne + adres), w którym uczestnicy odbierają towar. |
-| Promień wyszukiwania | Odległość w km od lokalizacji użytkownika, w której szukane są kampanie. |
+| Promień wyszukiwania | Odległość w km od lokalizacji użytkownika, w której szukane są kampanie; od 0,5 do 50 km. |
 | Uczestnictwo | Zgłoszenie użytkownika do kampanii na jedną sztukę towaru (aktywne, anulowane, odebrane). |
 | Liczba uczestników | Liczba uczestnictw aktywnych i odebranych w kampanii; od niej zależy cena bieżąca. |
 | Cena bieżąca | Cena jednostkowa wynikająca z progów i liczby uczestników; wyliczana, nieprzechowywana. |
