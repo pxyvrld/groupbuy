@@ -24,9 +24,18 @@ endif
 |Aplikacja kliencka|
 if () then ([są wyniki])
 else ([brak\nwyników])
-  :Zaproponuj\nwiększy promień;
-  (A)
-  detach
+  if () then ([promień < 50 km])
+    :Zaproponuj\nwiększy promień;
+    (A)
+    detach
+  else ([promień = 50 km])
+    :Pokaż komunikat\no braku wyników;
+    note right
+      maks. promień
+      50 km (D27)
+    end note
+    stop
+  endif
 endif
 fork
   :Pokaż znaczniki\nna mapie;
