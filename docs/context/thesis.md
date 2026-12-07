@@ -26,8 +26,9 @@ Porównanie wydajności trzech metod wyszukiwania kampanii w promieniu:
 | M2 | `ST_DWithin` na `geography` bez indeksu przestrzennego |
 | M3 | `ST_DWithin` na `geography` z indeksem GiST |
 
-- Liczba kampanii: od 1 tys. do 1 mln.
-- Promienie: 1, 5, 20 km.
+- Liczba kampanii: 1 tys., 10 tys., 100 tys., 1 mln; scenariusze S1 „Polska” i S2 „Kraków”.
+- Promienie: 1, 5, 20 km (szybkie opcje w aplikacji) i 50 km (maksimum API, D27).
+- Szczegółowy plan badań: `docs/benchmark.md` (D28).
 - Pomiary wyłącznie lokalnie, na opisanym w pracy sprzęcie (moduł `bench/`).
 - Mierzone jest czyste zapytanie przestrzenne (bez liczenia ceny i bez filtrów cenowych, D14, D15).
 - Powiązane wymagania: NFR01 (wydajność), NFR02 (dokładność odległości).

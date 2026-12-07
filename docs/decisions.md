@@ -257,3 +257,25 @@ a `count(*)` i sortowanie po odległości przetwarzają wiele wierszy. Dolna gra
 odpowiada dokładności lokalizacji z przeglądarki (często kilkaset metrów); mniejszy promień
 dawałby wyniki zależne od błędu geolokalizacji. Szybkie opcje 1, 5 i 20 km to promienie
 mierzone w części badawczej; krok suwaka 0,5 km wystarcza do ustawienia promienia na mapie.
+
+## D28. Plan badań wydajności wyszukiwania
+
+Część badawczą opisuje `docs/benchmark.md`. Najważniejsze ustalenia:
+
+- M1, M2 i M3 zwracają pełny wynik (wszystkie kampanie w promieniu z odległością, rosnąco),
+  bez stronicowania; M2 i M3 muszą dać identyczną liczbę wyników, różnice M1 (model kuli)
+  są raportowane osobno.
+- Dane syntetyczne generowane w SQL (`generate_series`, `setseed`), dwa scenariusze gęstości:
+  S1 „Polska” i S2 „Kraków”; 1 tys. – 1 mln kampanii; promienie 1, 5, 20 i 50 km.
+- Czas mierzony w runnerze Spring Boot (`System.nanoTime`) razem z transferem danych; ciepły
+  cache, domyślna konfiguracja PostgreSQL w Dockerze.
+- M2 i M3 działają na tej samej tabeli; M2 po usunięciu indeksu GiST.
+
+*Uzasadnienie:* pełny wynik bez stronicowania pokazuje koszt samego wyszukiwania przestrzennego
+i jego zależność od liczby wyników; przy stronicowaniu czas M3 przestałby zależeć od promienia.
+Pomiar z transferem odpowiada temu, co odczuwa aplikacja, i pozwala uczciwie porównać M1, która
+przenosi całą tabelę. Generator SQL ze stałym ziarnem daje powtarzalne dane bez zewnętrznych
+plików. Dwa scenariusze rozdzielają wpływ liczby kampanii i gęstości: w S2 przy 20 i 50 km wynik
+obejmuje większość tabeli, co pokazuje granice przydatności indeksu. Ta sama tabela dla M2 i M3
+eliminuje różnice w układzie danych na dysku. Ciepły cache i domyślna konfiguracja odpowiadają
+typowej pracy aplikacji i są powtarzalne; strojenie bazy nie jest przedmiotem badania.
