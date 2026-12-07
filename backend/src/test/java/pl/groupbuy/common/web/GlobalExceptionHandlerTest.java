@@ -11,6 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -22,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -98,6 +103,58 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void bodyValueOfWrongTypeGivesValidationErrorForThatField() throws Exception {
+        mockMvc.perform(post("/test/typed")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\": \"XYZ\", \"items\": []}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("kind"))
+                .andExpect(jsonPath("$.errors[0].message").value(GlobalExceptionHandler.INVALID_FORMAT_MESSAGE));
+    }
+
+    @Test
+    void nestedBodyValueOfWrongTypeGivesPathOfTheField() throws Exception {
+        mockMvc.perform(post("/test/typed")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\": \"A\", \"items\": [{\"price\": 1, \"at\": \"2026-12-20T18:00:00Z\"},"
+                                + " {\"price\": \"dużo\", \"at\": \"2026-12-20T18:00:00Z\"}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("items[1].price"));
+    }
+
+    @Test
+    void badDateInBodyGivesValidationErrorForThatField() throws Exception {
+        mockMvc.perform(post("/test/typed")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\": \"A\", \"items\": [{\"price\": 1, \"at\": \"jutro\"}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("items[0].at"));
+    }
+
+    @Test
+    void bodyOfWrongShapeGivesMalformedRequest() throws Exception {
+        mockMvc.perform(post("/test/typed")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[1, 2]"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
+    void optimisticLockingFailureGivesVersionConflict() throws Exception {
+        mockMvc.perform(get("/test/stale"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"))
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.VERSION_CONFLICT_DETAIL))
+                .andExpect(jsonPath("$.instance").value("/test/stale"));
+    }
+
+    @Test
     void unknownPathGivesNotFound() throws Exception {
         mockMvc.perform(get("/test/does-not-exist"))
                 .andExpect(status().isNotFound())
@@ -149,6 +206,14 @@ class GlobalExceptionHandlerTest {
     record TestBody(@NotBlank String name, @Min(1) int count) {
     }
 
+    enum Kind { A, B }
+
+    record TypedItem(BigDecimal price, Instant at) {
+    }
+
+    record TypedBody(Kind kind, List<TypedItem> items) {
+    }
+
     @RestController
     @RequestMapping("/test")
     static class TestController {
@@ -156,6 +221,16 @@ class GlobalExceptionHandlerTest {
         @PostMapping("/body")
         String body(@Valid @RequestBody TestBody body) {
             return "ok";
+        }
+
+        @PostMapping("/typed")
+        String typed(@RequestBody TypedBody body) {
+            return "ok";
+        }
+
+        @GetMapping("/stale")
+        String stale() {
+            throw new ObjectOptimisticLockingFailureException(Object.class, "id");
         }
 
         @GetMapping("/radius")

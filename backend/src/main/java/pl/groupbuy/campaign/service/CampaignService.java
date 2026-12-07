@@ -1,0 +1,122 @@
+package pl.groupbuy.campaign.service;
+
+import java.time.Clock;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import pl.groupbuy.auth.persistence.User;
+import pl.groupbuy.auth.service.AuthService;
+import pl.groupbuy.campaign.persistence.Campaign;
+import pl.groupbuy.campaign.persistence.CampaignData;
+import pl.groupbuy.campaign.persistence.CampaignRepository;
+import pl.groupbuy.campaign.web.CampaignDetailsDto;
+import pl.groupbuy.participation.persistence.Participation;
+import pl.groupbuy.participation.persistence.ParticipationRepository;
+import pl.groupbuy.participation.persistence.ParticipationStatus;
+
+/**
+ * Campaign operations of the organizer and campaign details (diagram 03b). Domain rules are in
+ * {@link Campaign} (D07); this service handles transactions, lookups and authorization.
+ */
+@Service
+public class CampaignService {
+
+    private final CampaignRepository campaigns;
+    private final ParticipationRepository participations;
+    private final AuthService authService;
+    private final EntityManager entityManager;
+    private final Clock clock;
+
+    public CampaignService(CampaignRepository campaigns, ParticipationRepository participations,
+            AuthService authService, EntityManager entityManager, Clock clock) {
+        this.campaigns = campaigns;
+        this.participations = participations;
+        this.authService = authService;
+        this.entityManager = entityManager;
+        this.clock = clock;
+    }
+
+    /**
+     * Details with the caller's context (D25).
+     *
+     * @param viewerId the caller; {@code null} for a guest
+     * @throws CampaignNotFoundException if the campaign does not exist
+     */
+    @Transactional(readOnly = true)
+    public CampaignDetailsDto getDetails(UUID id, UUID viewerId) {
+        Campaign campaign = campaigns.findDetailsById(id).orElseThrow(CampaignNotFoundException::new);
+        ParticipationStatus myStatus = viewerId == null ? null
+                : participations.findByCampaignIdAndUserId(id, viewerId).map(Participation::getStatus).orElse(null);
+        return CampaignDetailsDto.of(campaign, myStatus, campaign.isOrganizedBy(viewerId));
+    }
+
+    /** Creates a campaign in state OPEN (UC10); the caller becomes its organizer. */
+    @Transactional
+    public Campaign create(CampaignData data, UUID organizerId) {
+        User organizer = authService.getUser(organizerId);
+        // Microseconds: the precision of timestamptz, so the response matches what is stored.
+        Campaign campaign = new Campaign(organizer, data, clock.instant().truncatedTo(ChronoUnit.MICROS));
+        return campaigns.save(campaign);
+    }
+
+    /**
+     * Edits a campaign (UC12). Editability is checked before the version: a campaign that is not
+     * editable stays so after reloading, so a version conflict would only mislead the client.
+     * Every successful edit increments {@code version} by exactly one.
+     *
+     * @param expectedVersion the {@code version} the organizer's form is based on (D05)
+     * @throws CampaignNotFoundException         if the campaign does not exist
+     * @throws NotCampaignOrganizerException     if the caller is not the organizer
+     * @throws CampaignNotEditableException      if the campaign has active participations or is not OPEN (D16)
+     * @throws CampaignVersionConflictException  if the campaign changed since {@code expectedVersion}
+     */
+    @Transactional
+    public Campaign update(UUID id, CampaignData data, long expectedVersion, UUID organizerId) {
+        Campaign campaign = campaigns.findById(id).orElseThrow(CampaignNotFoundException::new);
+        requireOrganizer(campaign, organizerId);
+        if (!campaign.isEditable()) {
+            throw new CampaignNotEditableException();
+        }
+        if (campaign.getVersion() != expectedVersion) {
+            throw new CampaignVersionConflictException();
+        }
+        campaign.update(data);
+        campaigns.flush();
+        if (campaign.getVersion() == expectedVersion) {
+            // Only price tiers changed (separate rows) or nothing: the campaign row was not updated,
+            // so its version is incremented at commit, still checked against expectedVersion.
+            entityManager.lock(campaign, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        }
+        // A concurrent edit fails the version check at flush or at commit: 409 VERSION_CONFLICT.
+        return campaign;
+    }
+
+    /**
+     * Cancels a campaign (UC13) from OPEN, THRESHOLD_REACHED or CLOSED (diagram 05).
+     *
+     * @throws CampaignNotFoundException       if the campaign does not exist
+     * @throws NotCampaignOrganizerException   if the caller is not the organizer
+     * @throws CampaignNotCancellableException if the campaign is COMPLETED or CANCELLED
+     */
+    @Transactional
+    public void cancel(UUID id, UUID requesterId) {
+        Campaign campaign = campaigns.findById(id).orElseThrow(CampaignNotFoundException::new);
+        requireOrganizer(campaign, requesterId);
+        if (!campaign.canCancel()) {
+            throw new CampaignNotCancellableException();
+        }
+        campaign.cancel();
+    }
+
+    private static void requireOrganizer(Campaign campaign, UUID userId) {
+        if (!campaign.isOrganizedBy(userId)) {
+            throw new NotCampaignOrganizerException();
+        }
+    }
+}

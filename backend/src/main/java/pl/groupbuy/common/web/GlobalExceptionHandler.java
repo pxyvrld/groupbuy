@@ -6,11 +6,13 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -25,6 +27,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
+
 /**
  * Turns every error into an RFC 9457 Problem Details response with an extra {@code code}
  * property ({@link ErrorCode}). Validation errors also carry an {@code errors} list of
@@ -37,6 +42,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     static final String ERRORS = "errors";
     static final String VALIDATION_DETAIL = "Żądanie zawiera nieprawidłowe dane.";
     static final String INTERNAL_DETAIL = "Wystąpił nieoczekiwany błąd serwera.";
+    static final String INVALID_FORMAT_MESSAGE = "Nieprawidłowy format wartości.";
+    static final String VERSION_CONFLICT_DETAIL =
+            "Dane zostały w międzyczasie zmienione. Odśwież je i spróbuj ponownie.";
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -81,8 +89,33 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        List<FieldViolation> errors = List.of(new FieldViolation(ex.getPropertyName(), "Nieprawidłowy format wartości."));
+        List<FieldViolation> errors = List.of(new FieldViolation(ex.getPropertyName(), INVALID_FORMAT_MESSAGE));
         return validationProblem(ex, errors, headers, status, request);
+    }
+
+    /**
+     * A body value of a wrong type or format (e.g. an unknown enum constant or a bad date) is a
+     * validation error of that field; a body that is not valid JSON stays {@code MALFORMED_REQUEST}.
+     */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String field = invalidField(ex);
+        if (field != null) {
+            List<FieldViolation> errors = List.of(new FieldViolation(field, INVALID_FORMAT_MESSAGE));
+            return validationProblem(ex, errors, headers, status, request);
+        }
+        return super.handleHttpMessageNotReadable(ex, headers, status, request);
+    }
+
+    /**
+     * Two concurrent edits passed the explicit version check; the {@code @Version} check of the
+     * database update rejected the later one (D05).
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Object> handleOptimisticLocking(OptimisticLockingFailureException ex, WebRequest request) {
+        ApiException conflict = new ApiException(HttpStatus.CONFLICT, ErrorCode.VERSION_CONFLICT, VERSION_CONFLICT_DETAIL);
+        return handleExceptionInternal(ex, conflict.getBody(), new HttpHeaders(), HttpStatus.CONFLICT, request);
     }
 
     /**
@@ -125,6 +158,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         body.setProperty(CODE, ErrorCode.VALIDATION_ERROR.name());
         body.setProperty(ERRORS, errors);
         return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    /** Path of the body field that has a value of a wrong type, e.g. {@code priceTiers[0].unitPrice}. */
+    private static String invalidField(HttpMessageNotReadableException ex) {
+        if (!(ex.getCause() instanceof MismatchedInputException mismatch) || mismatch.getPath().isEmpty()) {
+            return null;
+        }
+        StringBuilder field = new StringBuilder();
+        for (JacksonException.Reference reference : mismatch.getPath()) {
+            if (reference.getPropertyName() != null) {
+                if (!field.isEmpty()) {
+                    field.append('.');
+                }
+                field.append(reference.getPropertyName());
+            } else if (reference.getIndex() >= 0) {
+                field.append('[').append(reference.getIndex()).append(']');
+            }
+        }
+        return field.isEmpty() ? null : field.toString();
     }
 
     private static boolean hasCode(ProblemDetail problem) {

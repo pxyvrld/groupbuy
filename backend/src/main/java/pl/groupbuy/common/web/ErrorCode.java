@@ -36,6 +36,15 @@ public enum ErrorCode {
     /** Registration with an e-mail address that already has an account. */
     EMAIL_TAKEN,
 
+    /** Campaign edit while the campaign has active participations or is no longer open (D16). */
+    CAMPAIGN_NOT_EDITABLE,
+
+    /** Campaign edit based on an outdated {@code version} (optimistic locking, D05). */
+    VERSION_CONFLICT,
+
+    /** Cancellation of a campaign that is already completed or cancelled. */
+    CAMPAIGN_NOT_CANCELLABLE,
+
     /** Unexpected server error. */
     INTERNAL_ERROR
 }

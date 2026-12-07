@@ -16,7 +16,7 @@ Każdy błąd ma format Problem Details (`application/problem+json`): `title`, `
 
 | `code` | Status | Kiedy |
 |---|---|---|
-| `VALIDATION_ERROR` | 400 | Brak wymaganego parametru, zły typ lub format wartości, naruszenie ograniczeń (np. `radiusKm` poza 0,5–50). Zawiera listę `errors`. |
+| `VALIDATION_ERROR` | 400 | Brak wymaganego parametru, zły typ lub format wartości (także w treści żądania, np. nieznana kategoria albo niepoprawna data), naruszenie ograniczeń (np. `radiusKm` poza 0,5–50). Zawiera listę `errors`. |
 | `MALFORMED_REQUEST` | 400 | Treści żądania nie da się odczytać (np. niepoprawny JSON). |
 | `UNAUTHORIZED` | 401 | Endpoint wymaga zalogowania, a żądanie nie ma tokenu. |
 | `INVALID_TOKEN` | 401 | Token nieprawidłowy (format, podpis) albo wygasły; także przy endpoincie publicznym (D25), z wyjątkiem `/api/auth/**` (D30). Klient usuwa token i prosi o ponowne logowanie. |
@@ -26,13 +26,17 @@ Każdy błąd ma format Problem Details (`application/problem+json`): `title`, `
 | `UNSUPPORTED_REQUEST` | 405, 406, 415 | Nieobsługiwana metoda HTTP lub typ treści. |
 | `CONFLICT` | 409 | Operacja niezgodna ze stanem zasobu. |
 | `EMAIL_TAKEN` | 409 | Rejestracja: konto z tym adresem e-mail już istnieje. |
+| `CAMPAIGN_NOT_EDITABLE` | 409 | Edycja kampanii, która ma uczestnictwa `ACTIVE` albo nie jest w stanie OPEN (D16). |
+| `VERSION_CONFLICT` | 409 | Edycja kampanii na podstawie nieaktualnej `version`: kampania zmieniła się w międzyczasie (D05). Klient pobiera szczegóły ponownie. |
+| `CAMPAIGN_NOT_CANCELLABLE` | 409 | Anulowanie kampanii w stanie COMPLETED albo CANCELLED. |
 | `INTERNAL_ERROR` | 500 | Nieoczekiwany błąd serwera; `detail` nie zawiera szczegółów wewnętrznych. |
 
 Odpowiedzi 401 mają nagłówek `WWW-Authenticate: Bearer` (przy `INVALID_TOKEN`:
 `Bearer error="invalid_token"`).
 
 `errors` (tylko przy `VALIDATION_ERROR`): lista `{ field, message }`, gdzie `field` to nazwa pola
-treści albo parametru zapytania (`null` dla błędu całego obiektu), a `message` to komunikat po polsku.
+treści albo parametru zapytania, dla pól zagnieżdżonych ścieżka (np. `pickup.lat`,
+`priceTiers[1].unitPrice`), a `null` dla błędu całego obiektu; `message` to komunikat po polsku.
 
 Przykład (`GET /api/campaigns/nearby?lat=50.06&lng=19.94&radiusKm=80`):
 
@@ -78,12 +82,60 @@ Token (`TokenDto.token`): JWT podpisany HS256, `sub` = id użytkownika, `iat`, `
 | GET | `/api/campaigns/nearby` | publiczny | Wyszukiwanie w promieniu (parametry niżej) | 200 `Page<CampaignSummaryDto>` |
 | GET | `/api/campaigns/{id}` | publiczny, opcjonalnie z tokenem | Szczegóły, progi, aktualna cena, liczba uczestników; z tokenem także `myParticipationStatus` i `isOrganizer` | 200 `CampaignDetailsDto` |
 | POST | `/api/campaigns` | zalogowany | Utworzenie kampanii | 201 `CampaignDetailsDto` + `Location` |
-| PUT | `/api/campaigns/{id}` | autor | Edycja; tylko bez uczestnictw `ACTIVE`, z `version` (409 przy konflikcie lub aktywnych uczestnictwach) | 200 `CampaignDetailsDto` |
-| POST | `/api/campaigns/{id}/cancel` | autor | Anulowanie (OPEN, THRESHOLD_REACHED, CLOSED) | 200 `CampaignDetailsDto` |
+| PUT | `/api/campaigns/{id}` | autor | Edycja; tylko w stanie OPEN bez uczestnictw `ACTIVE` (409 `CAMPAIGN_NOT_EDITABLE`), z `version` (409 `VERSION_CONFLICT` przy nieaktualnej wersji) | 200 `CampaignDetailsDto` |
+| POST | `/api/campaigns/{id}/cancel` | autor | Anulowanie (OPEN, THRESHOLD_REACHED, CLOSED); 409 `CAMPAIGN_NOT_CANCELLABLE` w innym stanie | 200 `CampaignDetailsDto` |
 | POST | `/api/campaigns/{id}/complete` | autor | Zakończenie kampanii; tylko ze stanu CLOSED, nie wymaga odbioru przez wszystkich (409 w innym stanie) | 200 `CampaignDetailsDto` |
 | GET | `/api/campaigns/{id}/participants` | autor | Lista uczestników | 200 `ParticipantDto[]` |
 
 `imageUrl` w treści żądania to wyłącznie adres URL (bez przesyłania plików).
+
+Operacje autora (PUT, cancel) wywołane przez innego zalogowanego użytkownika dają 403 `FORBIDDEN`,
+bez tokenu 401 `UNAUTHORIZED`; nieistniejąca kampania daje 404 `NOT_FOUND`. Kolejność sprawdzeń:
+walidacja treści (400), istnienie (404), autor (403), stan (409).
+
+### Treść żądania `POST /api/campaigns` i `PUT /api/campaigns/{id}`
+
+```json
+{
+  "title": "Miód wielokwiatowy, słoik 900 g",
+  "description": "Miód z pasieki pod Wieliczką.",
+  "category": "FOOD",
+  "imageUrl": "https://example.com/miod.jpg",
+  "basePrice": 42.00,
+  "minParticipants": 10,
+  "maxParticipants": 30,
+  "priceTiers": [
+    { "minParticipants": 10, "unitPrice": 36.00 },
+    { "minParticipants": 20, "unitPrice": 32.00 }
+  ],
+  "deadline": "2026-12-17T19:00:00Z",
+  "pickupTime": "2026-12-19T09:00:00Z",
+  "pickup": { "lat": 50.0614, "lng": 19.9366, "address": "ul. Królewska 57, Kraków" },
+  "version": 0
+}
+```
+
+Walidacja (400 `VALIDATION_ERROR`, każdy błąd z nazwą pola):
+
+| Pole | Reguły |
+|---|---|
+| `title` | wymagany, niepusty, maks. 150 znaków; obcinane spacje na początku i końcu |
+| `description` | opcjonalny, maks. 5000 znaków |
+| `category` | wymagana, wartość `Category` |
+| `imageUrl` | opcjonalny, adres URL `http` lub `https`, maks. 500 znaków |
+| `basePrice` | wymagana, > 0, maks. 2 miejsca po przecinku i 8 przed |
+| `minParticipants` | wymagane, ≥ 1 |
+| `maxParticipants` | wymagane, ≥ `minParticipants` |
+| `priceTiers` | wymagane, 1–10 progów (D31), rosnąco wg `minParticipants` (bez powtórzeń) i ściśle malejąco wg `unitPrice` |
+| `priceTiers[i].minParticipants` | wymagane, ≥ 1, ≤ `maxParticipants` |
+| `priceTiers[i].unitPrice` | wymagana, > 0, < `basePrice` (D31), format jak `basePrice` |
+| `deadline` | wymagany, w przyszłości |
+| `pickupTime` | wymagany, później niż `deadline` |
+| `pickup.lat`, `pickup.lng` | wymagane, −90..90 i −180..180 |
+| `pickup.address` | wymagany, niepusty, maks. 255 znaków |
+| `version` | tylko PUT: wymagana, wartość `version` z ostatnio pobranych szczegółów (D05); przy POST ignorowana |
+
+PUT zastępuje wszystkie pola kampanii (także progi). Każda udana edycja zwiększa `version` o 1.
 
 ### `GET /api/campaigns/nearby`
 
@@ -168,6 +220,7 @@ Wszystkie pola `CampaignSummaryDto` bez `distanceKm`, oraz:
 | `description` | string \| null | Opis |
 | `basePrice` | decimal | Cena bazowa (gdy żaden próg nie obowiązuje) |
 | `priceTiers` | `[{ minParticipants, unitPrice }]` | Progi cenowe rosnąco wg `minParticipants` |
+| `nextTier` | `{ minParticipants, unitPrice, participantsNeeded }` \| null | Najbliższy nieosiągnięty próg; `participantsNeeded` = brakująca liczba uczestników („Jeszcze 6 osób i cena spadnie do 32 zł”); `null` po osiągnięciu ostatniego progu (D31) |
 | `pickupTime` | datetime | Termin odbioru |
 | `organizer` | `{ id, displayName }` | Organizator |
 | `createdAt` | datetime | Data utworzenia |
