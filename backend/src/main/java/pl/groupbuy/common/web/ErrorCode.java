@@ -12,6 +12,18 @@ public enum ErrorCode {
     /** Request body cannot be read (malformed JSON). */
     MALFORMED_REQUEST,
 
+    /** Endpoint requires authentication and the request carries no token. */
+    UNAUTHORIZED,
+
+    /** Bearer token is malformed, has a wrong signature or has expired. */
+    INVALID_TOKEN,
+
+    /** Login failed: unknown e-mail or wrong password. */
+    INVALID_CREDENTIALS,
+
+    /** Authenticated user is not allowed to perform the operation. */
+    FORBIDDEN,
+
     /** Resource does not exist. */
     NOT_FOUND,
 
@@ -20,6 +32,9 @@ public enum ErrorCode {
 
     /** Operation conflicts with the current state of the resource. */
     CONFLICT,
+
+    /** Registration with an e-mail address that already has an account. */
+    EMAIL_TAKEN,
 
     /** Unexpected server error. */
     INTERNAL_ERROR
