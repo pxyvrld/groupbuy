@@ -37,6 +37,9 @@ Windows ma Arial, polskie znaki są zapisane w UTF-8.
 
 Szerokość w pracy: przy której rysunek mieści się na stronie A4 pionowej (pole tekstu ok. 16 × 23 cm);
 czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
+Próg minimalnej czcionki: 6,9 pt (wcześniej 7,0 pt). Obniżenie dotyczy tylko 02a: diagram
+jest ograniczony wysokością strony (23 cm), a decyzja o limicie promienia (D27) zwiększyła jego
+wysokość. Pozostałe diagramy mają co najmniej 7,0 pt.
 
 | Plik | Pełna nazwa (podpis) | Rodzaj (UML 2.5.1) | Rozdz. | Szer. w pracy | Czcionka | Strona |
 |---|---|---|---|---|---|---|
