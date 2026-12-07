@@ -153,6 +153,11 @@ Organizator może edytować kampanię, dopóki nie ma uczestnictw `ACTIVE` (`Cam
 *Uzasadnienie:* zmiana progów, limitu lub punktu odbioru po dołączeniu uczestników zmieniałaby
 warunki, na które się zgodzili. Uczestnictwa `CANCELLED` nie blokują edycji.
 
+*Doprecyzowanie (implementacja):* `isEditable()` = status `OPEN` i `participantCount = 0`.
+`participantCount` liczy uczestnictwa `ACTIVE` i `PICKED_UP` (D23), a `PICKED_UP` występuje
+dopiero w stanie CLOSED, więc w stanie OPEN brak uczestników oznacza brak uczestnictw `ACTIVE`.
+Warunek na status wyklucza edycję kampanii anulowanej (jedyny poza OPEN stan bez uczestników).
+
 ## D17. Zakończenie kampanii i oznaczanie odbioru
 
 `complete()` wywołuje organizator ręcznie, tylko ze stanu `CLOSED`; nie wymaga odbioru przez
@@ -321,3 +326,17 @@ potrzebny. Klient trzyma token w `localStorage` (D09) i może go wysłać także
 gdyby logowanie odrzucało wtedy żądanie z 401, użytkownik nie mógłby się ponownie zalogować
 bez ręcznego usunięcia tokenu. Logowanie i rejestracja nie zależą od tożsamości wywołującego,
 więc pominięcie nagłówka niczego nie osłabia.
+
+## D31. Progi cenowe: ceny poniżej bazowej, najbliższy próg, limit progów
+
+Każdy próg ma `unitPrice` ostro mniejszą od `basePrice` (nowy niezmiennik `progiPonizejBazowej`
+w `03a`), oprócz istniejących reguł: progi rosnąco wg `minParticipants`, ceny ściśle malejące,
+`minParticipants` progu ≤ `maxParticipants`. Kampania ma od 1 do 10 progów.
+`CampaignDetailsDto.nextTier` = `{ minParticipants, unitPrice, participantsNeeded }` najbliższego
+nieosiągniętego progu albo `null`, gdy osiągnięto ostatni próg.
+
+*Uzasadnienie:* `basePrice` to cena wyjściowa, od której progi obniżają cenę (makieta szczegółów:
+cena bazowa przekreślona); próg z ceną równą lub wyższą nie byłby obniżką. Próg powyżej limitu
+miejsc byłby nieosiągalny, więc `nextTier` nigdy go nie wskaże. `participantsNeeded` pozwala
+frontendowi pokazać „Jeszcze N osób i cena spadnie do X zł” bez własnych obliczeń. Limit 10 progów
+wystarcza w praktyce i ogranicza rozmiar żądania.

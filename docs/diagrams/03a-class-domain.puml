@@ -119,6 +119,9 @@ note right of Campaign
     priceTiers->forAll(a, b |
       a.minParticipants < b.minParticipants
       implies a.unitPrice > b.unitPrice)
+  inv progiPonizejBazowej:
+    priceTiers->forAll(t |
+      t.unitPrice < basePrice)
   inv kolejnoscTerminow:
     pickupTime > deadline
   derive participantCount:
