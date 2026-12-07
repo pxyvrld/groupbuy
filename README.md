@@ -68,4 +68,17 @@ docs/
     README.md            spis diagramów, notacja, renderowanie
     *.puml               źródła PlantUML
     *.svg, *.png         wyrenderowane diagramy
+  mockups/               makiety interfejsu (PNG)
 ```
+
+## Projekt interfejsu
+
+Makiety interfejsu są w [`docs/mockups/`](docs/mockups/), każdy ekran w motywie jasnym i ciemnym
+(`-light`, `-dark`):
+
+- desktop (4 ekrany): wyszukiwanie kampanii z mapą (`desktop-main`), szczegóły kampanii
+  (`desktop-campaign-details`), kreator kampanii (`desktop-create-campaign`), moje kampanie
+  (`desktop-my-campaigns`),
+- mobile (3 ekrany): mapa (`mobile-map`), wybór lokalizacji (`mobile-location`), logowanie (`mobile-login`).
+
+[<img src="docs/mockups/desktop-main-light.png" width="480" alt="Makieta: wyszukiwanie kampanii z mapą (desktop, motyw jasny)">](docs/mockups/)
