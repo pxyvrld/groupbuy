@@ -38,6 +38,3 @@ $RECYCLE.BIN/
 
 # Tools (local binaries, e.g. plantuml.jar)
 tools/
-
-# Benchmark raw output
-bench/results/raw/

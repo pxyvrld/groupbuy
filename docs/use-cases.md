@@ -47,7 +47,8 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
 - **Scenariusze alternatywne:**
   - 2a. Brak zgody na lokalizację: system centruje mapę na ostatnio wybranej lokalizacji
     (zapamiętanej w przeglądarce) albo na domyślnym mieście i prosi o kliknięcie.
-  - 4a. Brak wyników: system proponuje zwiększenie promienia.
+  - 4a. Brak wyników: system informuje o braku wyników; jeśli promień jest mniejszy niż 50 km
+    (maksimum, D27), proponuje jego zwiększenie.
 
 ### UC05: Filtruj i sortuj kampanie
 

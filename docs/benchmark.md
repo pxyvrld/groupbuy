@@ -66,15 +66,25 @@ ORDER BY distance_km;
 - Osobna baza `groupbuy_bench` w kontenerze `postgis/postgis:16-3.4`; schemat z migracji Flyway,
   czyli ta sama tabela `campaigns` (ta sama szerokość wiersza i te same indeksy) co w aplikacji.
 - Dane syntetyczne generuje skrypt SQL: `setseed(...)` ze stałym ziarnem, potem
-  `INSERT ... SELECT ... FROM generate_series(1, N)`. Współrzędne losowane równomiernie w stopniach:
-  `lat = lat_min + random() * (lat_max − lat_min)`, analogicznie `lng`; punkt jako
+  `INSERT ... SELECT ... FROM generate_series(1, N)`; punkt jako
   `ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography`.
+- Współrzędne w S1: równomiernie na powierzchni kuli. Szerokość losowana przez sinus
+  (równe przedziały sinusa szerokości odpowiadają równym polom pasów), długość równomiernie:
+
+  ```sql
+  lat = degrees(asin(sin(radians(49.0)) + random() * (sin(radians(54.8)) - sin(radians(49.0)))))
+  lng = 14.1 + random() * (24.1 - 14.1)
+  ```
+
+- Współrzędne w S2: równomiernie w stopniach, `lat = lat_min + random() * (lat_max − lat_min)`,
+  analogicznie `lng`.
 - Wszystkie kampanie w stanie `OPEN` z terminem w przyszłości, więc N = liczba aktywnych kampanii.
   Jeden syntetyczny organizator. Pozostałe kolumny wypełnione stałymi wartościami o realistycznej
   długości (tytuł ok. 40 znaków, opis ok. 300 znaków). Bez progów cenowych i uczestnictw (pomiar
   ich nie czyta, D15).
 - Po załadowaniu każdego zestawu: `ANALYZE campaigns`.
-- Każda para (scenariusz, rozmiar) jest ładowana od nowa (`TRUNCATE`, generowanie, `ANALYZE`).
+- Każda para (scenariusz, rozmiar) jest ładowana od nowa (`TRUNCATE`, generowanie, `ANALYZE`);
+  kolejność kroków w 5.1.
 
 ### 3.2. Rozmiary i scenariusze
 
@@ -82,19 +92,15 @@ Rozmiary: **1 tys., 10 tys., 100 tys., 1 mln** kampanii.
 
 | Scenariusz | Rozmieszczenie | Szerokość (lat) | Długość (lng) |
 |---|---|---|---|
-| S1 „Polska” | równomiernie w prostokącie obejmującym Polskę (ok. 440 tys. km²) | 49,0–54,8 | 14,1–24,1 |
+| S1 „Polska” | równomiernie na powierzchni, w prostokącie obejmującym Polskę (ok. 440 tys. km²) | 49,0–54,8 | 14,1–24,1 |
 | S2 „Kraków” | równomiernie w obszarze ok. 30 × 30 km wokół (50,0614; 19,9366) | 49,9265–50,1963 (±0,1349°) | 19,7265–20,1467 (±0,2101°) |
-
-Losowanie równomierne w stopniach nie jest równomierne względem powierzchni: w S1 gęstość na
-km² na północnym brzegu jest ok. 14% większa niż na południowym (stosunek cos 49,0° / cos 54,8°).
-W S2 różnica jest pomijalna. Uproszczenie jest akceptowane i opisane w pracy.
 
 S1 odpowiada małej gęstości (kampanie w całym kraju), S2 dużej gęstości (kampanie w jednym mieście).
 
 ### 3.3. Punkty zapytań
 
-- Losowane równomiernie w tym samym obszarze co dane danego scenariusza, tym samym skryptem SQL
-  z osobnym, stałym ziarnem; zapisane w tabeli pomocniczej `bench_query_point`.
+- Losowane w tym samym obszarze i w ten sam sposób co dane danego scenariusza, tym samym
+  skryptem SQL z osobnym, stałym ziarnem; zapisane w tabeli pomocniczej `bench_query_point`.
 - Ten sam ciąg punktów dla wszystkich metod, promieni i rozmiarów w scenariuszu, co pozwala
   porównywać metody parami na tych samych zapytaniach.
 - Osobne punkty dla rozgrzewki i dla pomiarów.
@@ -110,7 +116,7 @@ wyników i do kontroli: zmierzona średnia liczba wyników powinna mieć ten sam
 | 1 km | 0,0007% | ok. 7 | 0,34% | ok. 3 400 |
 | 5 km | 0,018% | ok. 180 | 7,5% | ok. 75 000 |
 | 20 km | 0,28% | ok. 2 800 | 70% | ok. 700 000 |
-| 50 km | 1,65% | ok. 16 500 | 100% | 1 000 000 |
+| 50 km | 1,67% | ok. 16 700 | 100% | 1 000 000 |
 
 W S2 przy 50 km każde zapytanie zwraca całą tabelę (przekątna obszaru to ok. 42 km < 50 km).
 W S1 przy 1 km i małych rozmiarach większość zapytań zwraca 0 wyników.
@@ -128,9 +134,17 @@ W S1 przy 1 km i małych rozmiarach większość zapytań zwraca 0 wyników.
 
 Dla każdego scenariusza (S1, S2) i rozmiaru (1 tys. … 1 mln):
 
-1. Załadowanie danych, utworzenie indeksu GiST (jeśli brak), `ANALYZE`.
-2. M1, potem M3: dla każdego promienia rozgrzewka i pomiary.
-3. `DROP INDEX` indeksu GiST, `ANALYZE`, M2: dla każdego promienia rozgrzewka i pomiary.
+1. Załadowanie danych (tabela z indeksem GiST), `ANALYZE`.
+2. Pomiary M3.
+3. `DROP INDEX` indeksu GiST, `ANALYZE`.
+4. Pomiary M2.
+5. Pomiary M1 (bez predykatu przestrzennego, więc brak indeksu nie ma znaczenia).
+6. `CREATE INDEX` indeksu GiST przed kolejnym rozmiarem albo świeże ładowanie tabeli
+   z migracji (krok 1).
+
+Pomiary każdej metody: dla każdego promienia najpierw rozgrzewka, potem pomiary. Rozgrzewka
+przed każdą metodą sprawia, że każda zaczyna od tego samego ciepłego cache, niezależnie od
+tego, która metoda była mierzona wcześniej.
 
 M2 i M3 działają na tej samej tabeli z tymi samymi danymi; jedyna różnica to indeks.
 
@@ -156,8 +170,12 @@ Wyniki rozgrzewki nie są zapisywane.
   rozgrzewka wypełnia `shared_buffers` i pamięć podręczną systemu oraz rozgrzewa kompilator JIT
   maszyny wirtualnej Javy.
 - **Domyślna konfiguracja PostgreSQL** z obrazu Dockera, bez strojenia (m.in. `shared_buffers`
-  128 MB, `work_mem` 4 MB, zapytania równoległe i JIT PostgreSQL włączone domyślnie). Użycie
-  równoległego skanu i JIT jest widoczne w planach zapytań (5.5) i opisywane, nie wyłączane.
+  128 MB, `work_mem` 4 MB, zapytania równoległe włączone). Użycie równoległego skanu jest
+  widoczne w planach zapytań (5.5) i opisywane, nie wyłączane.
+- **Wyjątek: `SET jit = off`** w sesji pomiarowej dla M2 i M3 (M1 działa w tej samej sesji).
+  Przy 1 mln wierszy koszt planu M2 przekracza `jit_above_cost` (domyślnie 100 000), więc
+  PostgreSQL kompilowałby wyrażenia JIT przy każdym zapytaniu; czas kompilacji zaburzałby
+  porównanie metod, bo dotyczyłby tylko części kombinacji. Reszta konfiguracji domyślna.
 - Pomiary lokalnie, na sprzęcie opisanym w rozdziale 7 (D13).
 
 ### 5.4. Statystyki i pliki wyników
@@ -184,14 +202,14 @@ promień 5 km, dla pierwszego punktu pomiarowego, po rozgrzewce. Zapis tekstowy 
 
 Plany pokazują rodzaj skanu (`Seq Scan` / `Parallel Seq Scan` w M2, `Index Scan` albo
 `Bitmap Heap Scan` z warunkiem na indeksie GiST w M3), liczbę odczytanych bloków (`shared hit`,
-`read`) i ewentualny czas JIT. Czas z `EXPLAIN ANALYZE` nie obejmuje transferu do klienta, więc
-różnica względem czasu z 5.2 pokazuje koszt transferu i mapowania.
+`read`). Plany powstają w tej samej sesji (`jit = off`). Czas z `EXPLAIN ANALYZE` nie obejmuje
+transferu do klienta, więc różnica względem czasu z 5.2 pokazuje koszt transferu i mapowania.
 
 ## 6. Dokładność odległości (NFR02)
 
-- **Próba:** 1000 par punktów. Punkt początkowy losowany równomiernie w obszarze S1, azymut
-  równomiernie z [0°, 360°), odległość nominalna równomiernie z 1–20 km; punkt końcowy wyznacza
-  `ST_Project` na `geography`. Losowanie w SQL ze stałym ziarnem.
+- **Próba:** 1000 par punktów. Punkt początkowy losowany jak dane S1 (równomiernie na
+  powierzchni), azymut równomiernie z [0°, 360°), odległość nominalna równomiernie z 1–20 km;
+  punkt końcowy wyznacza `ST_Project` na `geography`. Losowanie w SQL ze stałym ziarnem.
 - **Odniesienie:** `ST_Distance` na `geography` (elipsoida WGS 84), d<sub>e</sub>.
 - **Badana wartość:** haversine z R<sub>Z</sub> = 6371,0088 km (ta sama implementacja co w M1), d<sub>h</sub>.
 - **Błąd względny:** δ = |d<sub>h</sub> − d<sub>e</sub>| / d<sub>e</sub>. Raportowane: średni
@@ -261,6 +279,8 @@ bench/
 
 - Dane równomierne nie odwzorowują skupień kampanii w miastach; S2 przybliża przypadek dużej
   gęstości lokalnej.
+- S2 jest losowany równomiernie w stopniach, a nie na powierzchni; na tak małym obszarze
+  różnica gęstości jest pomijalna.
 - Ciepły cache: wyniki nie opisują pierwszego zapytania po starcie bazy.
 - Docker Desktop na Windows (WSL 2) dodaje narzut wirtualizacji i sieci.
 - Domyślna konfiguracja PostgreSQL: strojenie mogłoby zmienić czasy bezwzględne; nie jest
