@@ -9,7 +9,35 @@ część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 ## Status
 
 W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
-decyzje projektowe). Implementacja i pomiary w przygotowaniu.
+decyzje projektowe) i szkielet backendu (Spring Boot 4.1, schemat bazy, obsługa błędów, CI).
+Funkcje aplikacji i pomiary w przygotowaniu.
+
+## Uruchomienie (backend)
+
+Wymagania: Java 21, Docker Desktop. Polecenia w PowerShell, z katalogu głównego repozytorium.
+
+```powershell
+Copy-Item .env.example .env          # jednorazowo; wartości domyślne pasują do backendu
+docker compose up -d db              # PostgreSQL 16 + PostGIS na 127.0.0.1:5432
+docker compose ps                    # usługa db powinna mieć status (healthy)
+
+cd backend
+./mvnw.cmd spring-boot:run           # migracje Flyway, API na http://localhost:8080
+```
+
+Dokumentacja API: <http://localhost:8080/api/docs/ui> (Swagger UI), specyfikacja OpenAPI:
+<http://localhost:8080/api/docs>.
+
+Testy (jednostkowe i integracyjne na Testcontainers z obrazem `postgis/postgis:16-3.4`; wymagają
+działającego Dockera):
+
+```powershell
+cd backend
+./mvnw.cmd verify
+```
+
+Zatrzymanie bazy: `docker compose down` (dane zostają w wolumenie `groupbuy_db-data`;
+`docker compose down -v` usuwa je).
 
 ## Planowany stos
 

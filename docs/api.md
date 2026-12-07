@@ -1,10 +1,45 @@
 # Specyfikacja API (szkic)
 
-> Wersja robocza. Format błędów: RFC 9457 Problem Details (`application/problem+json`).
+> Wersja robocza. Format błędów: RFC 9457 Problem Details (`application/problem+json`) z polem
+> `code` (sekcja „Błędy”).
 > Uwierzytelnianie: nagłówek `Authorization: Bearer <JWT>`. Endpointy publiczne działają bez tokenu;
 > jeśli token jest przesłany, jest weryfikowany (opcjonalne uwierzytelnienie, D25), a nieprawidłowy
 > lub wygasły token daje 401 także przy endpoincie publicznym.
 > Współrzędne w API: `lat`, `lng` (stopnie, WGS 84). Czas: ISO 8601 w UTC. Kwoty: liczby dziesiętne (PLN).
+
+## Błędy
+
+Każdy błąd ma format Problem Details (`application/problem+json`): `title`, `status`, `detail`,
+`instance` (ścieżka żądania) oraz dodatkowe pole `code`, po którym klient rozpoznaje rodzaj błędu.
+
+| `code` | Status | Kiedy |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Brak wymaganego parametru, zły typ lub format wartości, naruszenie ograniczeń (np. `radiusKm` poza 0,5–50). Zawiera listę `errors`. |
+| `MALFORMED_REQUEST` | 400 | Treści żądania nie da się odczytać (np. niepoprawny JSON). |
+| `NOT_FOUND` | 404 | Zasób nie istnieje. |
+| `UNSUPPORTED_REQUEST` | 405, 406, 415 | Nieobsługiwana metoda HTTP lub typ treści. |
+| `CONFLICT` | 409 | Operacja niezgodna ze stanem zasobu. |
+| `INTERNAL_ERROR` | 500 | Nieoczekiwany błąd serwera; `detail` nie zawiera szczegółów wewnętrznych. |
+
+Kody dla 401 i 403 zostaną dopisane razem z uwierzytelnianiem.
+
+`errors` (tylko przy `VALIDATION_ERROR`): lista `{ field, message }`, gdzie `field` to nazwa pola
+treści albo parametru zapytania (`null` dla błędu całego obiektu), a `message` to komunikat po polsku.
+
+Przykład (`GET /api/campaigns/nearby?lat=50.06&lng=19.94&radiusKm=80`):
+
+```json
+{
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Żądanie zawiera nieprawidłowe dane.",
+  "instance": "/api/campaigns/nearby",
+  "code": "VALIDATION_ERROR",
+  "errors": [
+    { "field": "radiusKm", "message": "musi być równe lub mniejsze od 50" }
+  ]
+}
+```
 
 ## Uwierzytelnianie
 

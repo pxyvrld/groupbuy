@@ -1,0 +1,168 @@
+package pl.groupbuy.common.web;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class)
+@AutoConfigureMockMvc(addFilters = false)
+@Import(GlobalExceptionHandlerTest.TestController.class)
+class GlobalExceptionHandlerTest {
+
+    private static final MediaType PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void invalidRequestBodyGivesValidationErrorWithFieldList() throws Exception {
+        mockMvc.perform(post("/test/body")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"\", \"count\": 0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.VALIDATION_DETAIL))
+                .andExpect(jsonPath("$.instance").value("/test/body"))
+                .andExpect(jsonPath("$.errors[*].field").value(containsInAnyOrder("name", "count")));
+    }
+
+    @Test
+    void parameterOutOfRangeGivesValidationErrorForThatParameter() throws Exception {
+        mockMvc.perform(get("/test/radius").param("radiusKm", "80"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("radiusKm"))
+                .andExpect(jsonPath("$.errors[0].message").isNotEmpty());
+    }
+
+    @Test
+    void missingParameterGivesValidationError() throws Exception {
+        mockMvc.perform(get("/test/radius"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("radiusKm"));
+    }
+
+    @Test
+    void parameterOfWrongTypeGivesValidationError() throws Exception {
+        mockMvc.perform(get("/test/radius").param("radiusKm", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("radiusKm"));
+    }
+
+    @Test
+    void malformedJsonGivesMalformedRequest() throws Exception {
+        mockMvc.perform(post("/test/body")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": "))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
+    void unknownPathGivesNotFound() throws Exception {
+        mockMvc.perform(get("/test/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void unsupportedMethodGivesUnsupportedRequest() throws Exception {
+        mockMvc.perform(put("/test/radius"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_REQUEST"));
+    }
+
+    @Test
+    void errorResponseExceptionKeepsStatusAndGetsCode() throws Exception {
+        mockMvc.perform(get("/test/conflict"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
+    @Test
+    void unexpectedExceptionGivesInternalErrorWithoutInternalDetails() throws Exception {
+        mockMvc.perform(get("/test/boom"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.INTERNAL_DETAIL))
+                .andExpect(content().string(not(containsString("secret internal state"))));
+    }
+
+    @Test
+    void accessDeniedIsLeftToSpringSecurity() {
+        assertThatThrownBy(() -> mockMvc.perform(get("/test/denied")))
+                .hasRootCauseInstanceOf(AccessDeniedException.class);
+    }
+
+    record TestBody(@NotBlank String name, @Min(1) int count) {
+    }
+
+    @RestController
+    @RequestMapping("/test")
+    static class TestController {
+
+        @PostMapping("/body")
+        String body(@Valid @RequestBody TestBody body) {
+            return "ok";
+        }
+
+        @GetMapping("/radius")
+        String radius(@RequestParam @DecimalMin("0.5") @DecimalMax("50") double radiusKm) {
+            return "ok";
+        }
+
+        @GetMapping("/conflict")
+        String conflict() {
+            throw new ErrorResponseException(HttpStatus.CONFLICT);
+        }
+
+        @GetMapping("/boom")
+        String boom() {
+            throw new IllegalStateException("secret internal state");
+        }
+
+        @GetMapping("/denied")
+        String denied() {
+            throw new AccessDeniedException("denied");
+        }
+    }
+}
