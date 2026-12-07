@@ -9,7 +9,9 @@ participant ":DispatcherServlet" as CT
 
 [-> F : żądanie HTTP
 activate F
-alt <back:white>brak tokenu</back>
+alt <back:white>/api/auth/**</back>
+  F -> CT : doFilter(request)\n(nagłówek Authorization pomijany)
+else <back:white>brak tokenu</back>
   F -> CT : doFilter(request)\n(użytkownik anonimowy)
 else <back:white>nagłówek Bearer <jwt></back>
   F -> J : validate(jwt)
@@ -20,7 +22,7 @@ else <back:white>nagłówek Bearer <jwt></back>
     F -> F : ustaw SecurityContext\n(userId, ROLE_USER)
     F -> CT : doFilter(request)
   else <back:white>nieważny</back>
-    [<-- F : 401 Unauthorized
+    [<-- F : 401 Unauthorized\n(INVALID_TOKEN)
   end
 end
 deactivate F
@@ -28,12 +30,14 @@ deactivate F
 note right of CT
   Opcjonalne uwierzytelnienie (D25): filtr
   odczytuje token, jeśli jest, ale go nie wymaga.
-  Endpointy publiczne (POST /api/auth/*,
-  GET /api/campaigns/nearby, GET /api/campaigns/{id})
-  działają bez tokenu; z tokenem szczegóły
-  kampanii zawierają myParticipationStatus
-  i isOrganizer. Nieprawidłowy token = 401
-  także przy endpoincie publicznym.
+  Endpointy publiczne (GET /api/campaigns/nearby,
+  GET /api/campaigns/{id}) działają bez tokenu;
+  z tokenem szczegóły kampanii zawierają
+  myParticipationStatus i isOrganizer.
+  Nieprawidłowy token = 401 także przy nich.
+  Rejestracja i logowanie (/api/auth/**):
+  filtr nie sprawdza tokenu, więc wygasły token
+  nie blokuje ponownego logowania (D30).
   Endpoint chroniony bez tokenu: 401 zwraca
   reguła autoryzacji Spring Security.
 end note

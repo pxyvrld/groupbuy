@@ -56,7 +56,7 @@ wysokość. Pozostałe diagramy mają co najmniej 7,0 pt.
 | 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 7,0 pt | pionowa |
 | 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
-| 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,4 pt | pionowa |
+| 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,6 pt | pionowa |
 | 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,7 pt | pionowa |
 | 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
 
@@ -194,7 +194,8 @@ obiektów.
   i zapis przy `commit()` opisuje notatka; linie życia `c : Campaign` i `p : Participation`
   pokazują reaktywację (`reactivate`) albo utworzenie (`<<create>>`) uczestnictwa,
 - 06e pokazuje opcjonalne uwierzytelnienie (D25): bez tokenu żądanie przechodzi jako anonimowe,
-  nieprawidłowy token daje 401 także przy endpoincie publicznym,
+  nieprawidłowy token daje 401 także przy endpoincie publicznym; wyjątkiem jest `/api/auth/**`,
+  gdzie filtr nie sprawdza tokenu i ignoruje nagłówek `Authorization` (D30),
 - linia życia `:TransactionManager`: komunikaty `getTransaction()`, `commit()`, `rollback()`
   wysyła proxy `@Transactional`, nie kod serwisu (notatka na diagramach 06b i 06d),
 - numeracja komunikatów; dozory fragmentów mają białe tło, żeby linie życia i paski aktywacji
