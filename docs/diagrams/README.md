@@ -41,7 +41,7 @@ czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
 | Plik | Pełna nazwa (podpis) | Rodzaj (UML 2.5.1) | Rozdz. | Szer. w pracy | Czcionka | Strona |
 |---|---|---|---|---|---|---|
 | 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 15,7 cm | 7,5 pt | pionowa |
-| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 14,5 cm | 6,9 pt | pionowa |
+| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 15,5 cm | 6,9 pt | pionowa |
 | 02b-flow-create-campaign | Diagram aktywności: utworzenie kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,3 pt | pionowa |
 | 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
 | 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 14,2 cm | 8,3 pt | pionowa |

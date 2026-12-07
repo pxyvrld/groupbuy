@@ -22,21 +22,20 @@ endif
 :Wyszukaj kampanie\nw promieniu;
 :Wyznacz bieżące ceny\nwg progów;
 |Aplikacja kliencka|
-if () then ([są wyniki])
-else ([brak\nwyników])
-  if () then ([promień < 50 km])
-    :Zaproponuj\nwiększy promień;
-    (A)
-    detach
-  else ([promień = 50 km])
-    :Pokaż komunikat\no braku wyników;
-    note right
-      maks. promień
-      50 km (D27)
-    end note
-    stop
-  endif
-endif
+switch ()
+case ([brak wyników\ni promień < 50 km])
+  :Zaproponuj\nwiększy promień;
+  (A)
+  detach
+case ([są wyniki])
+case ([brak wyników\ni promień = 50 km])
+  :Pokaż komunikat\no braku wyników;
+  note right
+    maks. promień
+    50 km (D27)
+  end note
+  stop
+endswitch
 fork
   :Pokaż znaczniki\nna mapie;
 fork again
