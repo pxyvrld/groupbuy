@@ -282,3 +282,17 @@ eliminuje różnice w układzie danych na dysku. Ciepły cache i domyślna konfi
 typowej pracy aplikacji i są powtarzalne; strojenie bazy nie jest przedmiotem badania. JIT jest
 wyłączony, bo przy 1 mln wierszy koszt planu M2 przekracza `jit_above_cost` i czas kompilacji
 JIT, doliczany tylko w części kombinacji, zaburzałby porównanie metod.
+
+## D29. Spring Boot 4.1.3
+
+Backend na Spring Boot 4.1.3 z Javą 21. Wersje zależności pochodzą z BOM Boota, bez
+nadpisywania: Hibernate ORM i Hibernate Spatial 7.4.15.Final (`org.hibernate.orm:hibernate-spatial`),
+Spring Framework 7.0, Flyway 12.4.0, Testcontainers 2.0.5, sterownik PostgreSQL 42.7.14. Poza BOM:
+springdoc-openapi 3.2.0 (`springdoc-openapi-starter-webmvc-ui`, zbudowany na Spring Boot 4.1.2).
+
+*Uzasadnienie (stan na grudzień 2026):* Spring Boot 3.5 nie ma już darmowego wsparcia (koniec
+30.06.2026), a linia 4.0 traci je 31.12.2026, czyli przed obroną pracy. Linia 4.1 ma darmowe
+wsparcie do 31.07.2027 i jest dojrzała (trzecie wydanie poprawkowe); 4.2.0 jest pierwszym
+wydaniem nowej linii, jeszcze bez poprawek. Hibernate Spatial jest modułem Hibernate ORM w tej
+samej wersji, więc zgodność zapewnia BOM; springdoc 3.2.x to linia przeznaczona dla Boot 4.1.
+Java 21 (LTS) spełnia wymagania Boot 4 (Java 17+).

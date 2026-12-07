@@ -72,7 +72,7 @@ Prototyp (`types/index.ts`) ma `Campaign` z zagnieżdżonymi `pricing`, `people`
 | Cały backend prototypu | In-memory, `Long id`, własny format błędów, `ddl-auto=update`, brak PostGIS i JWT; nowy backend pisany od zera wg `docs/` (pakiety per funkcja, D01). |
 | `docker-compose.yml` prototypu | Obraz `postgres:16` bez PostGIS; nowy compose z `postgis/postgis:16-3.4`, backendem i frontendem z nginx (D12). |
 | README „dla rekruterów”, `progress.md`, `tech-stack.md` | Dokumenty portfolio, nie dotyczą pracy. |
-| Java 25 / Spring Boot 4 z prototypu | Stack pracy: Java 21 (LTS). |
+| Java 25 i Spring Boot 4.0.3 z prototypu | Stack pracy: Java 21 (LTS) i Spring Boot 4.1.3 (D29). |
 
 Wyszukiwanie tekstowe po tytule z prototypu wraca jako parametr `q` (D14).
 
