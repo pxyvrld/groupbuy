@@ -152,20 +152,19 @@ class SecurityConfigIT extends IntegrationTest {
 
     @Test
     void publicCampaignEndpointsWithoutTokenAreNotUnauthorized() throws Exception {
-        // No campaign controller yet: the request passes security and ends with 404.
+        // An unknown campaign: the request passes security and the controller answers 404.
         mockMvc.perform(get("/api/campaigns/{id}", UUID.randomUUID()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        mockMvc.perform(get("/api/campaigns/nearby"))
-                .andExpect(status().isNotFound());
     }
 
     @Test
     void publicEndpointWithValidTokenIsNotUnauthorized() throws Exception {
         User user = newUser();
 
-        mockMvc.perform(withToken(get("/api/campaigns/nearby"), jwtService.generateToken(user.getId())))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(withToken(get("/api/campaigns/{id}", UUID.randomUUID()), jwtService.generateToken(user.getId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
@@ -188,8 +187,10 @@ class SecurityConfigIT extends IntegrationTest {
 
     @Test
     void nonBearerAuthorizationHeaderIsIgnored() throws Exception {
-        mockMvc.perform(get("/api/campaigns/nearby").header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz"))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/campaigns/{id}", UUID.randomUUID())
+                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     // --- /api/auth/** ignores the Authorization header (D30) ---
