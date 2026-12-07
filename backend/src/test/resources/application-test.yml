@@ -1,0 +1,5 @@
+# Activated by IntegrationTest (@ActiveProfiles("test")).
+groupbuy:
+  jwt:
+    # Test-only default (D30).
+    secret: ${JWT_SECRET:RPPrtud9aCF1loiB7c2p9Hlli0EI4t9ZLRfsNMvfYfY=}

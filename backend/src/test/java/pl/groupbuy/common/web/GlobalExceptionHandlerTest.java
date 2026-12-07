@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotBlank;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -34,7 +35,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class)
+// Security filters are off; without the in-memory user Spring Security logs no generated password.
+@WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class,
+        excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
 @AutoConfigureMockMvc(addFilters = false)
 @Import(GlobalExceptionHandlerTest.TestController.class)
 class GlobalExceptionHandlerTest {
@@ -118,6 +121,16 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void apiExceptionKeepsItsOwnCode() throws Exception {
+        mockMvc.perform(get("/test/api-exception"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"))
+                .andExpect(jsonPath("$.detail").value("Adres zajęty."))
+                .andExpect(jsonPath("$.instance").value("/test/api-exception"));
+    }
+
+    @Test
     void unexpectedExceptionGivesInternalErrorWithoutInternalDetails() throws Exception {
         mockMvc.perform(get("/test/boom"))
                 .andExpect(status().isInternalServerError())
@@ -153,6 +166,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/conflict")
         String conflict() {
             throw new ErrorResponseException(HttpStatus.CONFLICT);
+        }
+
+        @GetMapping("/api-exception")
+        String apiException() {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Adres zajęty.");
         }
 
         @GetMapping("/boom")

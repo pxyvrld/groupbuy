@@ -25,3 +25,9 @@ springdoc:
     path: /api/docs
   swagger-ui:
     path: /api/docs/ui
+
+groupbuy:
+  jwt:
+    # Base64 of at least 32 random bytes (openssl rand -base64 32). No default here: outside the
+    # dev and test profiles a missing JWT_SECRET stops the application at startup (D30).
+    secret: ${JWT_SECRET:}

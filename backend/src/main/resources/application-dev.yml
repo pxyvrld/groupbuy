@@ -1,0 +1,5 @@
+# Local development: java -jar ... --spring.profiles.active=dev or -Dspring-boot.run.profiles=dev.
+groupbuy:
+  jwt:
+    # Development-only default (D30); never use it outside the dev profile.
+    secret: ${JWT_SECRET:iIUNCsznvLtULRFTzJaNWP2QRgAA/w73wVqh/Uzqqt0=}

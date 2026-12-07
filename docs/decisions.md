@@ -296,3 +296,28 @@ wsparcie do 31.07.2027 i jest dojrzała (trzecie wydanie poprawkowe); 4.2.0 jest
 wydaniem nowej linii, jeszcze bez poprawek. Hibernate Spatial jest modułem Hibernate ORM w tej
 samej wersji, więc zgodność zapewnia BOM; springdoc 3.2.x to linia przeznaczona dla Boot 4.1.
 Java 21 (LTS) spełnia wymagania Boot 4 (Java 17+).
+
+## D30. Implementacja JWT
+
+Tokeny wydaje i weryfikuje `JwtService` na module `spring-security-oauth2-jose` (Nimbus), w wersji
+z BOM Boota; bez autokonfiguracji resource server, filtr `JwtAuthFilter` jest własny (06c, 06e).
+
+- Podpis HS256; `sub` = id użytkownika, `iat`, `exp` = czas wydania + 1 h (D09). Czas wydania
+  i sprawdzania ważności pochodzi ze wstrzykiwanego `Clock` (D11), bez tolerancji przesunięcia
+  zegara.
+- Sekret: zmienna środowiskowa `JWT_SECRET`, klucz w Base64, po zdekodowaniu min. 256 bitów
+  (32 bajty). Wartość domyślną mają tylko profile `dev` i `test`; w każdym innym przypadku brak
+  albo za krótki sekret zatrzymuje start aplikacji.
+- Token nieprawidłowy i wygasły dają ten sam kod `INVALID_TOKEN` (401).
+- Wyjątek od D25: `JwtAuthFilter` pomija `/api/auth/**` i nie czyta tam nagłówka `Authorization`.
+  Zasada „nieprawidłowy token = 401” dotyczy pozostałych endpointów publicznych.
+
+*Uzasadnienie:* moduł Spring Security ma wersję z BOM (D29), weryfikuje algorytm i podpis
+i pozwala podać własny zegar przy sprawdzaniu `exp`, co umożliwia testy wygaśnięcia bez czekania.
+Tokeny wydaje i sprawdza ten sam serwer, więc tolerancja zegara nie jest potrzebna. Brak wartości
+domyślnej poza `dev` i `test` wyklucza uruchomienie produkcyjne ze znanym sekretem. Klient
+w obu przypadkach 401 robi to samo (usuwa token, 06c), więc osobny kod dla wygaśnięcia nie jest
+potrzebny. Klient trzyma token w `localStorage` (D09) i może go wysłać także po wygaśnięciu;
+gdyby logowanie odrzucało wtedy żądanie z 401, użytkownik nie mógłby się ponownie zalogować
+bez ręcznego usunięcia tokenu. Logowanie i rejestracja nie zależą od tożsamości wywołującego,
+więc pominięcie nagłówka niczego nie osłabia.
