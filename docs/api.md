@@ -4,7 +4,9 @@
 > `code` (sekcja „Błędy”).
 > Uwierzytelnianie: nagłówek `Authorization: Bearer <JWT>`. Endpointy publiczne działają bez tokenu;
 > jeśli token jest przesłany, jest weryfikowany (opcjonalne uwierzytelnienie, D25), a nieprawidłowy
-> lub wygasły token daje 401 także przy endpoincie publicznym.
+> lub wygasły token daje 401 także przy endpoincie publicznym. Wyjątek: endpointy `/api/auth/**`
+> ignorują nagłówek `Authorization`, więc stary wygasły token nie blokuje ponownego logowania
+> ani rejestracji (D30).
 > Współrzędne w API: `lat`, `lng` (stopnie, WGS 84). Czas: ISO 8601 w UTC. Kwoty: liczby dziesiętne (PLN).
 
 ## Błędy
@@ -16,12 +18,18 @@ Każdy błąd ma format Problem Details (`application/problem+json`): `title`, `
 |---|---|---|
 | `VALIDATION_ERROR` | 400 | Brak wymaganego parametru, zły typ lub format wartości, naruszenie ograniczeń (np. `radiusKm` poza 0,5–50). Zawiera listę `errors`. |
 | `MALFORMED_REQUEST` | 400 | Treści żądania nie da się odczytać (np. niepoprawny JSON). |
+| `UNAUTHORIZED` | 401 | Endpoint wymaga zalogowania, a żądanie nie ma tokenu. |
+| `INVALID_TOKEN` | 401 | Token nieprawidłowy (format, podpis) albo wygasły; także przy endpoincie publicznym (D25), z wyjątkiem `/api/auth/**` (D30). Klient usuwa token i prosi o ponowne logowanie. |
+| `INVALID_CREDENTIALS` | 401 | Logowanie: nieznany e-mail albo złe hasło (ta sama odpowiedź w obu przypadkach). |
+| `FORBIDDEN` | 403 | Zalogowany użytkownik nie ma uprawnień do operacji. |
 | `NOT_FOUND` | 404 | Zasób nie istnieje. |
 | `UNSUPPORTED_REQUEST` | 405, 406, 415 | Nieobsługiwana metoda HTTP lub typ treści. |
 | `CONFLICT` | 409 | Operacja niezgodna ze stanem zasobu. |
+| `EMAIL_TAKEN` | 409 | Rejestracja: konto z tym adresem e-mail już istnieje. |
 | `INTERNAL_ERROR` | 500 | Nieoczekiwany błąd serwera; `detail` nie zawiera szczegółów wewnętrznych. |
 
-Kody dla 401 i 403 zostaną dopisane razem z uwierzytelnianiem.
+Odpowiedzi 401 mają nagłówek `WWW-Authenticate: Bearer` (przy `INVALID_TOKEN`:
+`Bearer error="invalid_token"`).
 
 `errors` (tylko przy `VALIDATION_ERROR`): lista `{ field, message }`, gdzie `field` to nazwa pola
 treści albo parametru zapytania (`null` dla błędu całego obiektu), a `message` to komunikat po polsku.
@@ -45,9 +53,23 @@ Przykład (`GET /api/campaigns/nearby?lat=50.06&lng=19.94&radiusKm=80`):
 
 | Metoda | Ścieżka | Dostęp | Opis | Odpowiedź |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | publiczny | Rejestracja. Body: `email`, `displayName`, `password` | 201 `UserDto` |
-| POST | `/api/auth/login` | publiczny | Logowanie. Body: `email`, `password`; 401 przy błędnych danych | 200 `TokenDto` |
+| POST | `/api/auth/register` | publiczny | Rejestracja. Body: `email`, `displayName`, `password`; 409 `EMAIL_TAKEN` przy zajętym adresie | 201 `UserDto` |
+| POST | `/api/auth/login` | publiczny | Logowanie. Body: `email`, `password`; 401 `INVALID_CREDENTIALS` przy błędnych danych | 200 `TokenDto` |
 | GET | `/api/me` | zalogowany | Dane użytkownika | 200 `UserDto` |
+
+Endpointy `/api/auth/**` ignorują nagłówek `Authorization` (D30): przesłany stary lub wygasły token
+nie powoduje 401.
+
+Walidacja rejestracji (400 `VALIDATION_ERROR`):
+
+| Pole | Reguły |
+|---|---|
+| `email` | wymagany, poprawny adres e-mail, maks. 255 znaków; zapisywany małymi literami, więc adresy różniące się tylko wielkością liter to to samo konto (także przy logowaniu) |
+| `displayName` | wymagany, niepusty, maks. 100 znaków; obcinane spacje na początku i końcu |
+| `password` | wymagane, 8–72 znaki i maks. 72 bajty w UTF-8 (limit BCrypt); zapisywany tylko hash BCrypt |
+
+Token (`TokenDto.token`): JWT podpisany HS256, `sub` = id użytkownika, `iat`, `exp` = czas wydania
++ 1 h (D09, D30). Brak tokenów odświeżających: po wygaśnięciu użytkownik loguje się ponownie.
 
 ## Kampanie
 
