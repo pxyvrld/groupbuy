@@ -53,7 +53,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<FieldViolation> errors = new ArrayList<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.add(new FieldViolation(error.getField(), error.getDefaultMessage()));
+            errors.add(violation(error));
         }
         for (ObjectError error : ex.getBindingResult().getGlobalErrors()) {
             errors.add(new FieldViolation(null, error.getDefaultMessage()));
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         for (ParameterValidationResult result : ex.getParameterValidationResults()) {
             if (result instanceof ParameterErrors parameterErrors) {
                 for (FieldError error : parameterErrors.getFieldErrors()) {
-                    errors.add(new FieldViolation(error.getField(), error.getDefaultMessage()));
+                    errors.add(violation(error));
                 }
             } else {
                 String parameter = result.getMethodParameter().getParameterName();
@@ -158,6 +158,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         body.setProperty(CODE, ErrorCode.VALIDATION_ERROR.name());
         body.setProperty(ERRORS, errors);
         return handleExceptionInternal(ex, body, headers, status, request);
+    }
+
+    /**
+     * A field that could not be converted when binding request parameters to an object (e.g.
+     * {@code lat=abc}) gets the same message as a parameter of a wrong type, not the internal
+     * conversion error.
+     */
+    private static FieldViolation violation(FieldError error) {
+        String message = error.contains(TypeMismatchException.class) ? INVALID_FORMAT_MESSAGE : error.getDefaultMessage();
+        return new FieldViolation(error.getField(), message);
     }
 
     /** Path of the body field that has a value of a wrong type, e.g. {@code priceTiers[0].unitPrice}. */

@@ -42,6 +42,7 @@ class SecurityConfigIT extends IntegrationTest {
 
     private static final MediaType PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON;
     private static final String GARBAGE_TOKEN = "not.a.jwt";
+    private static final String NEARBY = "/api/campaigns/nearby";
 
     @Autowired
     private MockMvc mockMvc;
@@ -156,6 +157,9 @@ class SecurityConfigIT extends IntegrationTest {
         mockMvc.perform(get("/api/campaigns/{id}", UUID.randomUUID()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mockMvc.perform(nearby())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
     }
 
     @Test
@@ -165,12 +169,15 @@ class SecurityConfigIT extends IntegrationTest {
         mockMvc.perform(withToken(get("/api/campaigns/{id}", UUID.randomUUID()), jwtService.generateToken(user.getId())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mockMvc.perform(withToken(nearby(), jwtService.generateToken(user.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
     }
 
     @Test
     void garbageTokenOnPublicEndpointGivesInvalidToken() throws Exception {
-        expectInvalidToken(mockMvc.perform(withToken(get("/api/campaigns/nearby"), GARBAGE_TOKEN)),
-                "/api/campaigns/nearby");
+        // A valid search: without the token it would answer 200 (see above).
+        expectInvalidToken(mockMvc.perform(withToken(nearby(), GARBAGE_TOKEN)), NEARBY);
     }
 
     @Test
@@ -181,8 +188,7 @@ class SecurityConfigIT extends IntegrationTest {
                 + base64.encodeToString(("{\"sub\":\"" + newUser().getId() + "\",\"exp\":" + exp + "}")
                         .getBytes(StandardCharsets.UTF_8)) + ".";
 
-        expectInvalidToken(mockMvc.perform(withToken(get("/api/campaigns/nearby"), unsigned)),
-                "/api/campaigns/nearby");
+        expectInvalidToken(mockMvc.perform(withToken(nearby(), unsigned)), NEARBY);
     }
 
     @Test
@@ -243,6 +249,11 @@ class SecurityConfigIT extends IntegrationTest {
 
     private User newUser() {
         return authService.register(AuthControllerIT.uniqueEmail(), "Jan Nowak", "tajne-haslo-1");
+    }
+
+    /** Valid radius search around Kraków. */
+    private static MockHttpServletRequestBuilder nearby() {
+        return get(NEARBY).param("lat", "50.0614").param("lng", "19.9366").param("radiusKm", "5");
     }
 
     private static MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request, String token) {

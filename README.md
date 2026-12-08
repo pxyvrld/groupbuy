@@ -9,8 +9,10 @@ część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 ## Status
 
 W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
-decyzje projektowe), szkielet backendu (Spring Boot 4.1, schemat bazy, obsługa błędów, CI)
-oraz uwierzytelnianie (rejestracja, logowanie, JWT). Pozostałe funkcje i pomiary w przygotowaniu.
+decyzje projektowe), szkielet backendu (Spring Boot 4.1, schemat bazy, obsługa błędów, CI),
+uwierzytelnianie (rejestracja, logowanie, JWT), kampanie z progami cenowymi (tworzenie, edycja,
+anulowanie) oraz wyszukiwanie kampanii w promieniu (PostGIS). Pozostałe funkcje i pomiary
+w przygotowaniu.
 
 ## Uruchomienie (backend)
 

@@ -49,6 +49,11 @@ public class PriceTier {
         return id;
     }
 
+    /** Id of the owning campaign; reading it does not load the campaign. */
+    public UUID getCampaignId() {
+        return campaign.getId();
+    }
+
     public int getMinParticipants() {
         return minParticipants;
     }
