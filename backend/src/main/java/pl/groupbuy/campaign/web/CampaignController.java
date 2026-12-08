@@ -22,7 +22,7 @@ import pl.groupbuy.campaign.persistence.Campaign;
 import pl.groupbuy.campaign.service.CampaignService;
 
 /**
- * Campaign details and the organizer's operations (UC10, UC12, UC13). The principal set by the JWT
+ * Campaign details and the organizer's operations (UC10, UC12, UC13, UC17). The principal set by the JWT
  * filter is the user id; for a guest it is {@code null} (D25).
  */
 @RestController
@@ -60,6 +60,12 @@ public class CampaignController {
     @PostMapping("/{id}/cancel")
     public CampaignDetailsDto cancel(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
         campaignService.cancel(id, userId);
+        return campaignService.getDetails(id, userId);
+    }
+
+    @PostMapping("/{id}/complete")
+    public CampaignDetailsDto complete(@PathVariable UUID id, @AuthenticationPrincipal UUID userId) {
+        campaignService.complete(id, userId);
         return campaignService.getDetails(id, userId);
     }
 }

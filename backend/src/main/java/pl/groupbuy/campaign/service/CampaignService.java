@@ -1,7 +1,9 @@
 package pl.groupbuy.campaign.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
@@ -15,6 +17,7 @@ import pl.groupbuy.auth.service.AuthService;
 import pl.groupbuy.campaign.persistence.Campaign;
 import pl.groupbuy.campaign.persistence.CampaignData;
 import pl.groupbuy.campaign.persistence.CampaignRepository;
+import pl.groupbuy.campaign.persistence.CampaignRuleException;
 import pl.groupbuy.campaign.web.CampaignDetailsDto;
 import pl.groupbuy.participation.persistence.Participation;
 import pl.groupbuy.participation.persistence.ParticipationRepository;
@@ -98,7 +101,8 @@ public class CampaignService {
     }
 
     /**
-     * Cancels a campaign (UC13) from OPEN, THRESHOLD_REACHED or CLOSED (diagram 05).
+     * Cancels a campaign (UC13) from OPEN, THRESHOLD_REACHED or CLOSED (diagram 05). Participations
+     * are not changed (D32).
      *
      * @throws CampaignNotFoundException       if the campaign does not exist
      * @throws NotCampaignOrganizerException   if the caller is not the organizer
@@ -106,12 +110,45 @@ public class CampaignService {
      */
     @Transactional
     public void cancel(UUID id, UUID requesterId) {
-        Campaign campaign = campaigns.findById(id).orElseThrow(CampaignNotFoundException::new);
+        // Row lock as for joins (D05): a concurrent join waits instead of failing the version check.
+        Campaign campaign = campaigns.findByIdForUpdate(id).orElseThrow(CampaignNotFoundException::new);
         requireOrganizer(campaign, requesterId);
         if (!campaign.canCancel()) {
             throw new CampaignNotCancellableException();
         }
         campaign.cancel();
+    }
+
+    /**
+     * Completes a campaign (UC17): only from CLOSED, without requiring every pick-up (D17).
+     *
+     * @throws CampaignNotFoundException       if the campaign does not exist
+     * @throws NotCampaignOrganizerException   if the caller is not the organizer
+     * @throws CampaignStateConflictException  {@code CAMPAIGN_NOT_CLOSED} if the campaign is not CLOSED
+     */
+    @Transactional
+    public void complete(UUID id, UUID requesterId) {
+        Campaign campaign = campaigns.findByIdForUpdate(id).orElseThrow(CampaignNotFoundException::new);
+        requireOrganizer(campaign, requesterId);
+        try {
+            campaign.complete();
+        } catch (CampaignRuleException ex) {
+            throw new CampaignStateConflictException(ex);
+        }
+    }
+
+    /**
+     * Closes one batch of campaigns whose deadline has passed (UC16, diagram 06d), in its own
+     * transaction (D10): CLOSED when the minimum is reached, otherwise CANCELLED.
+     *
+     * @param limit the largest number of campaigns to close
+     * @return the number of campaigns closed; 0 when none is left (except those locked by joins)
+     */
+    @Transactional
+    public int closeExpiredBatch(Instant now, int limit) {
+        List<Campaign> expired = campaigns.findExpiredBatch(now, limit);
+        expired.forEach(Campaign::closeAfterDeadline);
+        return expired.size();
     }
 
     private static void requireOrganizer(Campaign campaign, UUID userId) {

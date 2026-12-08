@@ -36,14 +36,16 @@ import org.hibernate.type.SqlTypes;
 import org.locationtech.jts.geom.Point;
 
 import pl.groupbuy.auth.persistence.User;
+import pl.groupbuy.participation.persistence.Participation;
+import pl.groupbuy.participation.persistence.ParticipationStatus;
 
 /**
  * Group-buying campaign (table {@code campaigns}, class diagram 03a). State transitions and the
  * invariants from the OCL note of 03a live here (D07); services only coordinate.
  *
  * <p>{@code participantCount} counts ACTIVE and PICKED_UP participations (D23); it changes only
- * through the join and leave operations (PR with participation). {@code version} is used for
- * optimistic locking of edits (D05).
+ * in {@link #join} and {@link #leave}, which the services call with the campaign row locked
+ * ({@code SELECT ... FOR UPDATE}, D05). {@code version} is used for optimistic locking of edits (D05).
  */
 @Entity
 @Table(name = "campaigns")
@@ -225,6 +227,94 @@ public class Campaign {
             throw new IllegalStateException("Campaign " + id + " cannot be cancelled in state " + status);
         }
         status = CampaignStatus.CANCELLED;
+    }
+
+    /**
+     * Joins the campaign (UC07, diagrams 05 and 06b). Checks, in this order: the state, the
+     * deadline, an existing active participation, a free place. A cancelled participation is
+     * reactivated (D06), otherwise a new one is created. OPEN changes to THRESHOLD_REACHED when the
+     * minimum is reached.
+     *
+     * @param existing the user's participation in this campaign, {@code null} if there is none
+     * @return the new or reactivated participation, to be saved by the caller
+     * @throws CampaignRuleException {@link CampaignRule#CAMPAIGN_NOT_ACTIVE}, {@link CampaignRule#DEADLINE_PASSED},
+     *                               {@link CampaignRule#ALREADY_JOINED} or {@link CampaignRule#CAMPAIGN_FULL}
+     */
+    public Participation join(User user, Instant now, Participation existing) {
+        requireActiveBeforeDeadline(now);
+        if (existing != null && existing.getStatus() != ParticipationStatus.CANCELLED) {
+            throw new CampaignRuleException(CampaignRule.ALREADY_JOINED);
+        }
+        if (participantCount >= maxParticipants) {
+            throw new CampaignRuleException(CampaignRule.CAMPAIGN_FULL);
+        }
+        Participation participation;
+        if (existing != null) {
+            existing.reactivate(now);
+            participation = existing;
+        } else {
+            participation = new Participation(this, user, now);
+        }
+        participantCount++;
+        if (status == CampaignStatus.OPEN && participantCount >= minParticipants) {
+            status = CampaignStatus.THRESHOLD_REACHED;
+        }
+        return participation;
+    }
+
+    /**
+     * Leaves the campaign (UC08): only OPEN or THRESHOLD_REACHED before the deadline (D18). The
+     * participation becomes CANCELLED (D06); THRESHOLD_REACHED changes back to OPEN when the count
+     * drops below the minimum.
+     *
+     * @param existing the user's participation in this campaign, {@code null} if there is none
+     * @throws CampaignRuleException {@link CampaignRule#CAMPAIGN_NOT_ACTIVE}, {@link CampaignRule#DEADLINE_PASSED}
+     *                               or {@link CampaignRule#NOT_PARTICIPATING}
+     */
+    public void leave(Instant now, Participation existing) {
+        requireActiveBeforeDeadline(now);
+        if (existing == null || existing.getStatus() != ParticipationStatus.ACTIVE) {
+            throw new CampaignRuleException(CampaignRule.NOT_PARTICIPATING);
+        }
+        existing.cancel();
+        participantCount--;
+        if (status == CampaignStatus.THRESHOLD_REACHED && participantCount < minParticipants) {
+            status = CampaignStatus.OPEN;
+        }
+    }
+
+    /**
+     * Closes the campaign after its deadline (UC16, diagram 06d): CLOSED when the minimum is reached,
+     * otherwise CANCELLED. Participations are not changed (D32).
+     *
+     * @throws IllegalStateException if the campaign is not OPEN or THRESHOLD_REACHED
+     */
+    public void closeAfterDeadline() {
+        if (!CampaignStatus.ACTIVE.contains(status)) {
+            throw new IllegalStateException("Campaign " + id + " cannot be closed in state " + status);
+        }
+        status = participantCount >= minParticipants ? CampaignStatus.CLOSED : CampaignStatus.CANCELLED;
+    }
+
+    /**
+     * Completes the campaign (UC17): only from CLOSED; pick-up by every participant is not required (D17).
+     *
+     * @throws CampaignRuleException {@link CampaignRule#CAMPAIGN_NOT_CLOSED} in any other state
+     */
+    public void complete() {
+        if (status != CampaignStatus.CLOSED) {
+            throw new CampaignRuleException(CampaignRule.CAMPAIGN_NOT_CLOSED);
+        }
+        status = CampaignStatus.COMPLETED;
+    }
+
+    private void requireActiveBeforeDeadline(Instant now) {
+        if (!CampaignStatus.ACTIVE.contains(status)) {
+            throw new CampaignRuleException(CampaignRule.CAMPAIGN_NOT_ACTIVE);
+        }
+        if (!now.isBefore(deadline)) {
+            throw new CampaignRuleException(CampaignRule.DEADLINE_PASSED);
+        }
     }
 
     public boolean isOrganizedBy(UUID userId) {
