@@ -8,7 +8,7 @@ hide circle
 ' tak, by nie przecinały ich zależności.
 package "search.web" as sweb {
   class "<<controller>>\nCampaignSearchController" as CampaignSearchController {
-    + nearby(q : NearbyQuery, page : Pageable)\n  : Page<CampaignSummaryDto>
+    + nearby(q : NearbyQuery, page : Integer,\n  size : Integer) : Page<CampaignSummaryDto>
   }
   class "<<dto>>\nNearbyQuery" as NearbyQuery {
     + lat : Real
@@ -46,7 +46,7 @@ package "search.web" as sweb {
 
 package "                search.service" as ssvc {
   class "<<service>>\nCampaignSearchService" as CampaignSearchService {
-    + findNearby(point : Point,\n  radiusM : Real, filters, page)\n  : Page<CampaignSummaryDto>
+    + findNearby(point : Point,\n  radiusM : Real, filters,\n  page : Integer, size : Integer)\n  : Page<CampaignSummaryDto>
   }
 }
 

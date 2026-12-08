@@ -144,14 +144,21 @@ PUT zastępuje wszystkie pola kampanii (także progi). Każda udana edycja zwię
 | `lat` | double | tak | Szerokość geograficzna (−90..90) |
 | `lng` | double | tak | Długość geograficzna (−180..180) |
 | `radiusKm` | double | tak | Promień w km: 0,5 ≤ `radiusKm` ≤ 50 (D27) |
-| `q` | string | nie | Fraza w tytule (`ILIKE`, bez rozróżniania wielkości liter) |
+| `q` | string | nie | Fraza w tytule (`ILIKE`, bez rozróżniania wielkości liter); znaki `%`, `_` i `\` traktowane dosłownie; pusta lub z samych spacji = brak filtra |
 | `category` | enum | nie | Kategoria (`FOOD`, `HOME`, `GARDEN`, `BEAUTY`, `SPORT`, `ELECTRONICS`, `OTHER`) |
 | `sort` | enum | nie | `distance` (domyślnie), `deadline`, `newest` |
-| `page`, `size` | int | nie | Paginacja (domyślnie 0, 20) |
+| `page` | int | nie | Numer strony od 0 (domyślnie 0) |
+| `size` | int | nie | Rozmiar strony 1–50 (domyślnie 20) |
 
 Brak `lat`, `lng` lub `radiusKm` albo wartość spoza zakresu (np. `radiusKm=0.2` lub `radiusKm=80`)
 daje 400 Bad Request (Problem Details). API przyjmuje dowolną wartość z zakresu; krok 0,5 km
 dotyczy tylko suwaka w interfejsie (szybkie przyciski 1, 5, 20 km i suwak 0,5–50 km).
+Również `page` < 0, `size` spoza 1–50 oraz nieznana wartość `sort` lub `category` dają 400
+`VALIDATION_ERROR` z nazwą parametru w `errors`.
+
+Sortowanie: `distance` rosnąco wg odległości; `deadline` rosnąco wg terminu zbiórki (najbliższy
+termin pierwszy); `newest` malejąco wg daty utworzenia. Przy równych wartościach decyduje
+odległość, a potem `id`, więc kolejne strony nie gubią ani nie powtarzają kampanii.
 
 Zwraca tylko kampanie w stanach OPEN i THRESHOLD_REACHED. `totalElements` pochodzi z osobnego
 zapytania `count(*)` z tym samym warunkiem przestrzennym.
@@ -208,7 +215,7 @@ Jedno uczestnictwo = jedna sztuka towaru (brak pola `quantity`).
 | `maxParticipants` | int | Limit miejsc |
 | `deadline` | datetime | Termin zbiórki |
 | `pickup` | `{ lat, lng, address }` | Punkt odbioru |
-| `distanceKm` | double \| null | Odległość od punktu wyszukiwania (tylko `/nearby`) |
+| `distanceKm` | double \| null | Odległość od punktu wyszukiwania w km, bez zaokrąglenia (tylko `/nearby`) |
 | `status` | enum | `CampaignStatus` |
 
 ### `CampaignDetailsDto` (szczegóły, wynik operacji organizatora)
