@@ -90,6 +90,27 @@ class CampaignTest {
     @CsvSource({
             "4, 42.00",
             "5, 36.00",
+            "9, 36.00",
+            "10, 32.00",
+            "20, 32.00"})
+    void sharedPriceRuleDoesNotDependOnTierOrder(int participants, String expectedPrice) {
+        Campaign campaign = campaign();
+        List<PriceTier> descending = campaign.getPriceTiers().reversed();
+
+        assertThat(Campaign.unitPriceFor(new BigDecimal("42.00"), descending, participants))
+                .isEqualByComparingTo(expectedPrice)
+                .isEqualByComparingTo(campaign.unitPriceFor(participants));
+    }
+
+    @Test
+    void sharedPriceRuleWithoutTiersGivesBasePrice() {
+        assertThat(Campaign.unitPriceFor(new BigDecimal("42.00"), List.of(), 100)).isEqualByComparingTo("42.00");
+    }
+
+    @ParameterizedTest(name = "{0} participants -> {1}")
+    @CsvSource({
+            "4, 42.00",
+            "5, 36.00",
             "10, 32.00"})
     void currentUnitPriceUsesParticipantCount(int participants, String expectedPrice) {
         Campaign campaign = campaign();

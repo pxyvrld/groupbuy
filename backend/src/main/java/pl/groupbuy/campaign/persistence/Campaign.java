@@ -3,6 +3,7 @@ package pl.groupbuy.campaign.persistence;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -157,15 +158,24 @@ public class Campaign {
         }
     }
 
-    /** Unit price for {@code participants} participants: the last tier reached, otherwise the base price. */
+    /** Unit price for {@code participants} participants of this campaign. */
     public BigDecimal unitPriceFor(int participants) {
-        BigDecimal price = basePrice;
-        for (PriceTier tier : priceTiers) {
-            if (tier.getMinParticipants() <= participants) {
-                price = tier.getUnitPrice();
-            }
-        }
-        return price;
+        return unitPriceFor(basePrice, priceTiers, participants);
+    }
+
+    /**
+     * The pricing rule of 03a: the price of the highest tier reached (largest {@code minParticipants}
+     * not above {@code participants}), otherwise the base price. Static, so that search can price a
+     * page of campaigns from tiers loaded in one query (D15) with the same rule.
+     *
+     * @param tiers the campaign's tiers in any order
+     */
+    public static BigDecimal unitPriceFor(BigDecimal basePrice, Collection<PriceTier> tiers, int participants) {
+        return tiers.stream()
+                .filter(tier -> tier.getMinParticipants() <= participants)
+                .max(Comparator.comparingInt(PriceTier::getMinParticipants))
+                .map(PriceTier::getUnitPrice)
+                .orElse(basePrice);
     }
 
     /** Derived attribute {@code /currentUnitPrice} of 03a (D15). */
