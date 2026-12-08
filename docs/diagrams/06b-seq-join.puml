@@ -32,7 +32,7 @@ critical <back:white>blokada wiersza kampanii</back>
   S -> CA : join(user, now, p)
   activate CA
   alt <back:white>odmowa (status, termin,</back>\n<back:white>brak miejsc, p ACTIVE)</back>
-    CA --> S : CampaignNot\nJoinableException
+    CA --> S : CampaignRule\nException
     deactivate CA
     S -> TM : rollback()
     activate TM
@@ -59,7 +59,7 @@ critical <back:white>blokada wiersza kampanii</back>
   end
 end
 alt <back:white>odrzucono</back>
-  S --> C : CampaignNot\nJoinableException
+  S --> C : CampaignStateConflict\nException
   [<-- C : 409 Conflict
 else <back:white>przyjęto</back>
   S --> C : ParticipationDto
@@ -74,6 +74,8 @@ note over S, PR
   findByIdForUpdate: SELECT ... FROM campaigns WHERE id = :id
   FOR UPDATE. commit(): zapis zmian (INSERT lub UPDATE
   participations, UPDATE campaigns) i COMMIT.
-  Odpowiedź 409 w formacie Problem Details.
+  Odpowiedź 409 w formacie Problem Details z kodem reguły:
+  CAMPAIGN_NOT_ACTIVE, DEADLINE_PASSED, ALREADY_JOINED
+  albo CAMPAIGN_FULL (sprawdzane w tej kolejności).
 end note
 @enduml

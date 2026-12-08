@@ -29,6 +29,13 @@ Każdy błąd ma format Problem Details (`application/problem+json`): `title`, `
 | `CAMPAIGN_NOT_EDITABLE` | 409 | Edycja kampanii, która ma uczestnictwa `ACTIVE` albo nie jest w stanie OPEN (D16). |
 | `VERSION_CONFLICT` | 409 | Edycja kampanii na podstawie nieaktualnej `version`: kampania zmieniła się w międzyczasie (D05). Klient pobiera szczegóły ponownie. |
 | `CAMPAIGN_NOT_CANCELLABLE` | 409 | Anulowanie kampanii w stanie COMPLETED albo CANCELLED. |
+| `CAMPAIGN_NOT_ACTIVE` | 409 | Dołączenie albo rezygnacja, gdy kampania nie jest w stanie OPEN ani THRESHOLD_REACHED (zamknięta, zakończona, anulowana; także ponowne dołączenie do anulowanej, D32). |
+| `DEADLINE_PASSED` | 409 | Dołączenie albo rezygnacja w chwili terminu zbiórki lub po nim, zanim harmonogram zamknął kampanię (D18). |
+| `ALREADY_JOINED` | 409 | Dołączenie przy istniejącym uczestnictwie `ACTIVE` (D06). |
+| `CAMPAIGN_FULL` | 409 | Dołączenie, gdy wszystkie miejsca są zajęte (FR11). |
+| `NOT_PARTICIPATING` | 409 | Rezygnacja bez uczestnictwa `ACTIVE` (brak uczestnictwa albo już `CANCELLED`). |
+| `CAMPAIGN_NOT_CLOSED` | 409 | Zakończenie kampanii albo oznaczenie odbioru, gdy kampania nie jest w stanie CLOSED (D17). |
+| `PARTICIPATION_NOT_ACTIVE` | 409 | Oznaczenie odbioru uczestnictwa `CANCELLED` albo już `PICKED_UP`. |
 | `INTERNAL_ERROR` | 500 | Nieoczekiwany błąd serwera; `detail` nie zawiera szczegółów wewnętrznych. |
 
 Odpowiedzi 401 mają nagłówek `WWW-Authenticate: Bearer` (przy `INVALID_TOKEN`:
@@ -84,14 +91,18 @@ Token (`TokenDto.token`): JWT podpisany HS256, `sub` = id użytkownika, `iat`, `
 | POST | `/api/campaigns` | zalogowany | Utworzenie kampanii | 201 `CampaignDetailsDto` + `Location` |
 | PUT | `/api/campaigns/{id}` | autor | Edycja; tylko w stanie OPEN bez uczestnictw `ACTIVE` (409 `CAMPAIGN_NOT_EDITABLE`), z `version` (409 `VERSION_CONFLICT` przy nieaktualnej wersji) | 200 `CampaignDetailsDto` |
 | POST | `/api/campaigns/{id}/cancel` | autor | Anulowanie (OPEN, THRESHOLD_REACHED, CLOSED); 409 `CAMPAIGN_NOT_CANCELLABLE` w innym stanie | 200 `CampaignDetailsDto` |
-| POST | `/api/campaigns/{id}/complete` | autor | Zakończenie kampanii; tylko ze stanu CLOSED, nie wymaga odbioru przez wszystkich (409 w innym stanie) | 200 `CampaignDetailsDto` |
-| GET | `/api/campaigns/{id}/participants` | autor | Lista uczestników | 200 `ParticipantDto[]` |
+| POST | `/api/campaigns/{id}/complete` | autor | Zakończenie kampanii; tylko ze stanu CLOSED, nie wymaga odbioru przez wszystkich (409 `CAMPAIGN_NOT_CLOSED` w innym stanie) | 200 `CampaignDetailsDto` |
+| GET | `/api/campaigns/{id}/participants` | autor | Lista uczestników: uczestnictwa `ACTIVE` i `PICKED_UP` (bez `CANCELLED`), rosnąco wg `joinedAt` | 200 `ParticipantDto[]` |
 
 `imageUrl` w treści żądania to wyłącznie adres URL (bez przesyłania plików).
 
-Operacje autora (PUT, cancel) wywołane przez innego zalogowanego użytkownika dają 403 `FORBIDDEN`,
-bez tokenu 401 `UNAUTHORIZED`; nieistniejąca kampania daje 404 `NOT_FOUND`. Kolejność sprawdzeń:
-walidacja treści (400), istnienie (404), autor (403), stan (409).
+Operacje autora (PUT, cancel, complete, participants, picked-up) wywołane przez innego zalogowanego
+użytkownika dają 403 `FORBIDDEN`, bez tokenu 401 `UNAUTHORIZED`; nieistniejąca kampania daje 404
+`NOT_FOUND`. Kolejność sprawdzeń: walidacja treści (400), istnienie (404), autor (403), stan (409).
+
+Anulowanie kampanii (ręczne albo przez harmonogram) nie zmienia uczestnictw ani `participantCount`
+(D32): klient rozpoznaje anulowaną kampanię po jej statusie (`status` w szczegółach,
+`campaignStatus` w `ParticipationDto`).
 
 ### Treść żądania `POST /api/campaigns` i `PUT /api/campaigns/{id}`
 
@@ -193,11 +204,20 @@ Jedno uczestnictwo = jedna sztuka towaru (brak pola `quantity`).
 
 | Metoda | Ścieżka | Dostęp | Opis | Odpowiedź |
 |---|---|---|---|---|
-| POST | `/api/campaigns/{id}/participations` | zalogowany | Dołączenie; reaktywuje wcześniejsze uczestnictwo `CANCELLED`; 409 gdy brak miejsc / aktywne uczestnictwo / kampania zamknięta lub po terminie | 201 `ParticipationDto` |
-| DELETE | `/api/campaigns/{id}/participations/me` | uczestnik | Rezygnacja (OPEN, THRESHOLD_REACHED, przed terminem); 409 w innym przypadku | 204 (bez treści) |
-| POST | `/api/campaigns/{id}/participations/{pid}/picked-up` | autor | Oznaczenie odbioru (kampania w stanie CLOSED) | 200 `ParticipantDto` |
-| GET | `/api/me/participations` | zalogowany | Moje kampanie (uczestnik), także zakończone | 200 `Page<ParticipationDto>` |
-| GET | `/api/me/campaigns` | zalogowany | Moje kampanie (organizator), wszystkie statusy | 200 `Page<CampaignSummaryDto>` (`distanceKm` = `null`) |
+| POST | `/api/campaigns/{id}/participations` | zalogowany | Dołączenie; reaktywuje wcześniejsze uczestnictwo `CANCELLED` (ten sam `id`, nowe `joinedAt`); 409 `CAMPAIGN_NOT_ACTIVE`, `DEADLINE_PASSED`, `ALREADY_JOINED`, `CAMPAIGN_FULL` | 201 `ParticipationDto` |
+| DELETE | `/api/campaigns/{id}/participations/me` | uczestnik | Rezygnacja (OPEN, THRESHOLD_REACHED, przed terminem); 409 `CAMPAIGN_NOT_ACTIVE`, `DEADLINE_PASSED`, `NOT_PARTICIPATING` | 204 (bez treści) |
+| POST | `/api/campaigns/{id}/participations/{pid}/picked-up` | autor | Oznaczenie odbioru (kampania w stanie CLOSED, uczestnictwo `ACTIVE`); 404 `NOT_FOUND`, gdy uczestnictwo nie należy do kampanii; 409 `CAMPAIGN_NOT_CLOSED`, `PARTICIPATION_NOT_ACTIVE` | 200 `ParticipantDto` |
+| GET | `/api/me/participations` | zalogowany | Moje kampanie (uczestnik), uczestnictwa we wszystkich statusach (także `CANCELLED`), także zakończone kampanie; malejąco wg `joinedAt` | 200 `Page<ParticipationDto>` |
+| GET | `/api/me/campaigns` | zalogowany | Moje kampanie (organizator), wszystkie statusy; malejąco wg daty utworzenia | 200 `Page<CampaignSummaryDto>` (`distanceKm` = `null`) |
+
+Dołączenie sprawdza kolejno: stan kampanii (`CAMPAIGN_NOT_ACTIVE`), termin (`DEADLINE_PASSED`),
+aktywne uczestnictwo (`ALREADY_JOINED`), wolne miejsca (`CAMPAIGN_FULL`); rezygnacja: stan, termin,
+uczestnictwo (`NOT_PARTICIPATING`). Termin minął, gdy bieżący czas jest równy terminowi lub późniejszy.
+Kampania i jej licznik są zablokowane na czas operacji (D05), więc limit miejsc obowiązuje także
+przy jednoczesnych zgłoszeniach.
+
+Parametry `GET /api/me/participations` i `GET /api/me/campaigns`: `page` (od 0, domyślnie 0) i `size`
+(1–50, domyślnie 20); wartości spoza zakresu dają 400 `VALIDATION_ERROR` z nazwą parametru.
 
 ## Obiekty odpowiedzi (DTO)
 

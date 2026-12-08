@@ -41,7 +41,7 @@ class "<<entity>>\nCampaign" as Campaign {
   + canAcceptParticipant(now : DateTime) : Boolean
   + isEditable() : Boolean
   + join(user : User, now : DateTime,\n    existing : Participation [0..1]) : Participation
-  + leave(user : User, now : DateTime)
+  + leave(now : DateTime,\n    existing : Participation [0..1])
   + closeAfterDeadline()
   + cancel()
   + complete()
