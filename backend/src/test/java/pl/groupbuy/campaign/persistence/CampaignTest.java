@@ -3,6 +3,7 @@ package pl.groupbuy.campaign.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
@@ -10,6 +11,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,6 +21,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import pl.groupbuy.auth.persistence.User;
 import pl.groupbuy.campaign.persistence.CampaignData.Tier;
 import pl.groupbuy.common.persistence.GeoPoints;
+import pl.groupbuy.participation.persistence.Participation;
+import pl.groupbuy.participation.persistence.ParticipationStatus;
 
 class CampaignTest {
 
@@ -57,6 +61,15 @@ class CampaignTest {
 
     private static void setStatus(Campaign campaign, CampaignStatus status) {
         ReflectionTestUtils.setField(campaign, "status", status);
+    }
+
+    private static User user() {
+        return new User("jan-" + System.nanoTime() + "@example.com", "hash", "Jan", NOW);
+    }
+
+    static void assertRejectedBy(CampaignRule rule, ThrowingCallable call) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(CampaignRuleException.class,
+                ex -> assertThat(ex.getRule()).isEqualTo(rule));
     }
 
     // --- new campaign ---
@@ -211,6 +224,245 @@ class CampaignTest {
 
         assertThat(campaign.canCancel()).isFalse();
         assertThatIllegalStateException().isThrownBy(campaign::cancel);
+        assertThat(campaign.getStatus()).isEqualTo(status);
+    }
+
+    // --- join (D06, diagram 05) ---
+
+    @Test
+    void joinCreatesActiveParticipationAndIncrementsCount() {
+        Campaign campaign = campaign();
+        User user = user();
+
+        Participation participation = campaign.join(user, NOW, null);
+
+        assertThat(participation.getStatus()).isEqualTo(ParticipationStatus.ACTIVE);
+        assertThat(participation.getCampaign()).isSameAs(campaign);
+        assertThat(participation.getUser()).isSameAs(user);
+        assertThat(participation.getJoinedAt()).isEqualTo(NOW);
+        assertThat(campaign.getParticipantCount()).isEqualTo(1);
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.OPEN);
+    }
+
+    @Test
+    void joinReachingMinimumChangesToThresholdReached() {
+        Campaign campaign = campaign();
+        setParticipantCount(campaign, 2);
+
+        campaign.join(user(), NOW, null);
+
+        assertThat(campaign.getParticipantCount()).isEqualTo(3);
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.THRESHOLD_REACHED);
+    }
+
+    @Test
+    void joinAfterThresholdKeepsThresholdReachedAndLowersPrice() {
+        Campaign campaign = campaign();
+        setStatus(campaign, CampaignStatus.THRESHOLD_REACHED);
+        setParticipantCount(campaign, 4);
+
+        campaign.join(user(), NOW, null);
+
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.THRESHOLD_REACHED);
+        assertThat(campaign.currentUnitPrice()).isEqualByComparingTo("36.00");
+    }
+
+    @Test
+    void joinAfterLeavingReactivatesSameParticipation() {
+        Campaign campaign = campaign();
+        User user = user();
+        Participation first = campaign.join(user, NOW, null);
+        campaign.leave(NOW.plusSeconds(60), first);
+        Instant later = NOW.plusSeconds(120);
+
+        Participation again = campaign.join(user, later, first);
+
+        assertThat(again).isSameAs(first);
+        assertThat(again.getStatus()).isEqualTo(ParticipationStatus.ACTIVE);
+        assertThat(again.getJoinedAt()).isEqualTo(later);
+        assertThat(campaign.getParticipantCount()).isEqualTo(1);
+    }
+
+    @Test
+    void joinWithActiveParticipationIsRejected() {
+        Campaign campaign = campaign();
+        User user = user();
+        Participation participation = campaign.join(user, NOW, null);
+
+        assertRejectedBy(CampaignRule.ALREADY_JOINED, () -> campaign.join(user, NOW, participation));
+        assertThat(campaign.getParticipantCount()).isEqualTo(1);
+    }
+
+    @Test
+    void joinWhenFullIsRejected() {
+        Campaign campaign = campaign();
+        setStatus(campaign, CampaignStatus.THRESHOLD_REACHED);
+        setParticipantCount(campaign, 20);
+
+        assertRejectedBy(CampaignRule.CAMPAIGN_FULL, () -> campaign.join(user(), NOW, null));
+        assertThat(campaign.getParticipantCount()).isEqualTo(20);
+    }
+
+    @Test
+    void activeParticipantOfFullCampaignGetsAlreadyJoined() {
+        Campaign campaign = campaign();
+        setStatus(campaign, CampaignStatus.THRESHOLD_REACHED);
+        setParticipantCount(campaign, 19);
+        User user = user();
+        Participation participation = campaign.join(user, NOW, null);
+
+        assertRejectedBy(CampaignRule.ALREADY_JOINED, () -> campaign.join(user, NOW, participation));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = {"CLOSED", "COMPLETED", "CANCELLED"})
+    void joinOutsideActiveStateIsRejected(CampaignStatus status) {
+        Campaign campaign = campaign();
+        setStatus(campaign, status);
+
+        assertRejectedBy(CampaignRule.CAMPAIGN_NOT_ACTIVE, () -> campaign.join(user(), NOW, null));
+    }
+
+    @Test
+    void joinCancelledCampaignAfterLeavingIsRejectedByCampaignState() {
+        Campaign campaign = campaign();
+        User user = user();
+        Participation participation = campaign.join(user, NOW, null);
+        campaign.leave(NOW, participation);
+        campaign.cancel();
+
+        assertRejectedBy(CampaignRule.CAMPAIGN_NOT_ACTIVE, () -> campaign.join(user, NOW, participation));
+        assertThat(participation.getStatus()).isEqualTo(ParticipationStatus.CANCELLED);
+    }
+
+    @Test
+    void joinAtOrAfterDeadlineIsRejected() {
+        Campaign campaign = campaign();
+
+        assertRejectedBy(CampaignRule.DEADLINE_PASSED, () -> campaign.join(user(), DEADLINE, null));
+        assertRejectedBy(CampaignRule.DEADLINE_PASSED, () -> campaign.join(user(), DEADLINE.plusSeconds(1), null));
+        assertThat(campaign.join(user(), DEADLINE.minusNanos(1000), null)).isNotNull();
+    }
+
+    // --- leave (D18) ---
+
+    @Test
+    void leaveCancelsParticipationAndDecrementsCount() {
+        Campaign campaign = campaign();
+        Participation participation = campaign.join(user(), NOW, null);
+
+        campaign.leave(NOW, participation);
+
+        assertThat(participation.getStatus()).isEqualTo(ParticipationStatus.CANCELLED);
+        assertThat(campaign.getParticipantCount()).isZero();
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.OPEN);
+    }
+
+    @Test
+    void leaveBelowMinimumReturnsToOpen() {
+        Campaign campaign = campaign();
+        setParticipantCount(campaign, 2);
+        Participation participation = campaign.join(user(), NOW, null);
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.THRESHOLD_REACHED);
+
+        campaign.leave(NOW, participation);
+
+        assertThat(campaign.getParticipantCount()).isEqualTo(2);
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.OPEN);
+    }
+
+    @Test
+    void leaveAboveMinimumKeepsThresholdReached() {
+        Campaign campaign = campaign();
+        setParticipantCount(campaign, 3);
+        Participation participation = campaign.join(user(), NOW, null);
+
+        campaign.leave(NOW, participation);
+
+        assertThat(campaign.getParticipantCount()).isEqualTo(3);
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.THRESHOLD_REACHED);
+    }
+
+    @Test
+    void leaveAtOrAfterDeadlineIsRejected() {
+        Campaign campaign = campaign();
+        Participation participation = campaign.join(user(), NOW, null);
+
+        assertRejectedBy(CampaignRule.DEADLINE_PASSED, () -> campaign.leave(DEADLINE, participation));
+        assertThat(participation.getStatus()).isEqualTo(ParticipationStatus.ACTIVE);
+        assertThat(campaign.getParticipantCount()).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = {"CLOSED", "COMPLETED", "CANCELLED"})
+    void leaveOutsideActiveStateIsRejected(CampaignStatus status) {
+        Campaign campaign = campaign();
+        Participation participation = campaign.join(user(), NOW, null);
+        setStatus(campaign, status);
+
+        assertRejectedBy(CampaignRule.CAMPAIGN_NOT_ACTIVE, () -> campaign.leave(NOW, participation));
+        assertThat(participation.getStatus()).isEqualTo(ParticipationStatus.ACTIVE);
+    }
+
+    @Test
+    void leaveWithoutActiveParticipationIsRejected() {
+        Campaign campaign = campaign();
+        Participation participation = campaign.join(user(), NOW, null);
+        campaign.leave(NOW, participation);
+
+        assertRejectedBy(CampaignRule.NOT_PARTICIPATING, () -> campaign.leave(NOW, null));
+        assertRejectedBy(CampaignRule.NOT_PARTICIPATING, () -> campaign.leave(NOW, participation));
+        assertThat(campaign.getParticipantCount()).isZero();
+    }
+
+    // --- closing after deadline (UC16) ---
+
+    @ParameterizedTest(name = "{0} participants, {1} -> {2}")
+    @CsvSource({
+            "0, OPEN, CANCELLED",
+            "2, OPEN, CANCELLED",
+            "3, THRESHOLD_REACHED, CLOSED",
+            "20, THRESHOLD_REACHED, CLOSED"})
+    void closeAfterDeadlineDependsOnMinimum(int participants, CampaignStatus from, CampaignStatus expected) {
+        Campaign campaign = campaign();
+        setParticipantCount(campaign, participants);
+        setStatus(campaign, from);
+
+        campaign.closeAfterDeadline();
+
+        assertThat(campaign.getStatus()).isEqualTo(expected);
+        assertThat(campaign.getParticipantCount()).isEqualTo(participants);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = {"CLOSED", "COMPLETED", "CANCELLED"})
+    void closeAfterDeadlineOutsideActiveStateIsRejected(CampaignStatus status) {
+        Campaign campaign = campaign();
+        setStatus(campaign, status);
+
+        assertThatIllegalStateException().isThrownBy(campaign::closeAfterDeadline);
+        assertThat(campaign.getStatus()).isEqualTo(status);
+    }
+
+    // --- completion (D17) ---
+
+    @Test
+    void completeFromClosed() {
+        Campaign campaign = campaign();
+        setStatus(campaign, CampaignStatus.CLOSED);
+
+        campaign.complete();
+
+        assertThat(campaign.getStatus()).isEqualTo(CampaignStatus.COMPLETED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CampaignStatus.class, names = "CLOSED", mode = EnumSource.Mode.EXCLUDE)
+    void completeOutsideClosedIsRejected(CampaignStatus status) {
+        Campaign campaign = campaign();
+        setStatus(campaign, status);
+
+        assertRejectedBy(CampaignRule.CAMPAIGN_NOT_CLOSED, campaign::complete);
         assertThat(campaign.getStatus()).isEqualTo(status);
     }
 

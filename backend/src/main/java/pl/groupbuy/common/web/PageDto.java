@@ -10,4 +10,7 @@ import java.util.List;
  * @param totalElements number of all results, on every page
  */
 public record PageDto<T>(List<T> content, int page, int size, long totalElements) {
+
+    /** Largest page size of the paged endpoints; protects the database (NFR09). */
+    public static final int MAX_SIZE = 50;
 }

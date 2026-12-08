@@ -56,12 +56,19 @@ powodowałaby wiele nieudanych transakcji i ponowień; blokada wiersza serializu
 i gwarantuje niezmiennik limitu miejsc (FR11). Edycja jest rzadka i interaktywna, więc
 optymistyczne wykrycie konfliktu (409) wystarcza.
 
+*Doprecyzowanie (implementacja):* tę samą blokadę (`CampaignRepository.findByIdForUpdate`) biorą
+też anulowanie, zakończenie kampanii i oznaczenie odbioru, więc przejścia stanu jednej kampanii
+są wykonywane po kolei. Bez niej anulowanie równoległe z dołączeniem kończyłoby się mylącym 409
+`VERSION_CONFLICT`. Test współbieżności (50 równoległych zgłoszeń do kampanii z 10 miejscami)
+przyjmuje z blokadą dokładnie 10 zgłoszeń; bez niej wynik odbiega od limitu.
+
 ## D06. Rezygnacja jako zmiana statusu, reaktywacja przy ponownym dołączeniu
 
 Rezygnacja ustawia `participations.status = CANCELLED`. Ponowne dołączenie reaktywuje ten sam
 rekord (`ACTIVE`, nowe `joined_at`). 409 tylko przy istniejącym uczestnictwie `ACTIVE`.
 Operacja domenowa: `Campaign.join(user, now, existing)`, gdzie `existing` to dotychczasowe
-uczestnictwo (lub brak); przy `CANCELLED` metoda wywołuje `existing.reactivate(now)`.
+uczestnictwo (lub brak); przy `CANCELLED` metoda wywołuje `existing.reactivate(now)`. Rezygnacja
+analogicznie: `Campaign.leave(now, existing)` (D18).
 
 *Uzasadnienie:* zachowuje ograniczenie `UNIQUE (campaign_id, user_id)` i historię zgłoszeń;
 nie wymaga usuwania wierszy. Przekazanie `existing` pozwala testować regułę bez JPA.
@@ -97,7 +104,9 @@ surowego HTML. Gość może przeglądać oferty (aktor „Gość”).
 `@Scheduled` co 1 min. `CampaignDeadlineScheduler.closeExpired()` wywołuje w pętli
 `CampaignService.closeExpiredBatch(now, 100)`, dopóki partia nie jest pusta. Każde wywołanie to
 osobna transakcja; repozytorium pobiera partię przez `findExpiredBatch(now, limit)`
-(`LIMIT 100 FOR UPDATE SKIP LOCKED`).
+(`LIMIT 100 FOR UPDATE SKIP LOCKED`). Harmonogram włącza właściwość `groupbuy.scheduler.enabled`
+(domyślnie `true`); profil `test` ją wyłącza, a testy uruchamiają harmonogram jawnie z ustalonym
+zegarem (D11).
 
 *Uzasadnienie:* krótkie transakcje i krótkie blokady; `SKIP LOCKED` nie czeka na kampanie
 zablokowane przez trwające dołączenia i pozwala bezpiecznie uruchomić więcej niż jedną instancję.
@@ -169,7 +178,11 @@ kampania jest zrealizowana. Nieodebrane zamówienia nie blokują zamknięcia.
 ## D18. Rezygnacja tylko przed terminem
 
 Rezygnacja jest możliwa tylko w stanach `OPEN` i `THRESHOLD_REACHED` przed terminem
-(`leave(user, now)`).
+(`leave(now, existing)`).
+
+*Zmiana:* wcześniej `leave(user, now)`. Encja `Campaign` nie mapuje kolekcji uczestnictw, więc
+serwis przekazuje uczestnictwo wywołującego (`existing`, lub brak) tak jak przy `join` (D06);
+reguła pozostaje testowalna bez JPA.
 
 *Uzasadnienie:* po terminie organizator zamawia towar według liczby uczestników; późna
 rezygnacja przerzucałaby koszt na pozostałych.
@@ -340,3 +353,18 @@ cena bazowa przekreślona); próg z ceną równą lub wyższą nie byłby obniż
 miejsc byłby nieosiągalny, więc `nextTier` nigdy go nie wskaże. `participantsNeeded` pozwala
 frontendowi pokazać „Jeszcze N osób i cena spadnie do X zł” bez własnych obliczeń. Limit 10 progów
 wystarcza w praktyce i ogranicza rozmiar żądania.
+
+## D32. Anulowanie kampanii nie zmienia uczestnictw
+
+Anulowanie kampanii, ręczne (`cancel()`, UC13) albo przez harmonogram po terminie bez minimum
+(`closeAfterDeadline()`, UC16), zmienia tylko status kampanii. Uczestnictwa zachowują status
+(`ACTIVE`, `PICKED_UP`, `CANCELLED`), a `participant_count` się nie zmienia. Szczegóły kampanii
+i lista „moje udziały” (`GET /api/me/participations`) zwracają status kampanii (`status`,
+`campaignStatus`), na podstawie którego frontend pokazuje „Kampania anulowana”. Ponowne dołączenie
+do anulowanej kampanii jest odrzucane kodem stanu kampanii `CAMPAIGN_NOT_ACTIVE`, bo stan kampanii
+jest sprawdzany przed uczestnictwem.
+
+*Uzasadnienie:* status uczestnictwa opisuje decyzję uczestnika (rezygnacja to `CANCELLED`, D06);
+masowe ustawienie `CANCELLED` przy anulowaniu kampanii zatarłoby różnicę między rezygnacją
+a anulowaniem przez organizatora i liczbę uczestników w chwili anulowania. Licznik zgodny
+z uczestnictwami (D23) nie wymaga dodatkowej aktualizacji.

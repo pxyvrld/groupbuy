@@ -3,3 +3,6 @@ groupbuy:
   jwt:
     # Test-only default (D30).
     secret: ${JWT_SECRET:RPPrtud9aCF1loiB7c2p9Hlli0EI4t9ZLRfsNMvfYfY=}
+  scheduler:
+    # Tests run the scheduler explicitly with a fixed clock.
+    enabled: false

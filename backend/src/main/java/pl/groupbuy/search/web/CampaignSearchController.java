@@ -23,9 +23,6 @@ import pl.groupbuy.search.service.SearchFilters;
 @RequestMapping("/api/campaigns")
 public class CampaignSearchController {
 
-    /** Largest page size; protects the database together with the radius limit (NFR09). */
-    static final int MAX_PAGE_SIZE = 50;
-
     private final CampaignSearchService searchService;
 
     public CampaignSearchController(CampaignSearchService searchService) {
@@ -35,7 +32,7 @@ public class CampaignSearchController {
     @GetMapping("/nearby")
     public PageDto<CampaignSummaryDto> nearby(@ParameterObject @Valid NearbyQuery query,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(MAX_PAGE_SIZE) int size) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(PageDto.MAX_SIZE) int size) {
         return searchService.findNearby(
                 GeoPoints.of(query.lat(), query.lng()),
                 query.radiusKm() * 1000.0,

@@ -7,10 +7,14 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.locationtech.jts.geom.Point;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.groupbuy.campaign.persistence.Campaign;
+import pl.groupbuy.campaign.persistence.CampaignRepository;
 import pl.groupbuy.campaign.persistence.PriceTier;
 import pl.groupbuy.campaign.persistence.PriceTierRepository;
 import pl.groupbuy.common.persistence.GeoPoints;
@@ -28,10 +32,13 @@ import pl.groupbuy.search.web.CampaignSummaryDto;
 public class CampaignSearchService {
 
     private final CampaignSearchRepository searchRepository;
+    private final CampaignRepository campaigns;
     private final PriceTierRepository priceTiers;
 
-    public CampaignSearchService(CampaignSearchRepository searchRepository, PriceTierRepository priceTiers) {
+    public CampaignSearchService(CampaignSearchRepository searchRepository, CampaignRepository campaigns,
+            PriceTierRepository priceTiers) {
         this.searchRepository = searchRepository;
+        this.campaigns = campaigns;
         this.priceTiers = priceTiers;
     }
 
@@ -53,7 +60,7 @@ public class CampaignSearchService {
         List<CampaignSummary> rows = searchRepository.findWithinRadius(lng, lat, radiusM, category, titlePattern,
                 filters.sort().name(), size, (long) page * size);
         long total = searchRepository.countWithinRadius(lng, lat, radiusM, category, titlePattern);
-        Map<UUID, List<PriceTier>> tiers = tiersOf(rows);
+        Map<UUID, List<PriceTier>> tiers = tiersOf(rows.stream().map(CampaignSummary::getId).toList());
 
         List<CampaignSummaryDto> content = rows.stream()
                 .map(row -> CampaignSummaryDto.of(row, Campaign.unitPriceFor(row.getBasePrice(),
@@ -62,12 +69,27 @@ public class CampaignSearchService {
         return new PageDto<>(content, page, size, total);
     }
 
-    private Map<UUID, List<PriceTier>> tiersOf(List<CampaignSummary> rows) {
-        if (rows.isEmpty()) {
+    /**
+     * The organizer's campaigns in every state (FR17), newest first, without distance. Tiers of the
+     * whole page come from one query (D15).
+     */
+    @Transactional(readOnly = true)
+    public PageDto<CampaignSummaryDto> myCampaigns(UUID organizerId, int page, int size) {
+        Page<Campaign> result = campaigns.findByOrganizerId(organizerId,
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+        Map<UUID, List<PriceTier>> tiers = tiersOf(result.getContent().stream().map(Campaign::getId).toList());
+        List<CampaignSummaryDto> content = result.getContent().stream()
+                .map(campaign -> CampaignSummaryDto.of(campaign, Campaign.unitPriceFor(campaign.getBasePrice(),
+                        tiers.getOrDefault(campaign.getId(), List.of()), campaign.getParticipantCount())))
+                .toList();
+        return new PageDto<>(content, page, size, result.getTotalElements());
+    }
+
+    private Map<UUID, List<PriceTier>> tiersOf(List<UUID> campaignIds) {
+        if (campaignIds.isEmpty()) {
             return Map.of();
         }
-        List<UUID> ids = rows.stream().map(CampaignSummary::getId).toList();
-        return priceTiers.findByCampaignIdIn(ids).stream()
+        return priceTiers.findByCampaignIdIn(campaignIds).stream()
                 .collect(Collectors.groupingBy(PriceTier::getCampaignId));
     }
 
