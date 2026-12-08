@@ -4,8 +4,18 @@ hide empty members
 hide circle
 
 ' Pakiet funkcji search (D01); PriceTierRepository z pakietu campaign.persistence
-' pokazany nazwą kwalifikowaną. Twarde spacje w nazwach pakietów przesuwają tytuły
-' tak, by nie przecinały ich zależności.
+' pokazany nazwą kwalifikowaną. PickupDto jest wspólny z modułem kampanii, więc leży
+' w pakiecie campaign.web (nad search.web, kompozycja bez przecięć), od którego
+' zależy search.web. Twarde spacje w nazwach pakietów przesuwają tytuły tak, by nie
+' przecinały ich zależności.
+package "campaign.web" as cweb {
+  class "<<dto>>\nPickupDto" as PickupDto {
+    + lat : Real
+    + lng : Real
+    + address : String
+  }
+}
+
 package "search.web" as sweb {
   class "<<controller>>\nCampaignSearchController" as CampaignSearchController {
     + nearby(q : NearbyQuery, page : Integer,\n  size : Integer) : Page<CampaignSummaryDto>
@@ -36,11 +46,6 @@ package "search.web" as sweb {
     + pickup : PickupDto
     + distanceKm : Real [0..1]
     + status : CampaignStatus
-  }
-  class "<<dto>>\nPickupDto" as PickupDto {
-    + lat : Real
-    + lng : Real
-    + address : String
   }
 }
 
@@ -76,7 +81,8 @@ CampaignSearchService .up.> CampaignSummaryDto : <<create>>
 CampaignSearchService ..> CampaignSearchRepository : <<use>>
 CampaignSearchService ..> PriceTierRepository : <<use>>
 CampaignSearchRepository ..> CampaignSummary
-CampaignSummaryDto *-- PickupDto
+PickupDto --* CampaignSummaryDto
+cweb <.. sweb : <<use>>
 CampaignSearchRepository -[hidden]right- PriceTierRepository
 
 @enduml
