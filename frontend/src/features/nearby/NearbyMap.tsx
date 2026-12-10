@@ -1,11 +1,12 @@
 import L from 'leaflet';
 import { CircleDashed, LocateFixed, MapPin, Minus, Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { Link } from 'react-router';
 
 import type { CampaignSummary } from '../../api/types';
-import { formatDistance, formatPickupTime, formatPrice, formatRadius } from '../../lib/format';
+import { formatDistance, formatPickupTime, formatPrice, formatRadius, plural } from '../../lib/format';
+import { groupOverlapping } from '../../lib/overlap';
 import { usePrefersReducedMotion } from '../../lib/useMediaQuery';
 import type { Place } from '../../location/storage';
 import styles from './NearbyMap.module.css';
@@ -40,6 +41,35 @@ function pinIcon(label: string, state: PinState): L.DivIcon {
   }
   return icon;
 }
+
+// A group of pins that would cover each other: the lowest price and how many campaigns it holds.
+const groupIcons = new Map<string, L.DivIcon>();
+
+function groupIcon(label: string, count: number, hovered: boolean): L.DivIcon {
+  const key = `${hovered}|${count}|${label}`;
+  let icon = groupIcons.get(key);
+  if (!icon) {
+    icon = L.divIcon({
+      className: styles.pinAnchor,
+      html:
+        `<span class="${styles.pin} ${styles.pinGroup} ${hovered ? styles.pinHover : ''}">` +
+        `od ${escapeHtml(label)}<span class="${styles.pinCount}">${count}</span></span>`,
+      iconSize: [0, 0],
+    });
+    groupIcons.set(key, icon);
+  }
+  return icon;
+}
+
+/** Size of a price label in pixels: closer pins are shown as one group. */
+const PIN_BOX = { width: 72, height: 34 };
+/**
+ * Room around a zoomed-in group: the zoom buttons take the right edge, and on the phone the
+ * location bar and the Mapa/Lista switch cover the top of the map.
+ */
+const GROUP_PADDING: L.FitBoundsOptions = { paddingTopLeft: [64, 160], paddingBottomRight: [96, 64] };
+/** From this zoom on every pin is shown on its own (pickup points in one building stay apart). */
+const GROUP_MAX_ZOOM = 16;
 
 const centerIcon = L.divIcon({
   className: styles.pinAnchor,
@@ -177,6 +207,90 @@ function SelectedPopup({ campaign, onClose }: { campaign: CampaignSummary; onClo
   );
 }
 
+interface MarkersProps {
+  campaigns: CampaignSummary[];
+  selectedId: string | null;
+  hoveredId: string | null;
+  onSelect: (id: string) => void;
+}
+
+/**
+ * Price pins. Pins that would cover each other at the current zoom become one group pin
+ * ("od 34 zł" and the number of campaigns); a click zooms in on the group. The selected campaign
+ * always has its own pin.
+ */
+function PriceMarkers({ campaigns, selectedId, hoveredId, onSelect }: MarkersProps) {
+  const map = useMap();
+  const reducedMotion = usePrefersReducedMotion();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+
+  const groups = useMemo(() => {
+    const others = campaigns.filter((c) => c.id !== selectedId);
+    if (zoom >= GROUP_MAX_ZOOM) {
+      return others.map((c) => [c]);
+    }
+    return groupOverlapping(others, (c) => map.project([c.pickup.lat, c.pickup.lng], zoom), PIN_BOX);
+  }, [campaigns, selectedId, zoom, map]);
+
+  const selected = campaigns.find((c) => c.id === selectedId);
+
+  return (
+    <>
+      {groups.map((group) => {
+        const [first] = group;
+        if (!first) {
+          return null;
+        }
+        if (group.length === 1) {
+          const state = first.id === hoveredId ? 'hover' : 'idle';
+          return (
+            <Marker
+              key={first.id}
+              position={[first.pickup.lat, first.pickup.lng]}
+              icon={pinIcon(formatPrice(first.currentUnitPrice), state)}
+              zIndexOffset={state === 'hover' ? 500 : 0}
+              title={first.title}
+              eventHandlers={{ click: () => onSelect(first.id) }}
+            />
+          );
+        }
+        const lat = group.reduce((sum, c) => sum + c.pickup.lat, 0) / group.length;
+        const lng = group.reduce((sum, c) => sum + c.pickup.lng, 0) / group.length;
+        const lowest = Math.min(...group.map((c) => c.currentUnitPrice));
+        const hovered = group.some((c) => c.id === hoveredId);
+        return (
+          <Marker
+            key={group.map((c) => c.id).join()}
+            position={[lat, lng]}
+            icon={groupIcon(formatPrice(lowest), group.length, hovered)}
+            zIndexOffset={hovered ? 500 : 100}
+            title={`${group.length} ${plural(group.length, 'kampania', 'kampanie', 'kampanii')} w tym miejscu. Przybliż, aby zobaczyć ceny.`}
+            eventHandlers={{
+              click: () =>
+                map.fitBounds(
+                  L.latLngBounds(group.map((c) => [c.pickup.lat, c.pickup.lng] as L.LatLngTuple)),
+                  { ...GROUP_PADDING, maxZoom: GROUP_MAX_ZOOM, animate: !reducedMotion },
+                ),
+            }}
+          />
+        );
+      })}
+
+      {selected && (
+        <Marker
+          key={selected.id}
+          position={[selected.pickup.lat, selected.pickup.lng]}
+          icon={pinIcon(formatPrice(selected.currentUnitPrice), 'selected')}
+          zIndexOffset={1000}
+          title={selected.title}
+          eventHandlers={{ click: () => onSelect(selected.id) }}
+        />
+      )}
+    </>
+  );
+}
+
 interface Props {
   place: Place | null;
   radiusKm: number;
@@ -240,19 +354,7 @@ export function NearbyMap({
           </>
         )}
 
-        {campaigns.map((c) => {
-          const state = c.id === selectedId ? 'selected' : c.id === hoveredId ? 'hover' : 'idle';
-          return (
-            <Marker
-              key={c.id}
-              position={[c.pickup.lat, c.pickup.lng]}
-              icon={pinIcon(formatPrice(c.currentUnitPrice), state)}
-              zIndexOffset={state === 'selected' ? 1000 : state === 'hover' ? 500 : 0}
-              title={c.title}
-              eventHandlers={{ click: () => onSelect(c.id) }}
-            />
-          );
-        })}
+        <PriceMarkers campaigns={campaigns} selectedId={selectedId} hoveredId={hoveredId} onSelect={onSelect} />
 
         {showPopup && selected && (
           <SelectedPopup campaign={selected} onClose={() => onSelect(null)} />
