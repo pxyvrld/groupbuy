@@ -1,0 +1,66 @@
+/* Palette: light theme in :root, dark theme in [data-theme="dark"]. Values fixed by the mockups. */
+:root {
+  --color-primary: #5D3A00; --color-primary-hover: #4A2E00; --color-on-primary: #FFFFFF;
+  --color-accent: #F98948; --color-accent-strong: #B84F14;
+  --color-accent-strong-hover: #9E4310; --color-on-accent: #FFFFFF;
+  --color-secondary: #9B8816; --color-secondary-text: #7A6A0E;
+  --color-highlight: #F9EA9A; --color-on-highlight: #30271F;
+  --color-background: #FAF8F3; --color-surface: #FFFFFF;
+  --color-text: #30271F; --color-text-muted: #75644F; --color-border: #E9E2D6;
+  --color-success: #2F6B3A; --color-danger: #B3261E;
+}
+[data-theme="dark"] {
+  --color-primary: #D0B85A; --color-primary-hover: #DCC77A; --color-on-primary: #241D17;
+  --color-accent: #F98948; --color-accent-strong: #F98948;
+  --color-accent-strong-hover: #FBA06A; --color-on-accent: #241D17;
+  --color-secondary: #C3A746; --color-secondary-text: #C3A746;
+  --color-highlight: #4A3D18; --color-on-highlight: #F9EA9A;
+  --color-background: #241D17; --color-surface: #3A3028;
+  --color-text: #FAF8F3; --color-text-muted: #D8CFC2; --color-border: #5C4C3E;
+  --color-success: #8BC896; --color-danger: #F2A097;
+}
+
+/* Non-colour tokens, shared by both themes. */
+:root {
+  color-scheme: light;
+
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-text: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-xs: 0.8125rem;  /* 13 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 0.9375rem;  /* 15 */
+  --text-base: 1rem;     /* 16 */
+  --text-lg: 1.25rem;    /* 20 */
+  --text-xl: 1.5rem;     /* 24 */
+  --text-2xl: 1.75rem;   /* 28 */
+  --text-3xl: 2.25rem;   /* 36 */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Only for elements floating over the map. */
+  --shadow-float: 0 6px 24px rgb(48 39 31 / 0.14);
+
+  --header-height: 4.5rem;
+  --bottom-nav-height: 4.5rem;
+  --panel-width: 34rem;
+
+  --duration: 160ms;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --shadow-float: 0 6px 24px rgb(0 0 0 / 0.35);
+}

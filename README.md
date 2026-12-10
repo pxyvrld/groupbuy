@@ -11,8 +11,8 @@ część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
 decyzje projektowe), szkielet backendu (Spring Boot 4.1, schemat bazy, obsługa błędów, CI),
 uwierzytelnianie (rejestracja, logowanie, JWT), kampanie z progami cenowymi (tworzenie, edycja,
-anulowanie) oraz wyszukiwanie kampanii w promieniu (PostGIS). Pozostałe funkcje i pomiary
-w przygotowaniu.
+anulowanie), wyszukiwanie kampanii w promieniu (PostGIS), udział w kampaniach oraz baza
+frontendu z ekranem „Kampanie w okolicy”. Pozostałe ekrany i pomiary w przygotowaniu.
 
 ## Uruchomienie (backend)
 
@@ -44,6 +44,20 @@ cd backend
 
 Zatrzymanie bazy: `docker compose down` (dane zostają w wolumenie `groupbuy_db-data`;
 `docker compose down -v` usuwa je).
+
+## Uruchomienie (frontend)
+
+Wymagania: Node.js 24. Backend musi działać na <http://localhost:8080>: serwer Vite przekazuje
+do niego zapytania `/api`.
+
+```powershell
+cd frontend
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Pozostałe polecenia: `npm run lint`, `npm run typecheck`, `npm test` (Vitest), `npm run build`
+(wynik w `frontend/dist`).
 
 ## Planowany stos
 

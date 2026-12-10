@@ -1,0 +1,143 @@
+.dialog {
+  width: min(30rem, 100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-background);
+  color: var(--color-text);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+}
+
+/* Header and footer keep their height; the body between them takes the rest and scrolls. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: rise 200ms ease-out;
+}
+
+.dialog::backdrop {
+  background: rgb(36 29 23 / 0.45);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.header {
+  display: grid;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: var(--space-4) var(--space-6) var(--space-2);
+}
+
+.handle {
+  display: none;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.title {
+  font-size: var(--text-xl);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.close:hover {
+  color: var(--color-text);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-2) var(--space-6) var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+/* The scrollbar keeps clear of the rounded corners: a gap on the right and, without a footer, at the bottom. */
+.body {
+  margin-right: var(--space-1);
+  padding-right: calc(var(--space-6) - var(--space-1));
+}
+
+.body:last-child {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.footer {
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-6) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Only when the body does scroll: a thin bar inset from the rounded edge. */
+.body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.body::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-2));
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+
+  .header {
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-5) var(--space-1);
+  }
+
+  .handle {
+    display: block;
+    justify-self: center;
+    width: 3rem;
+    height: 0.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+  }
+
+  .close {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .body {
+    padding: var(--space-2) calc(var(--space-5) - var(--space-1)) var(--space-3) var(--space-5);
+  }
+
+  .footer {
+    padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+}

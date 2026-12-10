@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import pl.groupbuy.IntegrationTest;
+import pl.groupbuy.campaign.web.PriceTierDto;
 import pl.groupbuy.common.persistence.GeoPoints;
 import pl.groupbuy.common.web.PageDto;
 import pl.groupbuy.search.web.CampaignSummaryDto;
@@ -76,5 +77,12 @@ class CampaignSearchServiceIT extends IntegrationTest {
                 .usingElementComparator(BigDecimal::compareTo)
                 .containsExactly(new BigDecimal("100"), new BigDecimal("100"), new BigDecimal("90"),
                         new BigDecimal("80"), new BigDecimal("80"), new BigDecimal("80"));
+        // Tiers and the next tier come from the same tier query (D33).
+        assertThat(page.content()).allSatisfy(summary -> assertThat(summary.priceTiers())
+                .extracting(PriceTierDto::minParticipants).containsExactly(5, 10));
+        assertThat(page.content()).extracting(summary -> summary.nextTier() == null
+                        ? null : summary.nextTier().minParticipants())
+                .containsExactly(5, 5, 10, null, null, null);
+        assertThat(page.content()).allSatisfy(summary -> assertThat(summary.pickupTime()).isNotNull());
     }
 }

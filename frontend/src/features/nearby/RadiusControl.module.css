@@ -1,0 +1,178 @@
+.root {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.presetsRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.presets {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-background);
+}
+
+.preset {
+  min-width: 4.25rem;
+  height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 600;
+  transition: background-color var(--duration);
+}
+
+.preset:hover {
+  background: var(--color-surface);
+}
+
+.preset[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sliderRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bound {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.value {
+  flex-shrink: 0;
+  min-width: 4.5rem;
+  margin-left: auto;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-highlight);
+  color: var(--color-on-highlight);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Range input: filled part in primary up to the thumb. */
+.slider {
+  --fill: 0%;
+  flex: 1;
+  min-width: 6rem;
+  height: 1.75rem;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--color-primary) var(--fill), var(--color-background) var(--fill));
+}
+
+.slider::-moz-range-track {
+  height: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+}
+
+.slider::-moz-range-progress {
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: calc((0.5rem - 2px - 1.375rem) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Location dialog: label above, three equal buttons. */
+.sheet {
+  gap: var(--space-3);
+}
+
+.sheet .presetsRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.sheet .label {
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sheet .presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sheet .preset {
+  height: 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-base);
+}
+
+.sheet .preset[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+@media (max-width: 767px) {
+  .sheet .preset {
+    height: 2.75rem;
+  }
+}

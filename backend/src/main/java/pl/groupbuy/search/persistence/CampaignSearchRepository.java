@@ -32,11 +32,15 @@ public interface CampaignSearchRepository extends Repository<Campaign, UUID> {
             + " AND (CAST(:titlePattern AS text) IS NULL"
             + " OR c.title ILIKE CAST(:titlePattern AS text) ESCAPE '\\')";
 
-    /** One page of results; the query measured as M3 in docs/benchmark.md plus filters and paging. */
+    /**
+     * One page of results; the query measured as M3 in docs/benchmark.md plus filters, paging and
+     * the columns of the summary (D33). Extra columns of the same row do not change the plan.
+     */
     String FIND_SQL = "SELECT c.id AS \"id\", c.title AS \"title\", c.category AS \"category\","
             + " c.image_url AS \"imageUrl\", c.base_price AS \"basePrice\","
             + " c.participant_count AS \"participantCount\", c.min_participants AS \"minParticipants\","
             + " c.max_participants AS \"maxParticipants\", c.deadline AS \"deadline\","
+            + " c.pickup_time AS \"pickupTime\","
             + " c.pickup_address AS \"pickupAddress\","
             + " ST_Y(CAST(c.pickup_location AS geometry)) AS \"pickupLat\","
             + " ST_X(CAST(c.pickup_location AS geometry)) AS \"pickupLng\","

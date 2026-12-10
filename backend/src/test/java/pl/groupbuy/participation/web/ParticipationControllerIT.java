@@ -474,6 +474,10 @@ class ParticipationControllerIT extends ParticipationItSupport {
                 .andExpect(jsonPath("$.content[*].status", containsInAnyOrder("OPEN", "CANCELLED")))
                 .andExpect(jsonPath("$.content[0].distanceKm").isEmpty())
                 .andExpect(jsonPath("$.content[0].currentUnitPrice").value(42.0))
+                .andExpect(jsonPath("$.content[0].basePrice").value(42.0))
+                .andExpect(jsonPath("$.content[0].priceTiers[*].minParticipants", contains(1, 10)))
+                .andExpect(jsonPath("$.content[0].nextTier.participantsNeeded").value(1))
+                .andExpect(jsonPath("$.content[0].pickupTime").isNotEmpty())
                 .andExpect(jsonPath("$.content[0].pickup.lat").value(LAT));
     }
 

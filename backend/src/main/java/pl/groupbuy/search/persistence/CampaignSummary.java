@@ -32,6 +32,8 @@ public interface CampaignSummary {
 
     Instant getDeadline();
 
+    Instant getPickupTime();
+
     String getPickupAddress();
 
     double getPickupLat();

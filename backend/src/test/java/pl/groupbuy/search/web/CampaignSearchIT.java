@@ -137,11 +137,18 @@ class CampaignSearchIT extends IntegrationTest {
                 .andExpect(jsonPath("$.content[0].title").value("Miód wielokwiatowy"))
                 .andExpect(jsonPath("$.content[0].category").value("FOOD"))
                 .andExpect(jsonPath("$.content[0].imageUrl").value("https://example.com/img.jpg"))
+                .andExpect(jsonPath("$.content[0].basePrice").value(100.00))
                 .andExpect(jsonPath("$.content[0].currentUnitPrice").value(36.00))
+                .andExpect(jsonPath("$.content[0].priceTiers[*].minParticipants").value(contains(10, 20)))
+                .andExpect(jsonPath("$.content[0].priceTiers[*].unitPrice").value(contains(36.0, 32.0)))
+                .andExpect(jsonPath("$.content[0].nextTier.minParticipants").value(20))
+                .andExpect(jsonPath("$.content[0].nextTier.unitPrice").value(32.00))
+                .andExpect(jsonPath("$.content[0].nextTier.participantsNeeded").value(8))
                 .andExpect(jsonPath("$.content[0].participantCount").value(12))
                 .andExpect(jsonPath("$.content[0].minParticipants").value(10))
                 .andExpect(jsonPath("$.content[0].maxParticipants").value(30))
                 .andExpect(jsonPath("$.content[0].deadline").value(NOW.plus(5, ChronoUnit.DAYS).toString()))
+                .andExpect(jsonPath("$.content[0].pickupTime").value(NOW.plus(7, ChronoUnit.DAYS).toString()))
                 .andExpect(jsonPath("$.content[0].pickup.lat").value(closeTo(north(900), 1e-9)))
                 .andExpect(jsonPath("$.content[0].pickup.lng").value(closeTo(LNG, 1e-9)))
                 .andExpect(jsonPath("$.content[0].pickup.address").value("ul. Testowa 1, Kraków"))
@@ -157,6 +164,23 @@ class CampaignSearchIT extends IntegrationTest {
                 .andExpect(jsonPath("$.content[0].currentUnitPrice").value(36.00))
                 .andExpect(jsonPath("$.content[1].currentUnitPrice").value(100.00))
                 .andExpect(jsonPath("$.content[2].currentUnitPrice").value(100.00));
+    }
+
+    @Test
+    void nextTierIsNullAfterTheLastTier() throws Exception {
+        jdbc.update("UPDATE campaigns SET participant_count = 20 WHERE id = ?", north09);
+
+        search("radiusKm", "1")
+                .andExpect(jsonPath("$.content[0].currentUnitPrice").value(32.00))
+                .andExpect(jsonPath("$.content[0].nextTier").isEmpty());
+    }
+
+    @Test
+    void campaignWithoutTierReachedPointsToItsFirstTier() throws Exception {
+        search("radiusKm", "1.2")
+                .andExpect(jsonPath("$.content[1].id").value(north11.toString()))
+                .andExpect(jsonPath("$.content[1].nextTier.minParticipants").value(5))
+                .andExpect(jsonPath("$.content[1].nextTier.participantsNeeded").value(2));
     }
 
     @Test

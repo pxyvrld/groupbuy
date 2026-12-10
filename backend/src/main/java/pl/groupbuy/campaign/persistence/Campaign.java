@@ -187,7 +187,20 @@ public class Campaign {
 
     /** The first tier not reached yet; empty when the last tier is reached. */
     public Optional<PriceTier> nextTier() {
-        return priceTiers.stream().filter(tier -> tier.getMinParticipants() > participantCount).findFirst();
+        return nextTierFor(priceTiers, participantCount);
+    }
+
+    /**
+     * The first tier not reached by {@code participants} (smallest {@code minParticipants} above it);
+     * empty when the last tier is reached. Static for the same reason as
+     * {@link #unitPriceFor(BigDecimal, Collection, int)}.
+     *
+     * @param tiers the campaign's tiers in any order
+     */
+    public static Optional<PriceTier> nextTierFor(Collection<PriceTier> tiers, int participants) {
+        return tiers.stream()
+                .filter(tier -> tier.getMinParticipants() > participants)
+                .min(Comparator.comparingInt(PriceTier::getMinParticipants));
     }
 
     /**

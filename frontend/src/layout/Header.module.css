@@ -1,0 +1,215 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--header-height);
+  padding: 0 var(--space-8);
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+}
+
+.logoTile {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.logoText {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.navLink {
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--duration), background-color var(--duration);
+}
+
+.navLink:hover {
+  color: var(--color-text);
+}
+
+.active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+  min-width: 0;
+}
+
+.locationButton,
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-background);
+  transition: border-color var(--duration);
+}
+
+.locationWrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.locationButton {
+  padding: 0 var(--space-5);
+  min-width: 0;
+}
+
+.locationButton:hover,
+.iconButton:hover {
+  border-color: var(--color-text-muted);
+}
+
+.locationLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16rem;
+}
+
+.change {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.iconButton {
+  justify-content: center;
+  width: 3rem;
+  flex-shrink: 0;
+}
+
+.create {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 3rem;
+  padding: 0 var(--space-6);
+  border-radius: 14px;
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--duration);
+}
+
+.create:hover {
+  background: var(--color-accent-strong-hover);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-highlight);
+  color: var(--color-on-highlight);
+  font-weight: 700;
+  font-size: var(--text-md);
+  text-decoration: none;
+}
+
+.login {
+  flex-shrink: 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+}
+
+.login:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Narrower screens: shorter labels before the phone layout takes over. */
+@media (max-width: 1279px) {
+  .header {
+    gap: var(--space-5);
+    padding: 0 var(--space-5);
+  }
+
+  .locationLabel {
+    max-width: 10rem;
+  }
+
+  .change {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .logoText {
+    display: none;
+  }
+
+  /* Icon only; the label stays for screen readers. */
+  .create {
+    width: 3rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .createLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .navLink {
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .header {
+    display: none;
+  }
+}

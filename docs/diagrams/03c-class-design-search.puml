@@ -38,11 +38,15 @@ package "search.web" as sweb {
     + title : String
     + category : Category
     + imageUrl : String [0..1]
+    + basePrice : Decimal
     + currentUnitPrice : Decimal
+    + priceTiers : PriceTierDto [1..10]
+    + nextTier : NextTierDto [0..1]
     + participantCount : Integer
     + minParticipants : Integer
     + maxParticipants : Integer
     + deadline : DateTime
+    + pickupTime : DateTime
     + pickup : PickupDto
     + distanceKm : Real [0..1]
     + status : CampaignStatus

@@ -184,11 +184,18 @@ Przykładowa odpowiedź (fragment):
       "title": "Miód wielokwiatowy z pasieki pod Wieliczką",
       "category": "FOOD",
       "imageUrl": "https://example.com/miod.jpg",
-      "currentUnitPrice": 32.00,
+      "basePrice": 42.00,
+      "currentUnitPrice": 36.00,
+      "priceTiers": [
+        { "minParticipants": 5, "unitPrice": 36.00 },
+        { "minParticipants": 10, "unitPrice": 32.00 }
+      ],
+      "nextTier": { "minParticipants": 10, "unitPrice": 32.00, "participantsNeeded": 3 },
       "participantCount": 7,
       "minParticipants": 5,
       "maxParticipants": 20,
       "deadline": "2026-12-20T18:00:00Z",
+      "pickupTime": "2026-12-22T09:00:00Z",
       "pickup": { "lat": 50.0614, "lng": 19.9366, "address": "ul. Przykładowa 1, Kraków" },
       "distanceKm": 2.4,
       "status": "OPEN"
@@ -229,26 +236,27 @@ Parametry `GET /api/me/participations` i `GET /api/me/campaigns`: `page` (od 0, 
 | `title` | string | Tytuł |
 | `category` | enum | Kategoria |
 | `imageUrl` | string \| null | Adres URL zdjęcia |
+| `basePrice` | decimal | Cena bazowa (gdy żaden próg nie obowiązuje) |
 | `currentUnitPrice` | decimal | Cena bieżąca wg progów (wyliczana) |
+| `priceTiers` | `[{ minParticipants, unitPrice }]` | Progi cenowe rosnąco wg `minParticipants` (D33) |
+| `nextTier` | `{ minParticipants, unitPrice, participantsNeeded }` \| null | Najbliższy nieosiągnięty próg; `participantsNeeded` = brakująca liczba uczestników („Jeszcze 6 osób i cena spadnie do 32 zł”); `null` po osiągnięciu ostatniego progu (D31, D33) |
 | `participantCount` | int | Liczba uczestnictw ACTIVE i PICKED_UP |
 | `minParticipants` | int | Minimum do realizacji |
 | `maxParticipants` | int | Limit miejsc |
 | `deadline` | datetime | Termin zbiórki |
+| `pickupTime` | datetime | Termin odbioru (D33) |
 | `pickup` | `{ lat, lng, address }` | Punkt odbioru |
 | `distanceKm` | double \| null | Odległość od punktu wyszukiwania w km, bez zaokrąglenia (tylko `/nearby`) |
 | `status` | enum | `CampaignStatus` |
 
 ### `CampaignDetailsDto` (szczegóły, wynik operacji organizatora)
 
-Wszystkie pola `CampaignSummaryDto` bez `distanceKm`, oraz:
+Wszystkie pola `CampaignSummaryDto` bez `distanceKm` (w tym `basePrice`, `priceTiers`, `nextTier`
+i `pickupTime`), oraz:
 
 | Pole | Typ | Opis |
 |---|---|---|
 | `description` | string \| null | Opis |
-| `basePrice` | decimal | Cena bazowa (gdy żaden próg nie obowiązuje) |
-| `priceTiers` | `[{ minParticipants, unitPrice }]` | Progi cenowe rosnąco wg `minParticipants` |
-| `nextTier` | `{ minParticipants, unitPrice, participantsNeeded }` \| null | Najbliższy nieosiągnięty próg; `participantsNeeded` = brakująca liczba uczestników („Jeszcze 6 osób i cena spadnie do 32 zł”); `null` po osiągnięciu ostatniego progu (D31) |
-| `pickupTime` | datetime | Termin odbioru |
 | `organizer` | `{ id, displayName }` | Organizator |
 | `createdAt` | datetime | Data utworzenia |
 | `version` | long | Wersja do blokady optymistycznej przy edycji (D05) |
