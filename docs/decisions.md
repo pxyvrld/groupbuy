@@ -423,3 +423,23 @@ paletę w dwóch wariantach, więc kolory jako zmienne CSS przełączane atrybut
 oba motywy bez duplikowania reguł. CSS Modules izolują klasy komponentów (w prototypie media
 queries w `App.css` odwoływały się do klas innych komponentów). Czcionki z pakietów npm są
 serwowane z własnego serwera, bez zapytań do zewnętrznych CDN.
+
+## D36. Adres punktu odbioru z Nominatim
+
+W kreatorze kampanii (UC10, UC11, UC12) kliknięcie na mapie ustawia punkt odbioru, a frontend
+podpowiada jego adres przez odwrotne geokodowanie w Nominatim (`GET https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=pl`).
+W odróżnieniu od D34 wysyłany jest dokładny punkt i poziom `zoom=18` (ulica i numer budynku),
+bo punkt odbioru jest i tak publiczny: trafia do backendu i widzi go każdy użytkownik. Pozostałe
+zasady jak w D34:
+- jedno zapytanie na jedno kliknięcie na mapie, nigdy przy przesuwaniu ani przybliżaniu mapy;
+- wynik zapamiętywany w `localStorage` pod kluczem ze współrzędnych, więc ponowny wybór tego
+  samego punktu nie wysyła zapytania;
+- podpowiedź trafia do pola adresu, które organizator może poprawić; nie nadpisuje adresu
+  wpisanego ręcznie;
+- przy błędzie lub braku odpowiedzi pole pozostaje do wypełnienia ręcznie.
+
+*Uzasadnienie:* adres dzielnicy z D34 nie wystarcza uczestnikowi do znalezienia punktu odbioru,
+a przepisywanie adresu ze współrzędnych byłoby uciążliwe. Wysłanie dokładnego punktu nie ujawnia
+niczego poza tym, co i tak zostanie opublikowane w kampanii. Lokalizacja użytkownika (D24) nadal
+nie trafia do Nominatim w dokładnej postaci. Sposób użycia spełnia *Nominatim Usage Policy* tak
+jak w D34.

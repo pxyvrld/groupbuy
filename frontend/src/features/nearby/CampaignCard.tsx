@@ -6,7 +6,11 @@ import type { CampaignSummary } from '../../api/types';
 import { CATEGORY_ICONS, CATEGORY_LABELS } from '../../lib/categories';
 import { formatDistance, formatPrice, formatTimeLeft } from '../../lib/format';
 import { nextTierMessage, nextTierShort, tierChips } from '../../lib/tiers';
+import { PaymentBadge } from '../../ui/Badge';
 import styles from './CampaignCard.module.css';
+
+/** A price, or "?" while the campaign form has no valid value for it (preview). */
+const priceOrUnknown = (value: number) => (Number.isFinite(value) && value > 0 ? formatPrice(value) : '?');
 
 function Thumbnail({ campaign, compact }: { campaign: CampaignSummary; compact: boolean }) {
   const [broken, setBroken] = useState(false);
@@ -52,16 +56,21 @@ function Progress({ campaign }: { campaign: CampaignSummary }) {
 
 interface Props {
   campaign: CampaignSummary;
-  selected: boolean;
-  /** Selects the campaign, so its pin is highlighted on the map. */
-  onSelect: (id: string) => void;
+  selected?: boolean;
+  /** Selects the campaign, so its pin is highlighted on the map. Without it the card is not selectable. */
+  onSelect?: (id: string) => void;
   onHover?: (id: string | null) => void;
   now: Date;
   ref?: Ref<HTMLElement>;
+  /**
+   * Preview in the campaign form ("Tak zobaczą to inni"): not a link, values not filled in yet
+   * shown as "?", and the payment note the participants will see in the details.
+   */
+  preview?: boolean;
 }
 
 /** Campaign on the list (mockup desktop-main): tiers, participants, time left and the price. */
-export function CampaignCard({ campaign, selected, onSelect, onHover, now, ref }: Props) {
+export function CampaignCard({ campaign, selected = false, onSelect, onHover, now, ref, preview = false }: Props) {
   const chips = tierChips(campaign.basePrice, campaign.priceTiers, campaign.participantCount);
 
   return (
@@ -72,21 +81,27 @@ export function CampaignCard({ campaign, selected, onSelect, onHover, now, ref }
       onMouseEnter={() => onHover?.(campaign.id)}
       onMouseLeave={() => onHover?.(null)}
     >
-      <button
-        type="button"
-        className={styles.selectArea}
-        aria-pressed={selected}
-        aria-label={`Pokaż na mapie: ${campaign.title}`}
-        onClick={() => onSelect(campaign.id)}
-      />
+      {onSelect && !preview && (
+        <button
+          type="button"
+          className={styles.selectArea}
+          aria-pressed={selected}
+          aria-label={`Pokaż na mapie: ${campaign.title}`}
+          onClick={() => onSelect(campaign.id)}
+        />
+      )}
       <Thumbnail campaign={campaign} compact={false} />
 
       <div className={styles.body}>
         <div className={styles.titleRow}>
           <h3 className={styles.title}>
-            <Link to={`/campaign/${campaign.id}`} className={styles.titleLink}>
-              {campaign.title}
-            </Link>
+            {preview ? (
+              campaign.title || 'Nazwa produktu'
+            ) : (
+              <Link to={`/campaign/${campaign.id}`} className={styles.titleLink}>
+                {campaign.title}
+              </Link>
+            )}
           </h3>
           <span className={styles.badge}>
             <Clock size={15} strokeWidth={2.4} aria-hidden="true" />
@@ -96,7 +111,7 @@ export function CampaignCard({ campaign, selected, onSelect, onHover, now, ref }
         </div>
 
         <p className={styles.meta}>
-          {campaign.pickup.address}
+          {campaign.pickup.address || (preview ? 'Adres punktu odbioru' : '')}
           {campaign.distanceKm !== null && <> · {formatDistance(campaign.distanceKm)}</>}
         </p>
 
@@ -110,7 +125,7 @@ export function CampaignCard({ campaign, selected, onSelect, onHover, now, ref }
         <ul className={styles.tiers} aria-label="Progi cenowe">
           {chips.map((chip) => (
             <li key={chip.range} className={styles.tier} data-active={chip.active || undefined}>
-              {chip.range} · <strong>{formatPrice(chip.price)}</strong>
+              {chip.range} · <strong>{priceOrUnknown(chip.price)}</strong>
               {chip.active && <span className="visually-hidden"> (obecna cena)</span>}
             </li>
           ))}
@@ -119,10 +134,15 @@ export function CampaignCard({ campaign, selected, onSelect, onHover, now, ref }
         <div className={styles.footer}>
           <p className={styles.next}>{nextTierMessage(campaign.nextTier)}</p>
           <p className={styles.price}>
-            <span className={styles.priceValue}>{formatPrice(campaign.currentUnitPrice)}</span>
+            <span className={styles.priceValue}>{priceOrUnknown(campaign.currentUnitPrice)}</span>
             <span className={styles.priceUnit}>/szt.</span>
           </p>
         </div>
+        {preview && (
+          <p>
+            <PaymentBadge />
+          </p>
+        )}
       </div>
     </article>
   );

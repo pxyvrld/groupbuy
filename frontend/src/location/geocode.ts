@@ -68,20 +68,20 @@ export function labelFromAddress(address: NominatimAddress | undefined): string 
 
 type Cache = Record<string, string>;
 
-function readCache(storage: Pick<Storage, 'getItem'>): Cache {
+function readCache(storage: Pick<Storage, 'getItem'>, key = CACHE_KEY): Cache {
   try {
-    const parsed: unknown = JSON.parse(storage.getItem(CACHE_KEY) ?? '{}');
+    const parsed: unknown = JSON.parse(storage.getItem(key) ?? '{}');
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Cache) : {};
   } catch {
     return {};
   }
 }
 
-function writeCache(storage: Pick<Storage, 'setItem'>, cache: Cache): void {
+function writeCache(storage: Pick<Storage, 'setItem'>, cache: Cache, key = CACHE_KEY): void {
   const entries = Object.entries(cache);
   const trimmed = Object.fromEntries(entries.slice(Math.max(0, entries.length - CACHE_LIMIT)));
   try {
-    storage.setItem(CACHE_KEY, JSON.stringify(trimmed));
+    storage.setItem(key, JSON.stringify(trimmed));
   } catch {
     // Not cached: the next choice of this area asks again.
   }
@@ -124,6 +124,83 @@ export async function reverseGeocode(
       writeCache(storage, cache);
     }
     return label;
+  } catch {
+    return null;
+  }
+}
+
+/*
+ * Address of a pickup point (D36). Unlike the user's location, the pickup point is public (every
+ * user sees it in the campaign), so the exact point is sent with zoom 18, which gives the street
+ * and the house number. Still one request per click on the map, and cached by the point.
+ */
+
+const ADDRESS_CACHE_KEY = 'groupbuy.addresses';
+
+/** About a metre: clicks on the same spot use the cached address. */
+const addressKey = (lat: number, lng: number) => `${lat.toFixed(5)},${lng.toFixed(5)}`;
+
+export function addressUrl(lat: number, lng: number): string {
+  const params = new URLSearchParams({
+    format: 'jsonv2',
+    lat: lat.toFixed(6),
+    lon: lng.toFixed(6),
+    zoom: '18',
+    addressdetails: '1',
+    'accept-language': 'pl',
+  });
+  return `${NOMINATIM_REVERSE_URL}?${params.toString()}`;
+}
+
+export type NominatimStreetAddress = NominatimAddress &
+  Partial<Record<'road' | 'pedestrian' | 'footway' | 'square' | 'house_number' | 'house_name', string>>;
+
+/** "Królewska 57, Kraków" (or the place name and the city without a street); `null` without a street or a place. */
+export function streetAddress(address: NominatimStreetAddress | undefined, name?: string): string | null {
+  if (!address) {
+    return null;
+  }
+  const street = address.road ?? address.pedestrian ?? address.square ?? address.footway;
+  const city = address.city ?? address.town ?? address.village ?? address.municipality;
+  const line = street ? [street, address.house_number].filter(Boolean).join(' ') : name || address.house_name;
+  if (!line) {
+    return null;
+  }
+  return city && city !== line ? `${line}, ${city}` : line;
+}
+
+/**
+ * Suggested address of a pickup point, or `null` when the service gives none or fails; the
+ * organizer then types it in.
+ */
+export async function reverseGeocodeAddress(
+  lat: number,
+  lng: number,
+  deps: { fetch?: typeof fetch; storage?: Pick<Storage, 'getItem' | 'setItem'> } = {},
+): Promise<string | null> {
+  const storage = deps.storage ?? localStorage;
+  const doFetch = deps.fetch ?? fetch;
+  const key = addressKey(lat, lng);
+  const cache = readCache(storage, ADDRESS_CACHE_KEY);
+  if (cache[key]) {
+    return cache[key];
+  }
+  try {
+    const response = await doFetch(addressUrl(lat, lng), {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const body = (await response.json()) as { address?: NominatimStreetAddress; name?: string };
+    const address = streetAddress(body.address, body.name);
+    if (address) {
+      delete cache[key];
+      cache[key] = address;
+      writeCache(storage, cache, ADDRESS_CACHE_KEY);
+    }
+    return address;
   } catch {
     return null;
   }

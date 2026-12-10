@@ -1,0 +1,31 @@
+.panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.state[data-tone='success'] svg {
+  color: var(--color-success);
+}
+
+.state[data-tone='danger'] {
+  color: var(--color-danger);
+}
+
+.organizer {
+  display: grid;
+  gap: var(--space-3);
+}

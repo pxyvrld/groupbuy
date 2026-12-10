@@ -1,0 +1,119 @@
+/* Buttons and button-like links. One set of styles for the whole app (D35). */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 3rem;
+  padding: 0 var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration),
+    border-color var(--duration),
+    color var(--duration);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.large {
+  height: 3.5rem;
+  border-radius: 14px;
+  font-size: 1.0625rem;
+}
+
+.small {
+  height: 2.5rem;
+  padding: 0 var(--space-4);
+  border-radius: 10px;
+  font-size: var(--text-md);
+}
+
+.block {
+  width: 100%;
+}
+
+.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+/* The main action of a screen (mockups: "Dołącz do kampanii", "Dalej", "Zaloguj się"). */
+.accent {
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+
+.accent:hover:not(:disabled) {
+  background: var(--color-accent-strong-hover);
+}
+
+.secondary {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+/* Outlined in the primary colour: a row action such as "Oznacz odbiór". */
+.outline {
+  border-color: var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.outline:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+
+.danger {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+}
+
+/* Confirms a destructive action in a dialog. */
+.dangerSolid {
+  background: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.dangerSolid:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.link {
+  height: auto;
+  min-height: 3rem;
+  padding: 0 var(--space-2);
+  background: none;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 0.25em;
+}
+
+.link:hover:not(:disabled) {
+  text-decoration-color: currentColor;
+}

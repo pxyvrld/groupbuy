@@ -1,29 +1,4 @@
-.wrap {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  isolation: isolate;
-}
-
-.map {
-  width: 100%;
-  height: 100%;
-}
-
-.picking {
-  cursor: crosshair !important;
-}
-
-.picking :global(.leaflet-interactive) {
-  cursor: crosshair !important;
-}
-
 /* ---- Pins (HTML inside L.divIcon) ---- */
-
-.pinAnchor {
-  background: none;
-  border: 0;
-}
 
 .pin {
   position: absolute;
@@ -110,37 +85,7 @@
   fill-opacity: 0.07;
 }
 
-/* ---- Controls ---- */
-
-.controls {
-  position: absolute;
-  top: var(--space-6);
-  right: var(--space-6);
-  z-index: 1000;
-  display: grid;
-  gap: var(--space-3);
-}
-
-.control {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-float);
-}
-
-.control:hover:not(:disabled) {
-  border-color: var(--color-text-muted);
-}
-
-.control:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
+/* ---- Controls (look in map/Map.module.css) ---- */
 
 .radiusChip {
   position: absolute;
@@ -259,15 +204,6 @@
   margin-top: var(--space-1);
 }
 
-.payment {
-  padding: 0.125rem var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--color-highlight);
-  color: var(--color-on-highlight);
-  font-size: var(--text-sm);
-  font-weight: 650;
-}
-
 .popupButton {
   display: grid;
   place-items: center;
@@ -293,7 +229,8 @@
 
 @media (max-width: 767px) {
   /* Above the rounded top of the campaign sheet that overlaps the map. */
-  .controls {
+  /* Two classes: wins over the shared position whatever order the style sheets load in. */
+  .controls.controls {
     top: auto;
     bottom: calc(var(--space-4) + var(--radius-xl));
     right: var(--space-4);

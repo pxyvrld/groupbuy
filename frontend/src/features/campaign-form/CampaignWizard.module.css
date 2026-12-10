@@ -1,0 +1,360 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  width: min(80rem, 100% - 2 * var(--space-10));
+  margin: var(--space-10) auto;
+}
+
+.phoneTop {
+  display: none;
+}
+
+.title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* ---- Step pills ---- */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 3.25rem;
+  padding: 0 var(--space-5) 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.step:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.step:disabled {
+  cursor: default;
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-border) 60%, var(--color-background));
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.step[data-done] .stepNumber {
+  background: var(--color-secondary);
+  color: var(--color-surface);
+}
+
+.step[aria-current='step'] {
+  border: 2px solid var(--color-primary);
+  padding-left: calc(var(--space-2) - 1px);
+  padding-right: calc(var(--space-5) - 1px);
+  color: var(--color-text);
+}
+
+.step[aria-current='step'] .stepNumber {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* ---- Form card and preview ---- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem);
+  gap: var(--space-10);
+  align-items: start;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-8) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.cardHead {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.cardTitle {
+  font-size: var(--text-2xl);
+  outline: none;
+}
+
+.lead,
+.hint {
+  color: var(--color-text-muted);
+}
+
+.hint {
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.label,
+.legend {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.row2,
+.row3 {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.row2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.row3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ---- Tiers ---- */
+
+.tiers {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+}
+
+.tierHead,
+.tierRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tierHead {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.tierRow input[readonly] {
+  color: var(--color-text-muted);
+}
+
+.tierNote {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.tierGroup {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.addTier {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2);
+  height: 3rem;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-5);
+  border: 1.5px dashed var(--color-primary);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.addTier:hover:not(:disabled) {
+  background: var(--color-background);
+}
+
+.addTier:disabled {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* ---- Pickup ---- */
+
+.mapField {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pickMap {
+  height: 22rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* ---- Summary ---- */
+
+.summary {
+  display: grid;
+  margin: 0;
+}
+
+.summaryRow {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summaryRow dt {
+  color: var(--color-text-muted);
+}
+
+.summaryRow dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.summaryEdit button {
+  min-height: 2.25rem;
+}
+
+/* ---- Bottom navigation ---- */
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---- Preview ---- */
+
+.preview {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-6));
+  display: grid;
+  gap: var(--space-4);
+}
+
+.previewTitle {
+  color: var(--color-text-muted);
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* The card adapts to the width of its container (container query in CampaignCard). */
+.previewCard {
+  container-type: inline-size;
+}
+
+@media (max-width: 1023px) {
+  .page {
+    width: min(48rem, 100% - 2 * var(--space-6));
+    margin-top: var(--space-6);
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    position: static;
+  }
+
+  .stepName {
+    display: none;
+  }
+
+  .step {
+    padding-right: var(--space-2);
+  }
+
+  .step[aria-current='step'] {
+    padding-right: var(--space-5);
+  }
+
+  .step[aria-current='step'] .stepName {
+    display: inline;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    width: calc(100% - 2 * var(--space-4));
+    margin: var(--space-3) auto var(--space-8);
+    gap: var(--space-4);
+  }
+
+  .phoneTop {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .card {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+  }
+
+  .row3,
+  .row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tierHead,
+  .tierRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.75rem;
+    gap: var(--space-2);
+  }
+
+  .tierNote {
+    font-size: var(--text-xs);
+  }
+
+  .pickMap {
+    height: 18rem;
+  }
+
+  .summaryRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .summaryRow dt {
+    grid-column: 1 / -1;
+    font-size: var(--text-sm);
+  }
+}

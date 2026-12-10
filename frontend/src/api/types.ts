@@ -47,3 +47,71 @@ export interface User {
   displayName: string;
   createdAt: string;
 }
+
+export type ParticipationStatus = 'ACTIVE' | 'CANCELLED' | 'PICKED_UP';
+
+export interface Organizer {
+  id: string;
+  displayName: string;
+}
+
+/** `GET /api/campaigns/{id}`: the summary fields without `distanceKm`, the details and the caller's context (D25). */
+export interface CampaignDetails extends Omit<CampaignSummary, 'distanceKm'> {
+  description: string | null;
+  organizer: Organizer;
+  createdAt: string;
+  version: number;
+  /** The caller's participation; `null` for a guest and a user who never joined. */
+  myParticipationStatus: ParticipationStatus | null;
+  isOrganizer: boolean;
+  /** The organizer may edit now: OPEN without participants (D16); `false` for everyone else. */
+  isEditable: boolean;
+}
+
+/** The caller's participation (`POST …/participations`, `GET /api/me/participations`). */
+export interface Participation {
+  id: string;
+  status: ParticipationStatus;
+  joinedAt: string;
+  campaignId: string;
+  campaignTitle: string;
+  campaignStatus: CampaignStatus;
+  currentUnitPrice: number;
+  participantCount: number;
+  maxParticipants: number;
+  deadline: string;
+  pickupTime: string;
+  pickup: Pickup;
+}
+
+/** A row of the organizer's participant list (`GET /api/campaigns/{id}/participants`). */
+export interface Participant {
+  participationId: string;
+  userId: string;
+  displayName: string;
+  status: ParticipationStatus;
+  joinedAt: string;
+}
+
+export interface TokenResponse {
+  token: string;
+  /** Seconds. */
+  expiresIn: number;
+}
+
+/** Body of `POST /api/campaigns` and `PUT /api/campaigns/{id}`. */
+export interface CampaignRequest {
+  title: string;
+  description: string | null;
+  category: Category;
+  imageUrl: string | null;
+  basePrice: number;
+  minParticipants: number;
+  maxParticipants: number;
+  priceTiers: PriceTier[];
+  deadline: string;
+  pickupTime: string;
+  pickup: Pickup;
+  /** Only for PUT: the `version` of the details the form was filled from (D05). */
+  version?: number;
+}

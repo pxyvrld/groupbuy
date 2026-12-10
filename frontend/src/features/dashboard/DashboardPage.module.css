@@ -1,0 +1,374 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+  width: min(80rem, 100% - 2 * var(--space-10));
+  margin: var(--space-10) auto;
+}
+
+.title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.page > [role='tablist'] {
+  justify-self: start;
+}
+
+.tabPanel {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.itemTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.itemLink {
+  text-decoration: none;
+}
+
+.itemLink:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.price {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---- Biorę udział ---- */
+
+.participations {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 56rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.participation {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.participation[data-inactive] {
+  background: transparent;
+}
+
+.participationMain {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.participationPrice {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  font-size: var(--text-md);
+}
+
+/* ---- Organizuję ---- */
+
+.organizing {
+  display: grid;
+  grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.items {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemRow {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-4);
+}
+
+.item {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.item:hover {
+  border-color: var(--color-text-muted);
+}
+
+.item[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.itemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
+}
+
+.panelArea {
+  min-width: 0;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.panelTitleBox {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.panelTitle {
+  font-size: var(--text-2xl);
+  overflow-wrap: break-word;
+}
+
+.panelActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.stat {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-background);
+}
+
+.stat dt {
+  color: var(--color-text-muted);
+}
+
+.stat dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.rowAction {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.empty {
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+}
+
+.footnote {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.more {
+  justify-self: start;
+}
+
+/* On wider screens logging out is in the avatar menu of the header. */
+.logout {
+  display: none !important;
+}
+
+@media (max-width: 1023px) {
+  .page {
+    width: min(48rem, 100% - 2 * var(--space-6));
+  }
+
+  .organizing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    width: calc(100% - 2 * var(--space-4));
+    margin: var(--space-6) auto var(--space-8);
+    gap: var(--space-5);
+  }
+
+  .page > [role='tablist'] {
+    justify-self: stretch;
+  }
+
+  .participation {
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .participationPrice {
+    grid-auto-flow: column;
+    justify-content: space-between;
+    align-items: baseline;
+    justify-items: start;
+  }
+
+  .panel {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+  }
+
+  .panelActions > * {
+    flex: 1 1 auto;
+  }
+
+  .stats {
+    gap: var(--space-2);
+  }
+
+  .stat {
+    padding: var(--space-3);
+  }
+
+  .stat dd {
+    font-size: var(--text-xl);
+  }
+
+  /* Participant rows become cards: name and status on top, date and the button below. */
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table th,
+  .table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody tr > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .table tbody tr > :nth-child(2) {
+    font-size: var(--text-sm);
+  }
+
+  .rowAction:empty {
+    display: none;
+  }
+
+  .rowAction {
+    grid-column: 1 / -1;
+    text-align: left !important;
+  }
+
+  .rowAction button {
+    width: 100%;
+    margin-top: var(--space-2);
+  }
+
+  .logout {
+    display: inline-flex !important;
+  }
+}

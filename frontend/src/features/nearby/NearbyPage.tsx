@@ -12,6 +12,8 @@ import { useDebounced, useNow } from '../../lib/useDebounced';
 import { PHONE_QUERY, usePrefersReducedMotion, useMediaQuery } from '../../lib/useMediaQuery';
 import { ApproximateNotice } from '../../location/ApproximateNotice';
 import { useLocationChoice } from '../../location/LocationContext';
+import { buttonClass } from '../../ui/button';
+import { Notice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { CampaignCard, CompactCampaignCard } from './CampaignCard';
 import { Filters } from './Filters';
@@ -141,13 +143,16 @@ export function NearbyPage() {
         <div className={styles.panelFilters}>{filters}</div>
 
         {!place ? (
-          <div className={styles.notice}>
-            <p className={styles.noticeTitle}>Skąd szukamy?</p>
+          <Notice
+            title="Skąd szukamy?"
+            actions={
+              <button type="button" className={buttonClass('primary')} onClick={openDialog}>
+                Wybierz lokalizację
+              </button>
+            }
+          >
             <p>Wybierz miejsce, a pokażemy kampanie z punktem odbioru w wybranym promieniu.</p>
-            <button type="button" className={styles.noticeButton} onClick={openDialog}>
-              Wybierz lokalizację
-            </button>
-          </div>
+          </Notice>
         ) : (
           <>
             <div className={styles.resultsHeader}>
@@ -158,12 +163,17 @@ export function NearbyPage() {
             </div>
 
             {query.isError && !query.data ? (
-              <div className={styles.notice} role="alert">
+              <Notice
+                role="alert"
+                title="Nie udało się wczytać kampanii"
+                actions={
+                  <button type="button" className={buttonClass('primary')} onClick={() => void query.refetch()}>
+                    Spróbuj ponownie
+                  </button>
+                }
+              >
                 <p>{messageFor(query.error)}</p>
-                <button type="button" className={styles.noticeButton} onClick={() => void query.refetch()}>
-                  Spróbuj ponownie
-                </button>
-              </div>
+              </Notice>
             ) : query.isPending ? (
               <ul className={styles.list} aria-hidden="true">
                 {[0, 1, 2].map((i) => (
@@ -171,30 +181,35 @@ export function NearbyPage() {
                 ))}
               </ul>
             ) : campaigns.length === 0 ? (
-              <div className={styles.notice}>
-                <p className={styles.noticeTitle}>Brak kampanii w promieniu {formatRadius(queryRadius)}</p>
+              <Notice
+                title={`Brak kampanii w promieniu ${formatRadius(queryRadius)}`}
+                actions={
+                  (radiusKm < RADIUS_MAX || filtersActive) && (
+                    <>
+                      {radiusKm < RADIUS_MAX && (
+                        <button
+                          type="button"
+                          className={buttonClass('primary')}
+                          onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                        >
+                          Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                        </button>
+                      )}
+                      {filtersActive && (
+                        <button type="button" className={buttonClass('link')} onClick={clearFilters}>
+                          Wyczyść filtry
+                        </button>
+                      )}
+                    </>
+                  )
+                }
+              >
                 <p>
                   {filtersActive
                     ? 'Zmień frazę albo kategorię, albo zwiększ promień.'
                     : 'Zwiększ promień albo wybierz inne miejsce.'}
                 </p>
-                <div className={styles.noticeActions}>
-                  {radiusKm < RADIUS_MAX && (
-                    <button
-                      type="button"
-                      className={styles.noticeButton}
-                      onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
-                    >
-                      Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
-                    </button>
-                  )}
-                  {filtersActive && (
-                    <button type="button" className={styles.noticeLink} onClick={clearFilters}>
-                      Wyczyść filtry
-                    </button>
-                  )}
-                </div>
-              </div>
+              </Notice>
             ) : (
               <>
                 <ul className={styles.list} aria-busy={query.isFetching}>
@@ -217,7 +232,7 @@ export function NearbyPage() {
                 {query.hasNextPage && (
                   <button
                     type="button"
-                    className={styles.more}
+                    className={buttonClass('secondary', { block: true })}
                     onClick={() => void query.fetchNextPage()}
                     disabled={query.isFetchingNextPage}
                   >
@@ -271,11 +286,11 @@ export function NearbyPage() {
           {filters}
           <div className={styles.sheetActions}>
             {filtersActive && (
-              <button type="button" className={styles.noticeLink} onClick={clearFilters}>
+              <button type="button" className={buttonClass('link')} onClick={clearFilters}>
                 Wyczyść filtry
               </button>
             )}
-            <button type="button" className={styles.noticeButton} onClick={() => setFiltersOpen(false)}>
+            <button type="button" className={buttonClass('primary')} onClick={() => setFiltersOpen(false)}>
               Pokaż {countText}
             </button>
           </div>
