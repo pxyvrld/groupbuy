@@ -96,7 +96,7 @@ export function buildUrl(path: string, query?: Record<string, QueryValue>): stri
  * Sends the stored JWT, except to `/auth/**`, which ignores it (D30). A 401 with `INVALID_TOKEN`
  * (expired or broken token, also on public endpoints, D25) removes the token and repeats the
  * request once as a guest: a public page keeps working, and a protected one then gets
- * `UNAUTHORIZED`, which asks the user to log in again.
+ * `UNAUTHORIZED`; its route guard sends the user to the login page, which says the session expired.
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const sendToken = !path.startsWith('/auth/');
@@ -106,7 +106,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   if (response.status === 401 && token) {
     const error = await toApiError(response);
     if (error.code === 'INVALID_TOKEN') {
-      clearToken();
+      clearToken('expired');
       return parse<T>(await send(path, options, null));
     }
     throw error;

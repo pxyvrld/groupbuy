@@ -1,17 +1,15 @@
-import { MapPin, Moon, Plus, ShoppingBag, Sun } from 'lucide-react';
-import { Link, NavLink } from 'react-router';
+import { LogOut, MapPin, Moon, Plus, ShoppingBag, Sun } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, NavLink, useMatch } from 'react-router';
 
 import { useMe } from '../api/auth';
+import { useLogout } from '../auth/useLogout';
+import type { User } from '../api/types';
+import { initials } from '../lib/initials';
 import { ApproximateNotice } from '../location/ApproximateNotice';
 import { useLocationChoice } from '../location/LocationContext';
 import { useTheme } from '../theme/theme';
 import styles from './Header.module.css';
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? parts[0]![0]! + parts[parts.length - 1]![0]! : (parts[0] ?? '?').slice(0, 2);
-  return letters.toUpperCase();
-}
 
 export function Logo() {
   return (
@@ -24,10 +22,108 @@ export function Logo() {
   );
 }
 
+function ThemeButton() {
+  const [theme, toggleTheme] = useTheme();
+  return (
+    <button
+      type="button"
+      className={styles.iconButton}
+      onClick={toggleTheme}
+      aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+      title={theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw'}
+    >
+      {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+    </button>
+  );
+}
+
+/** The avatar opens a short menu: the user's campaigns and logging out (FR02). */
+function AccountMenu({ user }: { user: User }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const logout = useLogout();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className={styles.account}>
+      <button
+        type="button"
+        className={styles.avatar}
+        aria-label={`Konto: ${user.displayName}`}
+        aria-expanded={open}
+        aria-controls={menuId}
+        title={user.displayName}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {initials(user.displayName)}
+      </button>
+      {open && (
+        <div id={menuId} className={styles.menu}>
+          <p className={styles.menuName}>{user.displayName}</p>
+          <p className={styles.menuEmail}>{user.email}</p>
+          <Link to="/dashboard" className={styles.menuItem} onClick={() => setOpen(false)}>
+            Moje kampanie
+          </Link>
+          <button
+            type="button"
+            className={styles.menuItem}
+            onClick={() => {
+              setOpen(false);
+              logout();
+            }}
+          >
+            <LogOut size={18} aria-hidden="true" />
+            Wyloguj się
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The campaign form has a quiet header without navigation (mockup desktop-create-campaign). */
+function FormHeader({ cancelTo }: { cancelTo: string }) {
+  return (
+    <header className={styles.header}>
+      <Logo />
+      <div className={styles.actions}>
+        <ThemeButton />
+        <Link to={cancelTo} className={styles.cancel}>
+          Anuluj
+        </Link>
+      </div>
+    </header>
+  );
+}
+
 export function Header() {
   const { place, openDialog } = useLocationChoice();
-  const [theme, toggleTheme] = useTheme();
   const me = useMe();
+  const creating = useMatch('/create');
+  const editing = useMatch('/campaign/:id/edit');
+
+  if (creating) {
+    return <FormHeader cancelTo="/campaigns" />;
+  }
+  if (editing) {
+    return <FormHeader cancelTo={`/campaign/${editing.params.id}`} />;
+  }
 
   return (
     <header className={styles.header}>
@@ -52,15 +148,7 @@ export function Header() {
           <ApproximateNotice variant="floating" />
         </div>
 
-        <button
-          type="button"
-          className={styles.iconButton}
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
-          title={theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw'}
-        >
-          {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
-        </button>
+        <ThemeButton />
 
         <Link to="/create" className={styles.create}>
           <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -68,9 +156,7 @@ export function Header() {
         </Link>
 
         {me.data ? (
-          <Link to="/dashboard" className={styles.avatar} aria-label={`Konto: ${me.data.displayName}`} title={me.data.displayName}>
-            {initials(me.data.displayName)}
-          </Link>
+          <AccountMenu user={me.data} />
         ) : (
           <Link to="/login" className={styles.login}>
             Zaloguj się
