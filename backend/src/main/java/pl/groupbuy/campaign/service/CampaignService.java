@@ -56,7 +56,9 @@ public class CampaignService {
         Campaign campaign = campaigns.findDetailsById(id).orElseThrow(CampaignNotFoundException::new);
         ParticipationStatus myStatus = viewerId == null ? null
                 : participations.findByCampaignIdAndUserId(id, viewerId).map(Participation::getStatus).orElse(null);
-        return CampaignDetailsDto.of(campaign, myStatus, campaign.isOrganizedBy(viewerId));
+        boolean organizer = campaign.isOrganizedBy(viewerId);
+        // Only the organizer may edit (D16); the flag tells the frontend whether to offer "Edytuj".
+        return CampaignDetailsDto.of(campaign, myStatus, organizer, organizer && campaign.isEditable());
     }
 
     /** Creates a campaign in state OPEN (UC10); the caller becomes its organizer. */

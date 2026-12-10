@@ -20,6 +20,8 @@ import pl.groupbuy.participation.persistence.ParticipationStatus;
  * @param nextTier             the next tier not reached yet; {@code null} when the last tier is reached
  * @param myParticipationStatus the caller's participation; {@code null} for a guest and a user without one
  * @param isOrganizer          whether the caller is the organizer; {@code false} for a guest
+ * @param isEditable           whether the caller may edit the campaign now: the organizer of an editable
+ *                             campaign (D16); {@code false} for a guest and other users
  */
 public record CampaignDetailsDto(
         UUID id,
@@ -42,10 +44,11 @@ public record CampaignDetailsDto(
         Instant createdAt,
         long version,
         ParticipationStatus myParticipationStatus,
-        @JsonProperty("isOrganizer") boolean isOrganizer) {
+        @JsonProperty("isOrganizer") boolean isOrganizer,
+        @JsonProperty("isEditable") boolean isEditable) {
 
     public static CampaignDetailsDto of(Campaign campaign, ParticipationStatus myParticipationStatus,
-            boolean isOrganizer) {
+            boolean isOrganizer, boolean isEditable) {
         User organizer = campaign.getOrganizer();
         NextTierDto nextTier = campaign.nextTier()
                 .map(tier -> NextTierDto.of(tier, campaign.getParticipantCount()))
@@ -73,6 +76,7 @@ public record CampaignDetailsDto(
                 campaign.getCreatedAt(),
                 campaign.getVersion(),
                 myParticipationStatus,
-                isOrganizer);
+                isOrganizer,
+                isEditable);
     }
 }

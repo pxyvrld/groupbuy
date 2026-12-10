@@ -242,6 +242,45 @@ class CampaignControllerIT extends IntegrationTest {
     }
 
     @Test
+    void detailsSayIsEditableOnlyToOrganizerOfCampaignWithoutParticipants() throws Exception {
+        Caller organizer = newCaller("Anna");
+        Caller other = newCaller("Ewa");
+        UUID id = createCampaign(organizer, validRequest());
+
+        mockMvc.perform(withToken(get("/api/campaigns/{id}", id), organizer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isEditable").value(true));
+        mockMvc.perform(withToken(get("/api/campaigns/{id}", id), other))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isEditable").value(false));
+        mockMvc.perform(get("/api/campaigns/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isEditable").value(false));
+    }
+
+    @Test
+    void detailsAreNotEditableForOrganizerOnceSomeoneJoined() throws Exception {
+        Caller organizer = newCaller("Anna");
+        UUID id = createCampaign(organizer, validRequest());
+        insertParticipation(id, newCaller("Jan"), "ACTIVE", 1);
+
+        mockMvc.perform(withToken(get("/api/campaigns/{id}", id), organizer))
+                .andExpect(jsonPath("$.isOrganizer").value(true))
+                .andExpect(jsonPath("$.isEditable").value(false));
+    }
+
+    @Test
+    void detailsAreNotEditableForOrganizerOfCancelledCampaign() throws Exception {
+        Caller organizer = newCaller("Anna");
+        UUID id = createCampaign(organizer, validRequest());
+
+        cancel(organizer, id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.isEditable").value(false));
+    }
+
+    @Test
     void detailsFollowPriceTiersOfParticipantCount() throws Exception {
         UUID id = createCampaign(newCaller("Anna"), validRequest());
 
