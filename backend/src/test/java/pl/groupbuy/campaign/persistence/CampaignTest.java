@@ -153,6 +153,20 @@ class CampaignTest {
         assertThat(campaign.nextTier()).isEmpty();
     }
 
+    @ParameterizedTest(name = "{0} participants -> next tier from {1}")
+    @CsvSource({
+            "0, 5",
+            "5, 10",
+            "9, 10"})
+    void sharedNextTierRuleDoesNotDependOnTierOrder(int participants, int expectedMin) {
+        List<PriceTier> descending = campaign().getPriceTiers().reversed();
+
+        assertThat(Campaign.nextTierFor(descending, participants)).get()
+                .extracting(PriceTier::getMinParticipants).isEqualTo(expectedMin);
+        assertThat(Campaign.nextTierFor(descending, 10)).isEmpty();
+        assertThat(Campaign.nextTierFor(List.of(), 0)).isEmpty();
+    }
+
     // --- editing (D16) ---
 
     @Test

@@ -368,3 +368,58 @@ jest sprawdzany przed uczestnictwem.
 masowe ustawienie `CANCELLED` przy anulowaniu kampanii zatarłoby różnicę między rezygnacją
 a anulowaniem przez organizatora i liczbę uczestników w chwili anulowania. Licznik zgodny
 z uczestnictwami (D23) nie wymaga dodatkowej aktualizacji.
+
+## D33. Progi i termin odbioru w wynikach wyszukiwania
+
+`CampaignSummaryDto` (wyniki `GET /api/campaigns/nearby` i `GET /api/me/campaigns`) zawiera także
+`basePrice`, `priceTiers`, `nextTier` (jak w szczegółach, D31) i `pickupTime`. Nie zawiera
+organizatora: w podglądzie kampanii na mapie zamiast nazwy organizatora jest adres punktu odbioru.
+
+*Uzasadnienie:* karta kampanii na liście (makieta `desktop-main`) pokazuje progi cenowe z ceną
+bazową i komunikat „Jeszcze N osób i cena spadnie do X zł”, a podgląd na mapie termin odbioru.
+Bez tych pól frontend musiałby pobierać szczegóły każdej kampanii osobno (N+1 po stronie klienta).
+Progi całej strony wyników i tak pobiera jedno zapytanie (D15), a `base_price` i `pickup_time` to
+kolumny tego samego wiersza `campaigns`, więc liczba zapytań się nie zmienia (strona, `count(*)`,
+progi). Warunek przestrzenny i plan zapytania mierzonego jako M3 pozostają bez zmian. Nazwa
+organizatora wymagałaby złączenia z tabelą `users` w zapytaniu wyszukiwania, dlatego zostaje
+tylko w szczegółach.
+
+## D34. Nazwa wybranej lokalizacji z Nominatim
+
+Frontend wyświetla wybraną lokalizację jako nazwę okolicy („Krowodrza, Kraków”), ustalaną przez
+odwrotne geokodowanie w usłudze Nominatim (OpenStreetMap,
+`GET https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=pl`).
+Ochrona prywatności:
+
+- przed wysłaniem współrzędne są zaokrąglane do 2 miejsc po przecinku (ok. 1 km), co wystarcza
+  do ustalenia dzielnicy; wyszukiwanie kampanii używa dokładnego punktu;
+- jedno zapytanie na jeden wybór lokalizacji (geolokalizacja albo kliknięcie na mapie), nigdy przy
+  zmianie promienia ani przesuwaniu mapy;
+- nazwa jest zapamiętywana w `localStorage` pod kluczem z zaokrąglonych współrzędnych, więc ponowny
+  wybór tego samego miejsca nie wysyła zapytania;
+- przy błędzie lub braku odpowiedzi etykieta to „Moja lokalizacja” albo „Punkt na mapie”
+  z krótkimi współrzędnymi.
+
+*Uzasadnienie:* nazwa okolicy jest czytelniejsza niż współrzędne (makiety `desktop-main`,
+`mobile-location`). Zgodnie z D24 lokalizacja nie trafia do backendu ani do konta użytkownika;
+do zewnętrznej usługi trafia tylko punkt przybliżony do ok. 1 km. Sposób użycia spełnia zasady
+publicznego serwera Nominatim (*Nominatim Usage Policy*): pojedyncze zapytania wywołane działaniem
+użytkownika (znacznie poniżej 1 zapytania na sekundę), zapamiętywanie wyników, brak masowego
+geokodowania i autouzupełniania, przeglądarka identyfikuje aplikację nagłówkiem `Referer`,
+atrybucja OpenStreetMap jest widoczna na mapie (NFR07). Interfejs informuje, że przybliżony punkt
+jest wysyłany do OpenStreetMap.
+
+## D35. Stylowanie frontendu: CSS Modules i tokeny
+
+Style frontendu to zwykłe CSS: plik `*.module.css` przy każdym komponencie (CSS Modules w Vite)
+oraz globalne `styles/tokens.css` (kolory motywu jasnego w `:root` i ciemnego w
+`[data-theme="dark"]`, odstępy, promienie, typografia) i `styles/global.css`. Bez Tailwinda i bez
+bibliotek komponentów. Czcionki Fraunces (nagłówki, ceny) i Inter (tekst) z pakietów
+`@fontsource-variable`. Motyw domyślnie według `prefers-color-scheme`, wybór użytkownika
+w `localStorage`.
+
+*Uzasadnienie:* uzupełnia D02 (sposób stylowania wybrany po makietach). Makiety mają jedną
+paletę w dwóch wariantach, więc kolory jako zmienne CSS przełączane atrybutem `data-theme` dają
+oba motywy bez duplikowania reguł. CSS Modules izolują klasy komponentów (w prototypie media
+queries w `App.css` odwoływały się do klas innych komponentów). Czcionki z pakietów npm są
+serwowane z własnego serwera, bez zapytań do zewnętrznych CDN.

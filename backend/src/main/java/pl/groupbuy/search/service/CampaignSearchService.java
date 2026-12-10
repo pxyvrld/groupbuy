@@ -63,8 +63,7 @@ public class CampaignSearchService {
         Map<UUID, List<PriceTier>> tiers = tiersOf(rows.stream().map(CampaignSummary::getId).toList());
 
         List<CampaignSummaryDto> content = rows.stream()
-                .map(row -> CampaignSummaryDto.of(row, Campaign.unitPriceFor(row.getBasePrice(),
-                        tiers.getOrDefault(row.getId(), List.of()), row.getParticipantCount())))
+                .map(row -> CampaignSummaryDto.of(row, tiers.getOrDefault(row.getId(), List.of())))
                 .toList();
         return new PageDto<>(content, page, size, total);
     }
@@ -79,8 +78,7 @@ public class CampaignSearchService {
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
         Map<UUID, List<PriceTier>> tiers = tiersOf(result.getContent().stream().map(Campaign::getId).toList());
         List<CampaignSummaryDto> content = result.getContent().stream()
-                .map(campaign -> CampaignSummaryDto.of(campaign, Campaign.unitPriceFor(campaign.getBasePrice(),
-                        tiers.getOrDefault(campaign.getId(), List.of()), campaign.getParticipantCount())))
+                .map(campaign -> CampaignSummaryDto.of(campaign, tiers.getOrDefault(campaign.getId(), List.of())))
                 .toList();
         return new PageDto<>(content, page, size, result.getTotalElements());
     }

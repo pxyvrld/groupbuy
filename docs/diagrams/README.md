@@ -49,7 +49,7 @@ wysokość. Pozostałe diagramy mają co najmniej 7,0 pt.
 | 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
 | 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 14,2 cm | 8,3 pt | pionowa |
 | 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,0 pt | pionowa |
-| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 16,0 cm | 7,6 pt | pionowa |
+| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 15,7 cm | 7,3 pt | pionowa |
 | 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,7 pt | pionowa |
 | 05-campaign-states | Diagram maszyny stanów kampanii | maszyny stanów | 4.8 | 16,0 cm | 7,8 pt | pionowa |
 | 06a-seq-nearby | Diagram sekwencji: wyszukiwanie kampanii w promieniu | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |

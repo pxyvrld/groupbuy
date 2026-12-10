@@ -48,8 +48,7 @@ public record CampaignDetailsDto(
             boolean isOrganizer) {
         User organizer = campaign.getOrganizer();
         NextTierDto nextTier = campaign.nextTier()
-                .map(tier -> new NextTierDto(tier.getMinParticipants(), tier.getUnitPrice(),
-                        tier.getMinParticipants() - campaign.getParticipantCount()))
+                .map(tier -> NextTierDto.of(tier, campaign.getParticipantCount()))
                 .orElse(null);
         return new CampaignDetailsDto(
                 campaign.getId(),
@@ -66,7 +65,7 @@ public record CampaignDetailsDto(
                 campaign.getDescription(),
                 campaign.getBasePrice(),
                 campaign.getPriceTiers().stream()
-                        .map(tier -> new PriceTierDto(tier.getMinParticipants(), tier.getUnitPrice()))
+                        .map(PriceTierDto::of)
                         .toList(),
                 nextTier,
                 campaign.getPickupTime(),
