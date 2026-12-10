@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { formatCoords } from '../lib/format';
 import { clampRadius } from '../lib/radius';
 import { cachedPlaceName, reverseGeocode } from './geocode';
+import { isApproximate } from './geolocation';
 import { LocationContext, type LocationContextValue } from './LocationContext';
 import { addRecent, loadLocationState, saveLocationState, type LocationState, type Place } from './storage';
 
@@ -12,7 +13,16 @@ function fallbackLabel(lat: number, lng: number, source: Place['source']): strin
 
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LocationState>(() => loadLocationState(localStorage));
-  const [picking, setPicking] = useState(false);
+  const [picking, setPickingState] = useState(false);
+  // Not stored: after a reload the warning would refer to a choice made earlier.
+  const [approximateM, setApproximateM] = useState<number | null>(null);
+
+  const setPicking = useCallback((value: boolean) => {
+    setPickingState(value);
+    if (value) {
+      setApproximateM(null);
+    }
+  }, []);
   // The first visit has no location yet: ask for one straight away.
   const [dialogOpen, setDialogOpen] = useState(() => state.place === null);
   const requestId = useRef(0);
@@ -29,13 +39,14 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const choosePoint = useCallback((lat: number, lng: number, source: Place['source']) => {
+  const choosePoint = useCallback((lat: number, lng: number, source: Place['source'], accuracyM?: number) => {
     const cached = cachedPlaceName(lat, lng);
     const place: Place = cached
       ? { lat, lng, source, label: cached, named: true }
       : { lat, lng, source, label: fallbackLabel(lat, lng, source), named: false };
     setState((s) => ({ ...s, place, recent: addRecent(s.recent, { ...place, radiusKm: s.radiusKm }) }));
-    setPicking(false);
+    setPickingState(false);
+    setApproximateM(accuracyM !== undefined && isApproximate(accuracyM) ? accuracyM : null);
     if (cached) {
       return;
     }
@@ -62,7 +73,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       radiusKm,
       recent: addRecent(s.recent, recent),
     }));
-    setPicking(false);
+    setPickingState(false);
+    setApproximateM(null);
   }, []);
 
   const value = useMemo<LocationContextValue>(
@@ -73,13 +85,15 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       setRadius,
       choosePoint,
       chooseRecent,
+      approximateM,
+      dismissApproximate: () => setApproximateM(null),
       picking,
       setPicking,
       dialogOpen,
       openDialog: () => setDialogOpen(true),
       closeDialog: () => setDialogOpen(false),
     }),
-    [state, setRadius, choosePoint, chooseRecent, picking, dialogOpen],
+    [state, setRadius, choosePoint, chooseRecent, approximateM, picking, setPicking, dialogOpen],
   );
 
   return <LocationContext value={value}>{children}</LocationContext>;

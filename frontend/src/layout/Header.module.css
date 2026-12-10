@@ -83,6 +83,12 @@
   transition: border-color var(--duration);
 }
 
+.locationWrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
 .locationButton {
   padding: 0 var(--space-5);
   min-width: 0;

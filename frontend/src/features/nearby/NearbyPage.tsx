@@ -10,6 +10,7 @@ import { RADIUS_MAX } from '../../lib/radius';
 import { readSort } from '../../lib/sort';
 import { useDebounced, useNow } from '../../lib/useDebounced';
 import { PHONE_QUERY, usePrefersReducedMotion, useMediaQuery } from '../../lib/useMediaQuery';
+import { ApproximateNotice } from '../../location/ApproximateNotice';
 import { useLocationChoice } from '../../location/LocationContext';
 import { Sheet } from '../../ui/Sheet';
 import { CampaignCard, CompactCampaignCard } from './CampaignCard';
@@ -120,6 +121,7 @@ export function NearbyPage() {
             {filtersActive && <span className={styles.filtersDot} aria-hidden="true" />}
           </button>
         </div>
+        <ApproximateNotice variant="inline" />
         <div className={styles.viewSwitch} role="group" aria-label="Widok">
           <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>
             Mapa

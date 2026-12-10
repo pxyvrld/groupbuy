@@ -9,6 +9,9 @@ import { currentPosition, GeolocationError, geolocationMessage } from './geoloca
 import { useLocationChoice } from './LocationContext';
 import styles from './LocationDialog.module.css';
 
+/** Recent choices shown in the dialog; more are stored, but three keep it on one screen. */
+const RECENT_SHOWN = 3;
+
 /**
  * "Skąd szukamy?" (mockup mobile-location): use the browser location, point on the map,
  * recent choices and the radius. A bottom sheet on the phone, a centred dialog on wider screens.
@@ -36,8 +39,8 @@ export function LocationDialog() {
     setError(null);
     setLocating(true);
     try {
-      const { lat, lng } = await currentPosition();
-      choosePoint(lat, lng, 'gps');
+      const { lat, lng, accuracyM } = await currentPosition();
+      choosePoint(lat, lng, 'gps', accuracyM);
       close();
       goToSearch();
     } catch (e) {
@@ -53,29 +56,43 @@ export function LocationDialog() {
     goToSearch();
   };
 
+  const privacy = (
+    <p className={styles.privacy}>
+      <LockKeyhole size={16} aria-hidden="true" className={styles.privacyIcon} />
+      <span>
+        Lokalizacja zostaje w tej przeglądarce. Nazwę okolicy podaje OpenStreetMap na podstawie punktu
+        zaokrąglonego do ok. 1 km.
+      </span>
+    </p>
+  );
+
   return (
-    <Sheet open={dialogOpen} onClose={close} title="Skąd szukamy?">
+    <Sheet open={dialogOpen} onClose={close} title="Skąd szukamy?" footer={privacy}>
       <p className={styles.lead}>Pokażemy kampanie z punktem odbioru w wybranym promieniu od tego miejsca.</p>
 
-      <button type="button" className={styles.primary} onClick={locateMe} disabled={locating}>
-        {locating ? (
-          <LoaderCircle size={22} className={styles.spin} aria-hidden="true" />
-        ) : (
-          <Crosshair size={22} aria-hidden="true" />
+      <div className={styles.choices}>
+        <button type="button" className={styles.primary} onClick={locateMe} disabled={locating}>
+          {locating ? (
+            <LoaderCircle size={20} className={styles.spin} aria-hidden="true" />
+          ) : (
+            <Crosshair size={20} aria-hidden="true" />
+          )}
+          {locating ? 'Ustalam lokalizację…' : 'Użyj mojej lokalizacji'}
+        </button>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
         )}
-        {locating ? 'Ustalam lokalizację…' : 'Użyj mojej lokalizacji'}
-      </button>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
 
-      <button type="button" className={styles.secondary} onClick={pointOnMap}>
-        <MapIcon size={24} aria-hidden="true" className={styles.secondaryIcon} />
-        <span className={styles.secondaryLabel}>Wskaż punkt na mapie</span>
-        <span className={styles.secondaryHint}>gdy nie chcesz udostępniać</span>
-      </button>
+        <button type="button" className={styles.secondary} onClick={pointOnMap}>
+          <MapIcon size={20} aria-hidden="true" className={styles.secondaryIcon} />
+          <span className={styles.secondaryText}>
+            <span className={styles.secondaryLabel}>Wskaż punkt na mapie</span>
+            <span className={styles.secondaryHint}>gdy nie chcesz udostępniać</span>
+          </span>
+        </button>
+      </div>
 
       {recent.length > 0 && (
         <section className={styles.section} aria-labelledby="recent-title">
@@ -83,7 +100,7 @@ export function LocationDialog() {
             Ostatnio wybrane
           </h3>
           <ul className={styles.recent}>
-            {recent.map((r) => {
+            {recent.slice(0, RECENT_SHOWN).map((r) => {
               const current = place !== null && r.lat === place.lat && r.lng === place.lng;
               return (
                 <li key={`${r.lat},${r.lng}`}>
@@ -97,11 +114,9 @@ export function LocationDialog() {
                       goToSearch();
                     }}
                   >
-                    <Clock size={22} aria-hidden="true" className={styles.recentIcon} />
-                    <span className={styles.recentText}>
-                      <span className={styles.recentLabel}>{r.label}</span>
-                      <span className={styles.recentRadius}>promień {formatRadius(r.radiusKm)}</span>
-                    </span>
+                    <Clock size={16} aria-hidden="true" className={styles.recentIcon} />
+                    <span className={styles.recentLabel}>{r.label}</span>
+                    <span className={styles.recentRadius}>{formatRadius(r.radiusKm)}</span>
                   </button>
                 </li>
               );
@@ -110,17 +125,7 @@ export function LocationDialog() {
         </section>
       )}
 
-      <section className={styles.section}>
-        <RadiusControl value={radiusKm} onChange={setRadius} layout="sheet" />
-      </section>
-
-      <p className={styles.privacy}>
-        <LockKeyhole size={20} aria-hidden="true" className={styles.privacyIcon} />
-        <span>
-          Lokalizację zapamiętujemy tylko w tej przeglądarce. Nie wysyłamy jej do Twojego konta. Nazwę okolicy
-          podpowiada OpenStreetMap na podstawie punktu przybliżonego do ok. 1 km.
-        </span>
-      </p>
+      <RadiusControl value={radiusKm} onChange={setRadius} layout="sheet" />
     </Sheet>
   );
 }

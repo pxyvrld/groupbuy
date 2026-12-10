@@ -2,6 +2,7 @@ import { MapPin, Moon, Plus, ShoppingBag, Sun } from 'lucide-react';
 import { Link, NavLink } from 'react-router';
 
 import { useMe } from '../api/auth';
+import { ApproximateNotice } from '../location/ApproximateNotice';
 import { useLocationChoice } from '../location/LocationContext';
 import { useTheme } from '../theme/theme';
 import styles from './Header.module.css';
@@ -42,11 +43,14 @@ export function Header() {
       </nav>
 
       <div className={styles.actions}>
-        <button type="button" className={styles.locationButton} onClick={openDialog}>
-          <MapPin size={20} aria-hidden="true" />
-          <span className={styles.locationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
-          {place && <span className={styles.change}>· zmień</span>}
-        </button>
+        <div className={styles.locationWrap}>
+          <button type="button" className={styles.locationButton} onClick={openDialog}>
+            <MapPin size={20} aria-hidden="true" />
+            <span className={styles.locationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
+            {place && <span className={styles.change}>· zmień</span>}
+          </button>
+          <ApproximateNotice variant="floating" />
+        </div>
 
         <button
           type="button"
