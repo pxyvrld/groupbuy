@@ -1,0 +1,179 @@
+.lead {
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--color-text-muted);
+}
+
+.primary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 3.75rem;
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-align: left;
+}
+
+.primary:hover {
+  background: var(--color-accent-strong-hover);
+}
+
+.primary:disabled {
+  cursor: progress;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error {
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.secondary {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 4.75rem;
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.secondary:hover {
+  border-color: var(--color-text-muted);
+}
+
+.secondaryIcon {
+  color: var(--color-primary);
+}
+
+.secondaryLabel {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.secondaryHint {
+  justify-self: end;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  text-align: right;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  font-family: var(--font-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.recent li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.recentItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.recentItem:hover {
+  background: color-mix(in srgb, var(--color-highlight) 35%, transparent);
+}
+
+.recentItem[aria-current='true'] .recentLabel {
+  font-weight: 700;
+}
+
+.recentIcon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.recentText {
+  display: grid;
+  min-width: 0;
+}
+
+.recentLabel {
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentRadius {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.privacy {
+  display: flex;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.privacyIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Phone: the hint goes under the label instead of beside it. */
+@media (max-width: 767px) {
+  .secondary {
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-4);
+    row-gap: 0;
+    padding: var(--space-3) var(--space-5);
+  }
+
+  .secondaryIcon {
+    grid-row: span 2;
+  }
+
+  .secondaryHint {
+    justify-self: start;
+    font-size: var(--text-sm);
+    text-align: left;
+  }
+}

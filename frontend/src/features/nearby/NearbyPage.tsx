@@ -1,0 +1,284 @@
+import { MapPin, SlidersHorizontal } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
+
+import { useNearbyCampaigns, type NearbyParams } from '../../api/campaigns';
+import { messageFor } from '../../i18n/errors';
+import { isCategory } from '../../lib/categories';
+import { formatRadius, plural } from '../../lib/format';
+import { RADIUS_MAX } from '../../lib/radius';
+import { readSort } from '../../lib/sort';
+import { useDebounced, useNow } from '../../lib/useDebounced';
+import { PHONE_QUERY, usePrefersReducedMotion, useMediaQuery } from '../../lib/useMediaQuery';
+import { useLocationChoice } from '../../location/LocationContext';
+import { Sheet } from '../../ui/Sheet';
+import { CampaignCard, CompactCampaignCard } from './CampaignCard';
+import { Filters } from './Filters';
+import { NearbyMap } from './NearbyMap';
+import styles from './NearbyPage.module.css';
+
+type View = 'map' | 'list';
+
+/** "Kampanie w okolicy" (UC04, UC05): radius search with filters, list and map side by side. */
+export function NearbyPage() {
+  const { place, radiusKm, setRadius, picking, setPicking, choosePoint, openDialog } = useLocationChoice();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const reduceMotion = usePrefersReducedMotion();
+  const now = useNow();
+
+  // Filters live in the URL, so a search can be shared and survives a reload.
+  const category = isCategory(searchParams.get('category')) ? (searchParams.get('category') as NearbyParams['category']) : null;
+  const sort = readSort(searchParams.get('sort'));
+  const [qInput, setQInput] = useState(() => searchParams.get('q') ?? '');
+  const q = useDebounced(qInput, 300);
+  const queryRadius = useDebounced(radiusKm, 250);
+
+  const updateParam = useCallback(
+    (key: string, value: string | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set(key, value);
+          else next.delete(key);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  useEffect(() => {
+    updateParam('q', q.trim() || null);
+  }, [q, updateParam]);
+
+  const params: NearbyParams | null = useMemo(
+    () => (place ? { lat: place.lat, lng: place.lng, radiusKm: queryRadius, q, category, sort } : null),
+    [place, queryRadius, q, category, sort],
+  );
+  const query = useNearbyCampaigns(params);
+  const campaigns = useMemo(() => query.data?.pages.flatMap((p) => p.content) ?? [], [query.data]);
+  const total = query.data?.pages[0]?.totalElements ?? 0;
+
+  const [selection, setSelection] = useState<{ id: string; from: 'list' | 'map' } | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const selected = campaigns.find((c) => c.id === selection?.id) ?? null;
+  const selectedId = selected?.id ?? null;
+
+  const [chosenView, setView] = useState<View>('map');
+  // Picking a point needs the map on the phone.
+  const view: View = picking ? 'map' : chosenView;
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // A pin chosen on the map brings its card into view on the list.
+  const cardRefs = useRef(new Map<string, HTMLElement>());
+  useEffect(() => {
+    if (selection?.from === 'map') {
+      cardRefs.current.get(selection.id)?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }, [selection, reduceMotion]);
+
+  const filtersActive = qInput.trim() !== '' || category !== null || sort !== 'distance';
+  const clearFilters = () => {
+    setQInput('');
+    setSearchParams(new URLSearchParams(), { replace: true });
+  };
+
+  const filters = (
+    <Filters
+      q={qInput}
+      onQ={setQInput}
+      sort={sort}
+      onSort={(s) => updateParam('sort', s === 'distance' ? null : s)}
+      category={category}
+      onCategory={(c) => updateParam('category', c)}
+      radiusKm={radiusKm}
+      onRadius={setRadius}
+    />
+  );
+
+  const countText = `${total} ${plural(total, 'kampania', 'kampanie', 'kampanii')}`;
+
+  return (
+    <div className={styles.page} data-view={view}>
+      {/* Phone: location, filters and the map/list switch (mockup mobile-map). */}
+      <div className={styles.phoneBar}>
+        <div className={styles.phoneBarRow}>
+          <button type="button" className={styles.phoneLocation} onClick={openDialog}>
+            <MapPin size={22} aria-hidden="true" className={styles.phoneLocationIcon} />
+            <span className={styles.phoneLocationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
+            <span className={styles.radiusBadge}>{formatRadius(radiusKm)}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.filtersButton}
+            onClick={() => setFiltersOpen(true)}
+            aria-label={filtersActive ? 'Filtry (aktywne)' : 'Filtry'}
+          >
+            <SlidersHorizontal size={22} aria-hidden="true" />
+            {filtersActive && <span className={styles.filtersDot} aria-hidden="true" />}
+          </button>
+        </div>
+        <div className={styles.viewSwitch} role="group" aria-label="Widok">
+          <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>
+            Mapa
+          </button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+            Lista
+          </button>
+        </div>
+      </div>
+
+      <aside className={styles.panel} aria-label="Wyniki wyszukiwania">
+        <div className={styles.intro}>
+          <h1 className={styles.title}>Kampanie w okolicy</h1>
+          <p className={styles.lead}>Kup razem z sąsiadami, odbierz osobiście. Im więcej osób, tym niższa cena.</p>
+        </div>
+
+        <div className={styles.panelFilters}>{filters}</div>
+
+        {!place ? (
+          <div className={styles.notice}>
+            <p className={styles.noticeTitle}>Skąd szukamy?</p>
+            <p>Wybierz miejsce, a pokażemy kampanie z punktem odbioru w wybranym promieniu.</p>
+            <button type="button" className={styles.noticeButton} onClick={openDialog}>
+              Wybierz lokalizację
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className={styles.resultsHeader}>
+              <p className={styles.count} aria-live="polite">
+                {query.isPending ? 'Szukam kampanii…' : `${countText} w promieniu ${formatRadius(queryRadius)}`}
+              </p>
+              <p className={styles.from}>wokół: {place.label}</p>
+            </div>
+
+            {query.isError && !query.data ? (
+              <div className={styles.notice} role="alert">
+                <p>{messageFor(query.error)}</p>
+                <button type="button" className={styles.noticeButton} onClick={() => void query.refetch()}>
+                  Spróbuj ponownie
+                </button>
+              </div>
+            ) : query.isPending ? (
+              <ul className={styles.list} aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <li key={i} className={styles.skeleton} />
+                ))}
+              </ul>
+            ) : campaigns.length === 0 ? (
+              <div className={styles.notice}>
+                <p className={styles.noticeTitle}>Brak kampanii w promieniu {formatRadius(queryRadius)}</p>
+                <p>
+                  {filtersActive
+                    ? 'Zmień frazę albo kategorię, albo zwiększ promień.'
+                    : 'Zwiększ promień albo wybierz inne miejsce.'}
+                </p>
+                <div className={styles.noticeActions}>
+                  {radiusKm < RADIUS_MAX && (
+                    <button
+                      type="button"
+                      className={styles.noticeButton}
+                      onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                    >
+                      Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                    </button>
+                  )}
+                  {filtersActive && (
+                    <button type="button" className={styles.noticeLink} onClick={clearFilters}>
+                      Wyczyść filtry
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <ul className={styles.list} aria-busy={query.isFetching}>
+                  {campaigns.map((c) => (
+                    <li key={c.id}>
+                      <CampaignCard
+                        ref={(el) => {
+                          if (el) cardRefs.current.set(c.id, el);
+                          else cardRefs.current.delete(c.id);
+                        }}
+                        campaign={c}
+                        selected={c.id === selectedId}
+                        onSelect={(id) => setSelection(id === selectedId ? null : { id, from: 'list' })}
+                        onHover={setHoveredId}
+                        now={now}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {query.hasNextPage && (
+                  <button
+                    type="button"
+                    className={styles.more}
+                    onClick={() => void query.fetchNextPage()}
+                    disabled={query.isFetchingNextPage}
+                  >
+                    {query.isFetchingNextPage ? 'Wczytuję…' : `Pokaż więcej (${campaigns.length} z ${total})`}
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </aside>
+
+      <section className={styles.mapArea} aria-label="Mapa">
+        <div className={styles.mapBox}>
+          <NearbyMap
+            place={place}
+            radiusKm={radiusKm}
+            campaigns={campaigns}
+            selectedId={selectedId}
+            hoveredId={hoveredId}
+            onSelect={(id) => setSelection(id ? { id, from: 'map' } : null)}
+            picking={picking}
+            onPick={(lat, lng) => choosePoint(lat, lng, 'map')}
+            onCancelPick={() => setPicking(false)}
+            showPopup={!isPhone}
+            visible={!isPhone || view === 'map'}
+            selectedFromList={selection?.from === 'list'}
+          />
+        </div>
+
+        {/* Phone: the selected (or nearest) campaign under the map. */}
+        {place && (
+          <div className={styles.phoneSheet}>
+            <div className={styles.phoneSheetHeader}>
+              <p className={styles.phoneSheetCount}>
+                {query.isPending ? 'Szukam kampanii…' : `${countText} w pobliżu`}
+              </p>
+              {campaigns.length > 0 && (
+                <button type="button" className={styles.phoneSheetLink} onClick={() => setView('list')}>
+                  Pokaż listę
+                </button>
+              )}
+            </div>
+            {(selected ?? campaigns[0]) && <CompactCampaignCard campaign={(selected ?? campaigns[0])!} now={now} />}
+          </div>
+        )}
+      </section>
+
+      {isPhone && (
+        <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtry">
+          {filters}
+          <div className={styles.sheetActions}>
+            {filtersActive && (
+              <button type="button" className={styles.noticeLink} onClick={clearFilters}>
+                Wyczyść filtry
+              </button>
+            )}
+            <button type="button" className={styles.noticeButton} onClick={() => setFiltersOpen(false)}>
+              Pokaż {countText}
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}

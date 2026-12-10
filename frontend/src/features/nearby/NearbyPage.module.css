@@ -1,0 +1,381 @@
+/* Desktop and tablet: scrolling panel on the left, map filling the rest (mockup desktop-main). */
+.page {
+  display: grid;
+  grid-template-columns: var(--panel-width) 1fr;
+  height: calc(100dvh - var(--header-height));
+}
+
+.phoneBar {
+  display: none;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-10) var(--space-8) var(--space-8);
+  border-right: 1px solid var(--color-border);
+  scrollbar-gutter: stable;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.title {
+  font-size: 2.375rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  max-width: 44ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+.resultsHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.count {
+  flex-shrink: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.from {
+  min-width: 0;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cards adapt to the width of the list, not of the window (see CampaignCard.module.css). */
+.list > li {
+  container-type: inline-size;
+}
+
+.list[aria-busy='true'] {
+  opacity: 0.7;
+}
+
+.skeleton {
+  height: 11.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.notice {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+}
+
+.noticeTitle {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.noticeActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.noticeButton {
+  height: 3rem;
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+.noticeButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.noticeLink {
+  height: 3rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 0.25em;
+}
+
+.noticeLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.more {
+  height: 3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+.more:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.mapArea {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mapBox {
+  flex: 1;
+  min-height: 0;
+}
+
+.phoneSheet {
+  display: none;
+}
+
+.sheetActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+@media (max-width: 1279px) {
+  .page {
+    grid-template-columns: 28rem 1fr;
+  }
+
+  .panel {
+    padding: var(--space-8) var(--space-6);
+  }
+}
+
+@media (max-width: 1023px) {
+  .page {
+    grid-template-columns: 24rem 1fr;
+  }
+
+  .title {
+    font-size: var(--text-2xl);
+  }
+
+  .lead {
+    font-size: var(--text-base);
+  }
+}
+
+/* ---- Phone (mockup mobile-map): map or list, location and filters on top ---- */
+@media (max-width: 767px) {
+  .page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--bottom-nav-height) - env(safe-area-inset-bottom));
+  }
+
+  .phoneBar {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    z-index: 1001;
+  }
+
+  .page[data-view='map'] .phoneBar {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
+
+  .phoneBarRow {
+    display: flex;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  .phoneLocation,
+  .filtersButton {
+    display: flex;
+    align-items: center;
+    height: 3.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .phoneLocation {
+    flex: 1;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: 0 var(--space-3) 0 var(--space-4);
+  }
+
+  .phoneLocationIcon {
+    flex-shrink: 0;
+    color: var(--color-primary);
+  }
+
+  .phoneLocationLabel {
+    flex: 1;
+    min-width: 0;
+    font-weight: 650;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .radiusBadge {
+    flex-shrink: 0;
+    padding: 0.125rem var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-highlight);
+    color: var(--color-on-highlight);
+    font-weight: 700;
+  }
+
+  .filtersButton {
+    position: relative;
+    justify-content: center;
+    width: 3.5rem;
+    flex-shrink: 0;
+  }
+
+  .filtersDot {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-primary);
+  }
+
+  .viewSwitch {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .viewSwitch button {
+    min-width: 5.5rem;
+    height: 2.5rem;
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  .viewSwitch button[aria-pressed='true'] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .panel {
+    flex: 1;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4) var(--space-6);
+    border-right: 0;
+  }
+
+  .intro,
+  .panelFilters,
+  .from {
+    display: none;
+  }
+
+  .page[data-view='map'] .panel {
+    display: none;
+  }
+
+  .page[data-view='list'] .mapArea {
+    display: none;
+  }
+
+  .mapArea {
+    flex: 1;
+  }
+
+  .phoneSheet {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-4);
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    margin-top: calc(-1 * var(--radius-xl));
+    position: relative;
+    z-index: 1000;
+    background: var(--color-background);
+  }
+
+  .phoneSheet::before {
+    content: '';
+    justify-self: center;
+    width: 3rem;
+    height: 0.3125rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+  }
+
+  .phoneSheetHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .phoneSheetCount {
+    font-size: var(--text-lg);
+    font-weight: 650;
+  }
+
+  .phoneSheetLink {
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
