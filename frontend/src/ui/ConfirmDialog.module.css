@@ -1,0 +1,19 @@
+.text {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+@media (max-width: 767px) {
+  .actions > * {
+    flex: 1;
+  }
+}

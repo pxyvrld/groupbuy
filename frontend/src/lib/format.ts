@@ -91,6 +91,23 @@ export function formatPickupTime(value: string | Date, timeZone?: string): strin
   return `${weekday} ${day}, ${time}`;
 }
 
+/** Deadline in a sentence: "czw. 17.12 o 20:00" ("Zbiórka kończy się w …"). */
+export function formatDeadline(value: string | Date, timeZone?: string): string {
+  const date = new Date(value);
+  const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone }).format(date);
+  const day = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', timeZone }).format(date);
+  const time = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone }).format(date);
+  return `${weekday} ${day} o ${time}`;
+}
+
+/** Date and time of a list row: "02.12, 18:40". */
+export function formatShortDateTime(value: string | Date, timeZone?: string): string {
+  const date = new Date(value);
+  const day = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', timeZone }).format(date);
+  const time = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit', timeZone }).format(date);
+  return `${day}, ${time}`;
+}
+
 /** Short coordinates for labels: "50,06 · 19,94". */
 export function formatCoords(lat: number, lng: number): string {
   const two = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

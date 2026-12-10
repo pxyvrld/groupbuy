@@ -4,7 +4,9 @@ import {
   endsWithinDay,
   formatCoords,
   formatDistance,
+  formatDeadline,
   formatPickupTime,
+  formatShortDateTime,
   formatPrice,
   formatRadius,
   formatTimeLeft,
@@ -111,6 +113,18 @@ describe('formatPickupTime', () => {
   it('gives weekday, date and time in the given time zone', () => {
     // Saturday 19.12.2026, 10:00 in Warsaw (UTC+1).
     expect(formatPickupTime('2026-12-19T09:00:00Z', 'Europe/Warsaw')).toBe('sob. 19.12, 10:00');
+  });
+});
+
+describe('formatDeadline', () => {
+  it('names the day and the time in Polish', () => {
+    expect(formatDeadline('2026-12-17T19:00:00Z', 'Europe/Warsaw')).toBe('czw. 17.12 o 20:00');
+  });
+});
+
+describe('formatShortDateTime', () => {
+  it('gives the day, the month and the time', () => {
+    expect(formatShortDateTime('2026-12-02T17:40:00Z', 'Europe/Warsaw')).toBe('02.12, 18:40');
   });
 });
 

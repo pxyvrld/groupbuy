@@ -1,6 +1,6 @@
 import L from 'leaflet';
-import { CircleDashed, LocateFixed, MapPin, Minus, Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { CircleDashed, LocateFixed, MapPin, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { Link } from 'react-router';
 
@@ -9,17 +9,11 @@ import { formatDistance, formatPickupTime, formatPrice, formatRadius, plural } f
 import { groupOverlapping } from '../../lib/overlap';
 import { usePrefersReducedMotion } from '../../lib/useMediaQuery';
 import type { Place } from '../../location/storage';
+import { ATTRIBUTION, DEFAULT_CENTER, DEFAULT_ZOOM, MAX_ZOOM, TILE_URL, escapeHtml } from '../../map/config';
+import { MapControls } from '../../map/MapControls';
+import mapStyles from '../../map/Map.module.css';
+import { PaymentBadge } from '../../ui/Badge';
 import styles from './NearbyMap.module.css';
-
-/** Kraków, Rynek Główny: the view before the first choice of location. */
-const DEFAULT_CENTER: L.LatLngTuple = [50.0614, 19.9366];
-const DEFAULT_ZOOM = 12;
-
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 type PinState = 'idle' | 'hover' | 'selected';
 
@@ -33,7 +27,7 @@ function pinIcon(label: string, state: PinState): L.DivIcon {
   if (!icon) {
     const stateClass = state === 'selected' ? styles.pinSelected : state === 'hover' ? styles.pinHover : '';
     icon = L.divIcon({
-      className: styles.pinAnchor,
+      className: mapStyles.pinAnchor,
       html: `<span class="${styles.pin} ${stateClass}">${escapeHtml(label)}</span>`,
       iconSize: [0, 0],
     });
@@ -50,7 +44,7 @@ function groupIcon(label: string, count: number, hovered: boolean): L.DivIcon {
   let icon = groupIcons.get(key);
   if (!icon) {
     icon = L.divIcon({
-      className: styles.pinAnchor,
+      className: mapStyles.pinAnchor,
       html:
         `<span class="${styles.pin} ${styles.pinGroup} ${hovered ? styles.pinHover : ''}">` +
         `od ${escapeHtml(label)}<span class="${styles.pinCount}">${count}</span></span>`,
@@ -72,7 +66,7 @@ const GROUP_PADDING: L.FitBoundsOptions = { paddingTopLeft: [64, 160], paddingBo
 const GROUP_MAX_ZOOM = 16;
 
 const centerIcon = L.divIcon({
-  className: styles.pinAnchor,
+  className: mapStyles.pinAnchor,
   html: `<span class="${styles.centerDot}"></span>`,
   iconSize: [0, 0],
 });
@@ -125,7 +119,7 @@ function MapClicks({ picking, onPick, onBackground }: { picking: boolean; onPick
     },
   });
   useEffect(() => {
-    map.getContainer().classList.toggle(styles.picking!, picking);
+    map.getContainer().classList.toggle(mapStyles.picking!, picking);
   }, [map, picking]);
   return null;
 }
@@ -133,27 +127,12 @@ function MapClicks({ picking, onPick, onBackground }: { picking: boolean; onPick
 function Controls({ place, radiusKm }: { place: Place | null; radiusKm: number }) {
   const map = useMap();
   const reduceMotion = usePrefersReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Clicks and scrolls on the controls must not reach the map (no pick, no zoom).
-    if (ref.current) {
-      L.DomEvent.disableClickPropagation(ref.current);
-      L.DomEvent.disableScrollPropagation(ref.current);
-    }
-  }, []);
 
   return (
-    <div ref={ref} className={styles.controls}>
-      <button type="button" className={styles.control} onClick={() => map.zoomIn()} aria-label="Przybliż">
-        <Plus size={20} aria-hidden="true" />
-      </button>
-      <button type="button" className={styles.control} onClick={() => map.zoomOut()} aria-label="Oddal">
-        <Minus size={20} aria-hidden="true" />
-      </button>
+    <MapControls className={styles.controls}>
       <button
         type="button"
-        className={styles.control}
+        className={mapStyles.control}
         disabled={!place}
         onClick={() => place && map.fitBounds(radiusBounds(place, radiusKm), { padding: [32, 32], animate: !reduceMotion })}
         aria-label="Pokaż cały promień wyszukiwania"
@@ -161,7 +140,7 @@ function Controls({ place, radiusKm }: { place: Place | null; radiusKm: number }
       >
         <LocateFixed size={20} aria-hidden="true" />
       </button>
-    </div>
+    </MapControls>
   );
 }
 
@@ -194,7 +173,7 @@ function SelectedPopup({ campaign, onClose }: { campaign: CampaignSummary; onClo
         </p>
         <p className={styles.popupMuted}>Odbiór: {formatPickupTime(campaign.pickupTime)}</p>
         <p className={styles.popupRow}>
-          <span className={styles.payment}>Płatność przy odbiorze</span>
+          <PaymentBadge />
           {campaign.distanceKm !== null && (
             <span className={styles.popupMuted}>{formatDistance(campaign.distanceKm)} od Ciebie</span>
           )}
@@ -327,16 +306,16 @@ export function NearbyMap({
   const center = useMemo<L.LatLngTuple>(() => (place ? [place.lat, place.lng] : DEFAULT_CENTER), [place]);
 
   return (
-    <div className={styles.wrap}>
+    <div className={mapStyles.wrap}>
       <MapContainer
         center={center}
         zoom={DEFAULT_ZOOM}
         zoomControl={false}
         zoomSnap={0.25}
-        className={styles.map}
+        className={mapStyles.map}
         aria-label="Mapa kampanii w okolicy"
       >
-        <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+        <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={MAX_ZOOM} />
         <FitToRadius place={place} radiusKm={radiusKm} visible={visible} />
         <RevealSelected campaign={selectedFromList ? selected : null} />
         <MapClicks picking={picking} onPick={onPick} onBackground={() => onSelect(null)} />

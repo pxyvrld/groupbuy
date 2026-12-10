@@ -1,0 +1,70 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Text inputs, selects and text areas share this look (also the search field of the nearby list). */
+.input {
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.85;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+textarea.input {
+  height: auto;
+  min-height: 8rem;
+  padding: var(--space-4) var(--space-5);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+select.input {
+  padding-right: var(--space-4);
+}
+
+/* Inside a white card the fields are filled, as on the mockup of the campaign form. */
+.filled {
+  border-color: transparent;
+  background: var(--color-background);
+}
+
+[data-theme='dark'] .filled {
+  border-color: var(--color-border);
+}
