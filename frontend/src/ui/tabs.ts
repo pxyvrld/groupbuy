@@ -6,3 +6,6 @@ export function tabsClass(block = false): string {
 }
 
 export const tabClass = styles.tab!;
+
+/** The number of items after a tab's name. */
+export const tabCountClass = styles.count!;

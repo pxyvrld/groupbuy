@@ -9,6 +9,14 @@ html {
   text-size-adjust: 100%;
 }
 
+/* On the phone the bottom bar covers the lowest part of the window: a field focused by Tab or
+   scrolled into view stops above it. */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-4));
+  }
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -59,6 +67,16 @@ svg {
   max-width: 100%;
 }
 
+/* One stroke for every icon, whatever size it is drawn at. */
+svg.lucide {
+  stroke-width: 1.75px;
+}
+
+/* Figures that sit in columns or change in place: prices, counts, axes, statistics. */
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -94,10 +112,15 @@ svg {
   background: var(--color-background);
 }
 
-/* Dark theme: OSM tiles are inverted and warmed to sit in the brown palette. Markers, the radius
-   circle and popups live in other panes and keep their own colours. */
+/* The plan is a quiet, warm background in both themes: OSM tiles lose their own colours and take a
+   brown tint from the palette. Colour on the map belongs to the price pins and the radius circle,
+   which live in other panes and are not filtered. */
+.leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.32) contrast(0.88) brightness(1.03);
+}
+
 [data-theme='dark'] .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.88) saturate(0.55) sepia(0.25);
+  filter: invert(1) grayscale(1) sepia(0.4) brightness(0.7) contrast(0.9);
 }
 
 .leaflet-control-attribution {

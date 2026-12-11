@@ -79,7 +79,7 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
       {action.kind === 'participating' && (
         <>
           <p className={styles.state} data-tone="success">
-            <CircleCheck size={22} aria-hidden="true" />
+            <CircleCheck size={18} aria-hidden="true" />
             Bierzesz udział
           </p>
           <button type="button" className={buttonClass('danger', { block: true })} onClick={onLeave} disabled={pending}>
@@ -103,7 +103,7 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
       {action.kind === 'ended' && (
         <>
           <p className={styles.state}>
-            <Users size={22} aria-hidden="true" />
+            <Users size={18} aria-hidden="true" />
             Zbiórka zakończona
           </p>
           <p className={styles.note}>
@@ -123,7 +123,7 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
       {action.kind === 'cancelled' && (
         <>
           <p className={styles.state} data-tone="danger">
-            <CircleX size={22} aria-hidden="true" />
+            <CircleX size={18} aria-hidden="true" />
             Kampania anulowana
           </p>
           <p className={styles.note}>

@@ -1,6 +1,6 @@
 .panel {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .note {
@@ -13,8 +13,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: 650;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .state[data-tone='success'] svg {
@@ -27,5 +27,5 @@
 
 .organizer {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }

@@ -20,10 +20,10 @@ export function MapControls({ children, className }: { children?: ReactNode; cla
   return (
     <div ref={ref} className={className ? `${styles.controls} ${className}` : styles.controls}>
       <button type="button" className={styles.control} onClick={() => map.zoomIn()} aria-label="Przybliż">
-        <Plus size={20} aria-hidden="true" />
+        <Plus size={18} aria-hidden="true" />
       </button>
       <button type="button" className={styles.control} onClick={() => map.zoomOut()} aria-label="Oddal">
-        <Minus size={20} aria-hidden="true" />
+        <Minus size={18} aria-hidden="true" />
       </button>
       {children}
     </div>

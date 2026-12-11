@@ -44,6 +44,12 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Three control heights: chips and row actions, regular controls, main actions and form fields. */
+  --control-sm: 2rem;
+  --control-md: 2.5rem;
+  --control-lg: 3rem;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -54,11 +60,17 @@
   /* Only for elements floating over the map. */
   --shadow-float: 0 6px 24px rgb(48 39 31 / 0.14);
 
-  --header-height: 4.5rem;
-  --bottom-nav-height: 4.5rem;
+  --header-height: 4rem;
+  --bottom-nav-height: 4rem;
   --panel-width: 34rem;
 
   --duration: 160ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Derived from the palette, so they follow the theme: a quiet fill for tracks and inactive
+     areas, and a border strong enough to mark an edge of the chart. */
+  --color-raised: color-mix(in srgb, var(--color-border) 45%, var(--color-background));
+  --color-border-strong: color-mix(in srgb, var(--color-border), var(--color-text-muted) 45%);
 }
 [data-theme="dark"] {
   color-scheme: dark;

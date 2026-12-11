@@ -6,7 +6,7 @@
 
 .label {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .hint {
@@ -23,10 +23,10 @@
 /* Text inputs, selects and text areas share this look (also the search field of the nearby list). */
 .input {
   width: 100%;
-  height: 3.5rem;
-  padding: 0 var(--space-5);
+  height: var(--control-lg);
+  padding: 0 var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-base);
@@ -50,13 +50,20 @@
 textarea.input {
   height: auto;
   min-height: 8rem;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   line-height: 1.5;
   resize: vertical;
 }
 
 select.input {
-  padding-right: var(--space-4);
+  padding-right: var(--space-3);
+}
+
+/* A value set elsewhere (the base price in the first tier row): shown, not editable. */
+.input:read-only:not(select) {
+  border-color: transparent;
+  background: var(--color-raised);
+  color: var(--color-text-muted);
 }
 
 /* Inside a white card the fields are filled, as on the mockup of the campaign form. */

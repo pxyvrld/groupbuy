@@ -11,8 +11,9 @@
   align-items: center;
   gap: var(--space-2);
   justify-self: start;
-  min-height: 2.75rem;
+  min-height: var(--control-md);
   color: var(--color-text-muted);
+  font-size: var(--text-md);
   text-decoration: none;
 }
 
@@ -23,7 +24,7 @@
 /* Desktop: content on the left, the price, pickup and organizer column on the right (mockup). */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 22rem);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 23rem);
   gap: var(--space-10);
   align-items: start;
 }
@@ -35,10 +36,15 @@
   min-width: 0;
 }
 
+/* Without a photo there is nothing to hold its place: the page starts with the title. */
+.heroArea:empty {
+  display: none;
+}
+
 .side {
   position: sticky;
   top: calc(var(--header-height) + var(--space-6));
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .intro {
@@ -47,22 +53,10 @@
 }
 
 .hero {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: var(--space-4);
-  aspect-ratio: 16 / 5;
-  min-height: 14rem;
+  aspect-ratio: 16 / 7;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--color-border) 35%, var(--color-background));
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
-.hero[data-empty] svg {
-  color: var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
 }
 
 .heroImage {
@@ -74,7 +68,7 @@
 .skeletonHero {
   height: 20rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -85,7 +79,7 @@
 }
 
 .title {
-  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-size: clamp(2rem, 3.6vw, 3rem);
   font-weight: 650;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -95,7 +89,7 @@
 
 .byline {
   color: var(--color-text-muted);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .byline strong {
@@ -106,7 +100,7 @@
 .description {
   max-width: 62ch;
   margin-top: var(--space-2);
-  font-size: 1.0625rem;
+  font-size: var(--text-base);
   line-height: 1.65;
   white-space: pre-line;
 }
@@ -116,58 +110,57 @@
   gap: var(--space-3);
   padding: var(--space-6);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
 .priceLabel {
   color: var(--color-text-muted);
+  font-size: var(--text-md);
 }
 
+/* The current price on its big tag, the base price struck through next to it. */
 .price {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
-.priceValue {
-  font-family: var(--font-display);
-  font-size: 3.5rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: lining-nums tabular-nums;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-block: var(--space-1);
 }
 
 .basePrice {
   color: var(--color-text-muted);
   font-family: var(--font-display);
   font-size: var(--text-xl);
+  text-decoration-thickness: 1px;
 }
 
 .deadline {
   margin-bottom: var(--space-2);
   color: var(--color-text-muted);
+  font-size: var(--text-md);
 }
 
 .pickupBox {
-  padding: 0 0 var(--space-6);
+  padding: 0 0 var(--space-5);
   overflow: hidden;
 }
 
-.miniMap {
-  height: 12rem;
+/* Two classes: the shared map wrapper fills its parent (height: 100%), whatever order the style
+   sheets load in this one keeps its own height. */
+.pickupBox .miniMap {
+  height: 11rem;
   border-bottom: 1px solid var(--color-border);
 }
 
 .pickupBody {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-6) 0;
+  padding: var(--space-4) var(--space-6) 0;
 }
 
 .boxTitle {
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
 }
 
 .muted {
@@ -183,13 +176,13 @@
 .avatar {
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border: 1px solid var(--color-border);
+  width: var(--control-lg);
+  height: var(--control-lg);
   border-radius: 50%;
-  background: var(--color-background);
+  background: var(--color-raised);
   color: var(--color-primary);
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: 650;
 }
 
 .organizerName {
@@ -248,13 +241,10 @@
 
   .hero {
     aspect-ratio: 16 / 9;
-    min-height: 0;
-    border-radius: var(--radius-lg);
   }
 
   .box {
     padding: var(--space-5);
-    border-radius: var(--radius-lg);
   }
 
   .pickupBox {
@@ -262,10 +252,6 @@
   }
 
   .pickupBody {
-    padding: var(--space-3) var(--space-5) 0;
-  }
-
-  .priceValue {
-    font-size: 2.75rem;
+    padding: var(--space-4) var(--space-5) 0;
   }
 }

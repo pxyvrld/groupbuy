@@ -146,12 +146,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <section className={styles.page}>
       <Link to="/campaigns" className={styles.back}>
-        <ChevronLeft size={20} aria-hidden="true" />
+        <ChevronLeft size={16} aria-hidden="true" />
         Wróć do mapy
       </Link>
 
       <span className={styles.tile} aria-hidden="true">
-        <ShoppingBag size={30} strokeWidth={2} />
+        <ShoppingBag size={24} />
       </span>
       <h1 className={styles.title}>Kupujcie razem, odbierajcie po sąsiedzku</h1>
       <p className={styles.lead}>

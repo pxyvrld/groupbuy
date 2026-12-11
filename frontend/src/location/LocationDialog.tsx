@@ -73,9 +73,9 @@ export function LocationDialog() {
       <div className={styles.choices}>
         <button type="button" className={styles.primary} onClick={locateMe} disabled={locating}>
           {locating ? (
-            <LoaderCircle size={20} className={styles.spin} aria-hidden="true" />
+            <LoaderCircle size={18} className={styles.spin} aria-hidden="true" />
           ) : (
-            <Crosshair size={20} aria-hidden="true" />
+            <Crosshair size={18} aria-hidden="true" />
           )}
           {locating ? 'Ustalam lokalizację…' : 'Użyj mojej lokalizacji'}
         </button>
@@ -86,7 +86,7 @@ export function LocationDialog() {
         )}
 
         <button type="button" className={styles.secondary} onClick={pointOnMap}>
-          <MapIcon size={20} aria-hidden="true" className={styles.secondaryIcon} />
+          <MapIcon size={18} aria-hidden="true" className={styles.secondaryIcon} />
           <span className={styles.secondaryText}>
             <span className={styles.secondaryLabel}>Wskaż punkt na mapie</span>
             <span className={styles.secondaryHint}>gdy nie chcesz udostępniać</span>

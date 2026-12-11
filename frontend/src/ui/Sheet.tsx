@@ -49,7 +49,7 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
             {title}
           </h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Zamknij">
-            <X size={22} aria-hidden="true" />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
       </div>

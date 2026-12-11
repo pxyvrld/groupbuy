@@ -15,7 +15,7 @@ export function Logo() {
   return (
     <Link to="/campaigns" className={styles.logo} aria-label="groupbuy, strona główna">
       <span className={styles.logoTile} aria-hidden="true">
-        <ShoppingBag size={20} strokeWidth={2.2} />
+        <ShoppingBag size={20} />
       </span>
       <span className={styles.logoText}>groupbuy</span>
     </Link>
@@ -32,7 +32,7 @@ function ThemeButton() {
       aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
       title={theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw'}
     >
-      {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+      {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>
   );
 }
@@ -78,6 +78,7 @@ function AccountMenu({ user }: { user: User }) {
           <p className={styles.menuName}>{user.displayName}</p>
           <p className={styles.menuEmail}>{user.email}</p>
           <Link to="/dashboard" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <ShoppingBag size={16} aria-hidden="true" />
             Moje kampanie
           </Link>
           <button
@@ -88,7 +89,7 @@ function AccountMenu({ user }: { user: User }) {
               logout();
             }}
           >
-            <LogOut size={18} aria-hidden="true" />
+            <LogOut size={16} aria-hidden="true" />
             Wyloguj się
           </button>
         </div>
@@ -117,6 +118,7 @@ export function Header() {
   const me = useMe();
   const creating = useMatch('/create');
   const editing = useMatch('/campaign/:id/edit');
+  const details = useMatch('/campaign/:id');
 
   if (creating) {
     return <FormHeader cancelTo="/campaigns" />;
@@ -141,7 +143,7 @@ export function Header() {
       <div className={styles.actions}>
         <div className={styles.locationWrap}>
           <button type="button" className={styles.locationButton} onClick={openDialog}>
-            <MapPin size={20} aria-hidden="true" />
+            <MapPin size={18} aria-hidden="true" />
             <span className={styles.locationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
             {place && <span className={styles.change}>· zmień</span>}
           </button>
@@ -150,8 +152,8 @@ export function Header() {
 
         <ThemeButton />
 
-        <Link to="/create" className={styles.create}>
-          <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
+        <Link to="/create" className={details ? `${styles.create} ${styles.createQuiet}` : styles.create}>
+          <Plus size={18} aria-hidden="true" />
           <span className={styles.createLabel}>Utwórz kampanię</span>
         </Link>
 

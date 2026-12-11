@@ -16,6 +16,12 @@ export function formatPrice(value: number): string {
   return cents % 100 === 0 ? priceWhole.format(cents / 100) : priceCents.format(cents / 100);
 }
 
+/** A formatted price split into the amount and the currency, so the currency can be set apart: "79 zł" → ["79", "zł"]. */
+export function splitPrice(text: string): [string, string | null] {
+  const match = /^(.*?)[\s\u00a0\u202f]+(zł)$/.exec(text);
+  return match ? [match[1]!, match[2]!] : [text, null];
+}
+
 const oneDecimal = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 const noDecimals = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
