@@ -12,7 +12,7 @@ import { SINGLE_COLUMN_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { Badge } from '../../ui/Badge';
 import { buttonClass } from '../../ui/button';
 import { Notice } from '../../ui/Notice';
-import { tabClass, tabsClass } from '../../ui/tabs';
+import { tabClass, tabCountClass, tabsClass } from '../../ui/tabs';
 import styles from './DashboardPage.module.css';
 import { OrganizerPanel } from './OrganizerPanel';
 import { ParticipationsList } from './ParticipationsList';
@@ -90,7 +90,13 @@ export function DashboardPage() {
     setParams({ tab: 'organizing', campaign: id }, { replace: true });
   };
 
-  const count = (n: number | undefined) => (n === undefined ? '' : ` · ${n}`);
+  const count = (n: number | undefined) =>
+    n === undefined ? null : (
+      <span className={tabCountClass}>
+        <span className="visually-hidden">: </span>
+        {n}
+      </span>
+    );
   const query = tab === 'participating' ? participations : campaigns;
 
   return (

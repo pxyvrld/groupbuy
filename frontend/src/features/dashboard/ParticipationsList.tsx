@@ -4,6 +4,7 @@ import type { Participation } from '../../api/types';
 import { formatPickupTime, formatPrice } from '../../lib/format';
 import { CAMPAIGN_STATUS, PARTICIPATION_STATUS } from '../../lib/status';
 import { Badge } from '../../ui/Badge';
+import { PriceTag } from '../../ui/PriceTag';
 import styles from './DashboardPage.module.css';
 
 /** What the participation means now, in one sentence (D32: a cancelled campaign keeps the participation). */
@@ -28,7 +29,10 @@ function participationNote(p: Participation): string {
   return `Odbiór: ${formatPickupTime(p.pickupTime)}, ${p.pickup.address}. Płacisz przy odbiorze.`;
 }
 
-/** "Biorę udział" (UC09): every participation, newest first, also cancelled ones. */
+/**
+ * "Biorę udział" (UC09): every participation, newest first, also cancelled ones. On a wide screen
+ * each row spreads over the width: the campaign, what happens next, the price.
+ */
 export function ParticipationsList({ items }: { items: Participation[] }) {
   return (
     <ul className={styles.participations}>
@@ -52,11 +56,11 @@ export function ParticipationsList({ items }: { items: Participation[] }) {
                 <Badge tone={status.tone}>{status.label}</Badge>
                 {showCampaign && <Badge tone={campaign.tone}>{campaign.label}</Badge>}
               </div>
-              <p className={styles.muted}>{participationNote(p)}</p>
             </div>
+            <p className={styles.participationNote}>{participationNote(p)}</p>
             <div className={styles.participationPrice}>
-              <span className={styles.price}>{formatPrice(p.currentUnitPrice)}</span>
-              <span className={styles.muted}>
+              <PriceTag>{formatPrice(p.currentUnitPrice)}</PriceTag>
+              <span className={`${styles.muted} num`}>
                 {p.participantCount} / {p.maxParticipants} osób
               </span>
             </div>

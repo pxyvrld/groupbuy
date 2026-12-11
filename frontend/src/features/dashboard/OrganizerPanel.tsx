@@ -10,6 +10,7 @@ import { Badge } from '../../ui/Badge';
 import { buttonClass } from '../../ui/button';
 import { InlineMessage } from '../../ui/Notice';
 import { OrganizerActions } from '../campaign/OrganizerActions';
+import { PriceTag } from '../../ui/PriceTag';
 import styles from './DashboardPage.module.css';
 
 const CANCELLABLE = ['OPEN', 'THRESHOLD_REACHED', 'CLOSED'];
@@ -62,17 +63,29 @@ export function OrganizerPanel({ campaign }: { campaign: CampaignSummary }) {
       <dl className={styles.stats}>
         <div className={styles.stat}>
           <dt>Uczestnicy</dt>
-          <dd>
-            {campaign.participantCount} / {campaign.maxParticipants}
+          <dd className="num">
+            {campaign.participantCount}
+            <span className={styles.statOf}>/{campaign.maxParticipants}</span>
           </dd>
         </div>
         <div className={styles.stat}>
           <dt>Odebrało</dt>
-          <dd>{participants.isPending ? '…' : `${pickedUp} / ${rows.length}`}</dd>
+          <dd className="num">
+            {participants.isPending ? (
+              '…'
+            ) : (
+              <>
+                {pickedUp}
+                <span className={styles.statOf}>/{rows.length}</span>
+              </>
+            )}
+          </dd>
         </div>
         <div className={styles.stat}>
           <dt>{finalPrice ? 'Cena końcowa' : 'Cena teraz'}</dt>
-          <dd>{formatPrice(campaign.currentUnitPrice)}</dd>
+          <dd>
+            <PriceTag size="md">{formatPrice(campaign.currentUnitPrice)}</PriceTag>
+          </dd>
         </div>
       </dl>
 
