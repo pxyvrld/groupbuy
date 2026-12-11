@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import { formatRadius } from '../../lib/format';
 import { RADIUS_MAX, RADIUS_MIN, RADIUS_PRESETS, RADIUS_STEP } from '../../lib/radius';
@@ -7,44 +7,51 @@ import styles from './RadiusControl.module.css';
 interface Props {
   value: number;
   onChange: (km: number) => void;
-  /** Wide buttons in the location dialog, compact ones in the side panel. */
+  /** One row in the side panel; label, wide buttons and the slider in rows in the location dialog. */
   layout?: 'panel' | 'sheet';
-  /** Rendered between the quick options and the slider (the sort select in the panel). */
-  between?: ReactNode;
 }
 
 /** Quick radius options 1, 5, 20 km and a 0.5–50 km slider (D27). */
-export function RadiusControl({ value, onChange, layout = 'panel', between }: Props) {
+export function RadiusControl({ value, onChange, layout = 'panel' }: Props) {
   const id = useId();
   const fill = ((value - RADIUS_MIN) / (RADIUS_MAX - RADIUS_MIN)) * 100;
+  const sheet = layout === 'sheet';
+
+  const output = (
+    <output htmlFor={`${id}-slider`} className={`${styles.value} num`}>
+      {formatRadius(value)}
+    </output>
+  );
 
   return (
-    <div className={`${styles.root} ${layout === 'sheet' ? styles.sheet : ''}`}>
-      <div className={styles.presetsRow} role="group" aria-labelledby={`${id}-label`}>
+    <div className={`${styles.root} ${sheet ? styles.sheet : ''}`}>
+      <div className={styles.head}>
         <span id={`${id}-label`} className={styles.label}>
           Promień
         </span>
-        <div className={styles.presets}>
-          {RADIUS_PRESETS.map((km) => (
-            <button
-              key={km}
-              type="button"
-              className={styles.preset}
-              aria-pressed={value === km}
-              onClick={() => onChange(km)}
-            >
-              {formatRadius(km)}
-            </button>
-          ))}
-        </div>
+        {sheet && output}
       </div>
 
-      {between}
+      <div className={styles.presets} role="group" aria-labelledby={`${id}-label`}>
+        {RADIUS_PRESETS.map((km) => (
+          <button
+            key={km}
+            type="button"
+            className={`${styles.preset} num`}
+            aria-pressed={value === km}
+            onClick={() => onChange(km)}
+          >
+            {formatRadius(km)}
+          </button>
+        ))}
+      </div>
 
       <div className={styles.sliderRow}>
-        <span className={styles.bound} aria-hidden="true">
-          {layout === 'sheet' ? '0,5' : formatRadius(RADIUS_MIN)}
-        </span>
+        {sheet && (
+          <span className={`${styles.bound} num`} aria-hidden="true">
+            {formatRadius(RADIUS_MIN)}
+          </span>
+        )}
         <input
           id={`${id}-slider`}
           className={styles.slider}
@@ -58,12 +65,13 @@ export function RadiusControl({ value, onChange, layout = 'panel', between }: Pr
           aria-valuetext={formatRadius(value)}
           style={{ '--fill': `${fill}%` } as CSSProperties}
         />
-        <span className={styles.bound} aria-hidden="true">
-          {formatRadius(RADIUS_MAX)}
-        </span>
-        <output htmlFor={`${id}-slider`} className={styles.value}>
-          {formatRadius(value)}
-        </output>
+        {sheet ? (
+          <span className={`${styles.bound} num`} aria-hidden="true">
+            {formatRadius(RADIUS_MAX)}
+          </span>
+        ) : (
+          output
+        )}
       </div>
     </div>
   );

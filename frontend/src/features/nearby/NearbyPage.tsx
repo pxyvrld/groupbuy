@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useNearbyCampaigns, type NearbyParams } from '../../api/campaigns';
+import type { SortKey } from '../../api/types';
 import { messageFor } from '../../i18n/errors';
 import { isCategory } from '../../lib/categories';
 import { formatRadius, plural } from '../../lib/format';
@@ -16,7 +17,7 @@ import { buttonClass } from '../../ui/button';
 import { Notice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { CampaignCard, CompactCampaignCard } from './CampaignCard';
-import { Filters } from './Filters';
+import { Filters, SortSelect } from './Filters';
 import { NearbyMap } from './NearbyMap';
 import styles from './NearbyPage.module.css';
 
@@ -88,12 +89,14 @@ export function NearbyPage() {
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
-  const filters = (
+  const onSort = (s: SortKey) => updateParam('sort', s === 'distance' ? null : s);
+  const filters = (withSort: boolean) => (
     <Filters
+      withSort={withSort}
       q={qInput}
       onQ={setQInput}
       sort={sort}
-      onSort={(s) => updateParam('sort', s === 'distance' ? null : s)}
+      onSort={onSort}
       category={category}
       onCategory={(c) => updateParam('category', c)}
       radiusKm={radiusKm}
@@ -104,14 +107,14 @@ export function NearbyPage() {
   const countText = `${total} ${plural(total, 'kampania', 'kampanie', 'kampanii')}`;
 
   return (
-    <div className={styles.page} data-view={view}>
+    <div className={styles.page} data-view={view} data-full-height>
       {/* Phone: location, filters and the map/list switch (mockup mobile-map). */}
       <div className={styles.phoneBar}>
         <div className={styles.phoneBarRow}>
           <button type="button" className={styles.phoneLocation} onClick={openDialog}>
-            <MapPin size={22} aria-hidden="true" className={styles.phoneLocationIcon} />
+            <MapPin size={18} aria-hidden="true" className={styles.phoneLocationIcon} />
             <span className={styles.phoneLocationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
-            <span className={styles.radiusBadge}>{formatRadius(radiusKm)}</span>
+            <span className={`${styles.radiusBadge} num`}>{formatRadius(radiusKm)}</span>
           </button>
           <button
             type="button"
@@ -119,7 +122,7 @@ export function NearbyPage() {
             onClick={() => setFiltersOpen(true)}
             aria-label={filtersActive ? 'Filtry (aktywne)' : 'Filtry'}
           >
-            <SlidersHorizontal size={22} aria-hidden="true" />
+            <SlidersHorizontal size={18} aria-hidden="true" />
             {filtersActive && <span className={styles.filtersDot} aria-hidden="true" />}
           </button>
         </div>
@@ -140,7 +143,7 @@ export function NearbyPage() {
           <p className={styles.lead}>Kup razem z sąsiadami, odbierz osobiście. Im więcej osób, tym niższa cena.</p>
         </div>
 
-        <div className={styles.panelFilters}>{filters}</div>
+        <div className={styles.panelFilters}>{filters(false)}</div>
 
         {!place ? (
           <Notice
@@ -159,7 +162,9 @@ export function NearbyPage() {
               <p className={styles.count} aria-live="polite">
                 {query.isPending ? 'Szukam kampanii…' : `${countText} w promieniu ${formatRadius(queryRadius)}`}
               </p>
-              <p className={styles.from}>wokół: {place.label}</p>
+              <div className={styles.sort}>
+                <SortSelect sort={sort} onSort={onSort} />
+              </div>
             </div>
 
             {query.isError && !query.data ? (
@@ -283,7 +288,7 @@ export function NearbyPage() {
 
       {isPhone && (
         <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtry">
-          {filters}
+          {filters(true)}
           <div className={styles.sheetActions}>
             {filtersActive && (
               <button type="button" className={buttonClass('link')} onClick={clearFilters}>

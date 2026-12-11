@@ -4,9 +4,10 @@ import { Link } from 'react-router';
 
 import type { CampaignSummary } from '../../api/types';
 import { CATEGORY_ICONS, CATEGORY_LABELS } from '../../lib/categories';
-import { formatDistance, formatPrice, formatTimeLeft } from '../../lib/format';
+import { endsWithinDay, formatDistance, formatPrice, formatTimeLeft } from '../../lib/format';
 import { nextTierMessage, nextTierShort, tierChips } from '../../lib/tiers';
 import { PaymentBadge } from '../../ui/Badge';
+import { PriceTag } from '../../ui/PriceTag';
 import styles from './CampaignCard.module.css';
 
 /** A price, or "?" while the campaign form has no valid value for it (preview). */
@@ -29,8 +30,8 @@ function Thumbnail({ campaign, compact }: { campaign: CampaignSummary; compact: 
         />
       ) : (
         <>
-          <Icon size={compact ? 28 : 30} strokeWidth={1.6} aria-hidden="true" className={styles.thumbIcon} />
-          {!compact && <span className={styles.thumbLabel}>{CATEGORY_LABELS[campaign.category]}</span>}
+          <Icon size={compact ? 22 : 24} aria-hidden="true" className={styles.thumbIcon} />
+          <span className="visually-hidden">{CATEGORY_LABELS[campaign.category]}</span>
         </>
       )}
     </div>
@@ -51,6 +52,24 @@ function Progress({ campaign }: { campaign: CampaignSummary }) {
     >
       <div className={styles.barFill} style={{ width: `${percent}%` }} />
     </div>
+  );
+}
+
+/**
+ * Pickup address and distance. On a narrow card only the address is shortened: the distance is
+ * what people compare, so it always stays whole.
+ */
+function Meta({ address, distanceKm }: { address: string; distanceKm: number | null }) {
+  return (
+    <p className={styles.meta}>
+      <span className={styles.address}>{address}</span>
+      {distanceKm !== null && (
+        <span className={`${styles.distance} num`}>
+          {address && <span aria-hidden="true"> · </span>}
+          {formatDistance(distanceKm)}
+        </span>
+      )}
+    </p>
   );
 }
 
@@ -103,28 +122,27 @@ export function CampaignCard({ campaign, selected = false, onSelect, onHover, no
               </Link>
             )}
           </h3>
-          <span className={styles.badge}>
-            <Clock size={15} strokeWidth={2.4} aria-hidden="true" />
-            <span className="visually-hidden">Do końca:</span>
-            {formatTimeLeft(campaign.deadline, now)}
-          </span>
+          <p className={styles.price}>
+            <span className="visually-hidden">Cena teraz: </span>
+            <PriceTag unit="/szt.">{priceOrUnknown(campaign.currentUnitPrice)}</PriceTag>
+          </p>
         </div>
 
-        <p className={styles.meta}>
-          {campaign.pickup.address || (preview ? 'Adres punktu odbioru' : '')}
-          {campaign.distanceKm !== null && <> · {formatDistance(campaign.distanceKm)}</>}
-        </p>
+        <Meta
+          address={campaign.pickup.address || (preview ? 'Adres punktu odbioru' : '')}
+          distanceKm={campaign.distanceKm}
+        />
 
         <div className={styles.progressRow}>
           <Progress campaign={campaign} />
-          <span className={styles.count}>
+          <span className={`${styles.count} num`}>
             <strong>{campaign.participantCount}</strong> / {campaign.maxParticipants} osób
           </span>
         </div>
 
         <ul className={styles.tiers} aria-label="Progi cenowe">
           {chips.map((chip) => (
-            <li key={chip.range} className={styles.tier} data-active={chip.active || undefined}>
+            <li key={chip.range} className={`${styles.tier} num`} data-active={chip.active || undefined}>
               {chip.range} · <strong>{priceOrUnknown(chip.price)}</strong>
               {chip.active && <span className="visually-hidden"> (obecna cena)</span>}
             </li>
@@ -133,9 +151,10 @@ export function CampaignCard({ campaign, selected = false, onSelect, onHover, no
 
         <div className={styles.footer}>
           <p className={styles.next}>{nextTierMessage(campaign.nextTier)}</p>
-          <p className={styles.price}>
-            <span className={styles.priceValue}>{priceOrUnknown(campaign.currentUnitPrice)}</span>
-            <span className={styles.priceUnit}>/szt.</span>
+          <p className={styles.time} data-soon={endsWithinDay(campaign.deadline, now) || undefined}>
+            <Clock size={14} aria-hidden="true" />
+            <span className="visually-hidden">Do końca:</span>
+            <span className="num">{formatTimeLeft(campaign.deadline, now)}</span>
           </p>
         </div>
         {preview && (
@@ -159,23 +178,26 @@ export function CompactCampaignCard({ campaign, now }: { campaign: CampaignSumma
     <Link to={`/campaign/${campaign.id}`} className={`${styles.card} ${styles.compact}`} data-selected>
       <Thumbnail campaign={campaign} compact />
       <div className={styles.body}>
-        <h3 className={styles.title}>{campaign.title}</h3>
+        <div className={styles.titleRow}>
+          <h3 className={styles.title}>{campaign.title}</h3>
+          <p className={styles.price}>
+            <span className="visually-hidden">Cena teraz: </span>
+            <PriceTag>{formatPrice(campaign.currentUnitPrice)}</PriceTag>
+          </p>
+        </div>
         <p className={styles.meta}>
-          {campaign.distanceKm !== null && <>{formatDistance(campaign.distanceKm)} · </>}
-          {timeLeftPhrase(campaign.deadline, now)}
+          {campaign.distanceKm !== null && (
+            <span className={`${styles.distance} num`}>{formatDistance(campaign.distanceKm)} · </span>
+          )}
+          <span className={styles.address}>{timeLeftPhrase(campaign.deadline, now)}</span>
         </p>
         <div className={styles.progressRow}>
           <Progress campaign={campaign} />
-          <span className={styles.count}>
+          <span className={`${styles.count} num`}>
             {campaign.participantCount}/{campaign.maxParticipants}
           </span>
         </div>
-        <div className={styles.footer}>
-          <p className={styles.next}>{nextTierShort(campaign.nextTier)}</p>
-          <p className={styles.price}>
-            <span className={styles.priceValue}>{formatPrice(campaign.currentUnitPrice)}</span>
-          </p>
-        </div>
+        <p className={styles.next}>{nextTierShort(campaign.nextTier)}</p>
       </div>
     </Link>
   );
