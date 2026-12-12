@@ -52,8 +52,11 @@ ORDER BY distance_km;
 
 **Zgodność wyników:**
 
-- M2 i M3 muszą zwrócić identyczną liczbę wyników dla każdego zapytania. Rozbieżność przerywa
-  przebieg jako błąd (oznacza błąd w implementacji, nie różnicę metod).
+- M2 i M3 muszą zwrócić identyczny zbiór kampanii dla każdego zapytania. Runner porównuje
+  odcisk wyniku (liczba id i suma ich skrótów 64-bitowych, niezależna od kolejności), liczony
+  poza mierzonym odcinkiem czasu; przy 1 mln wyników pełne zbiory id z M3 nie mieściłyby się
+  w pamięci do czasu pomiarów M2. Rozbieżność przerywa przebieg jako błąd (oznacza błąd
+  w implementacji, nie różnicę metod).
 - M1 liczy na kuli, M2 i M3 na elipsoidzie, więc kampanie leżące blisko granicy promienia mogą
   zostać zakwalifikowane inaczej. Różnice M1 względem M3 są raportowane osobno: liczba kampanii
   tylko w wyniku M1 i tylko w wyniku M3 (kolumny `only_m1`, `only_m3`). Wynik M3 do porównania
@@ -82,9 +85,19 @@ ORDER BY distance_km;
   Jeden syntetyczny organizator. Pozostałe kolumny wypełnione stałymi wartościami o realistycznej
   długości (tytuł ok. 40 znaków, opis ok. 300 znaków). Bez progów cenowych i uczestnictw (pomiar
   ich nie czyta, D15).
-- Po załadowaniu każdego zestawu: `ANALYZE campaigns`.
-- Każda para (scenariusz, rozmiar) jest ładowana od nowa (`TRUNCATE`, generowanie, `ANALYZE`);
-  kolejność kroków w 5.1.
+- Po załadowaniu każdego zestawu: `VACUUM (ANALYZE, PARALLEL 0) campaigns`. Statystyki są te same
+  co po `ANALYZE`, a VACUUM dodatkowo ustawia bity podpowiedzi (hint bits) i mapę widoczności
+  oraz zeruje licznik wstawień. Bez tego pierwszy odczyt każdej strony zapisywałby bity
+  podpowiedzi w trakcie mierzonych zapytań (w S1 punkty pomiarowe trafiają w strony nieodczytane
+  podczas rozgrzewki), a po wstawieniu 1 mln wierszy w trakcie pomiarów mógłby ruszyć
+  autovacuum. `PARALLEL 0`, bo równoległy VACUUM trzyma pamięć w dynamicznej pamięci
+  współdzielonej, która przy 1 mln wierszy nie mieści się w domyślnym `/dev/shm` kontenera
+  (64 MB).
+- Każda para (scenariusz, rozmiar) jest ładowana od nowa (`TRUNCATE`, generowanie, `CREATE INDEX`,
+  `VACUUM ANALYZE`); kolejność kroków w 5.1.
+- Identyfikatory kampanii wynikają z numeru wiersza (`md5('bench-' || i)::uuid`), a punkty
+  z kolejnych wywołań `random()`, więc mniejszy zestaw jest początkiem większego (wiersz *i*
+  ma zawsze ten sam punkt).
 
 ### 3.2. Rozmiary i scenariusze
 
@@ -134,7 +147,7 @@ W S1 przy 1 km i małych rozmiarach większość zapytań zwraca 0 wyników.
 
 Dla każdego scenariusza (S1, S2) i rozmiaru (1 tys. … 1 mln):
 
-1. Załadowanie danych (tabela z indeksem GiST), `ANALYZE`.
+1. Załadowanie danych, zbudowanie indeksu GiST na załadowanej tabeli, `VACUUM ANALYZE` (3.1).
 2. Pomiary M3.
 3. `DROP INDEX` indeksu GiST, `ANALYZE`.
 4. Pomiary M2.
@@ -163,6 +176,12 @@ Wyniki rozgrzewki nie są zapisywane.
 - Nie obejmuje: HTTP, serializacji JSON, wyliczania ceny, zapytania `count(*)`.
 - Zapytania wykonywane sekwencyjnie, w jednym wątku, przez jedno połączenie z puli; zapytanie
   przygotowane (`PreparedStatement`) z parametrami.
+- Sterownik JDBC z `prepareThreshold=0`: zapytanie pozostaje `PreparedStatement` z parametrami,
+  ale nie staje się instrukcją przygotowaną po stronie serwera. Przy domyślnym ustawieniu po
+  5 wykonaniach PostgreSQL mógłby przejść na plan ogólny (generic plan), który nie zna wartości
+  promienia; w S2 przy 20 i 50 km wymuszałby skan indeksu tam, gdzie plan dla konkretnego
+  promienia wybiera pełny skan. Każde zapytanie jest więc planowane dla własnych parametrów,
+  tak jak w `EXPLAIN` (5.5). To ustawienie klienta, nie konfiguracja bazy.
 
 ### 5.3. Warunki
 
@@ -188,11 +207,18 @@ Dla każdej kombinacji (scenariusz, rozmiar, metoda, promień):
 - **średnia liczba wyników**,
 - dla M1: suma `only_m1` i `only_m3` (rozdział 2).
 
+Statystyki liczy skrypt `bench/scripts/plot.py` z surowych pomiarów (runner wypisuje w logu
+tylko orientacyjne mediany i p95).
+
 | Plik | Zawartość |
 |---|---|
-| `bench/results/raw_S1.csv`, `bench/results/raw_S2.csv` | surowe pomiary, jeden wiersz na zapytanie: `scenario, n, method, radius_km, iteration, query_id, query_lat, query_lng, elapsed_ns, result_count, only_m1, only_m3` |
-| `bench/results/summary.csv` | statystyki: `scenario, n, method, radius_km, samples, median_ms, p95_ms, mean_results` |
+| `bench/results/raw_S1.csv`, `bench/results/raw_S2.csv` | surowe pomiary (runner), jeden wiersz na zapytanie: `scenario, n, method, radius_km, iteration, query_id, query_lat, query_lng, elapsed_ns, result_count, only_m1, only_m3` |
+| `bench/results/summary.csv` | statystyki (`plot.py`): `scenario, n, method, radius_km, samples, median_ms, p95_ms, mean_results, only_m1, only_m3` (`only_*` tylko dla M1) |
+| `bench/results/summary.md` | te same statystyki jako tabele do pracy (format polski) i podsumowanie testu dokładności (`plot.py`) |
 | `bench/results/accuracy.csv` | test dokładności (rozdział 6) |
+| `bench/results/parameters.txt` | parametry przebiegu, ziarna, adres bazy, `jit` sesji |
+| `bench/results/environment.txt` | środowisko pomiarowe (rozdział 7) |
+| `bench/results/run.log` | log runnera |
 
 ### 5.5. Plany zapytań
 
@@ -225,7 +251,10 @@ transferu do klienta, więc różnica względem czasu z 5.2 pokazuje koszt trans
 
 ## 7. Środowisko pomiarowe
 
-Do uzupełnienia przed pomiarami i do opisania w pracy:
+Do opisania w pracy. `bench/run.ps1` zapisuje te dane przy każdym przebiegu do
+`bench/results/environment.txt`: część sprzętową skrypt (źródła z tabeli, plan zasilania, obraz
+bazy z digestem, wersja WSL), część programową runner (wersje, ustawienia sesji pomiarowej,
+heap JVM).
 
 | Element | Wartość | Źródło |
 |---|---|---|
@@ -246,31 +275,48 @@ Docker Desktop, co dotyczy jednakowo wszystkich metod, ale ma znaczenie przy du�
 
 ## 8. Implementacja (opis)
 
-- **Runner:** w backendzie Spring Boot, aktywny tylko w profilu `bench` (komponent
-  uruchamiany po starcie aplikacji). Profil `bench` wskazuje bazę `groupbuy_bench`, wyłącza
-  harmonogram zamykania kampanii (D10), żeby statusy nie zmieniały się w trakcie pomiaru, i nie
-  uruchamia serwera HTTP. Uruchomienie: `./mvnw.cmd spring-boot:run` z profilem `bench`.
-- Runner wykonuje skrypt generatora SQL, zarządza indeksem GiST, wykonuje rozgrzewkę i pomiary,
-  sprawdza zgodność M2 i M3, liczy różnice M1 względem M3, zapisuje pliki CSV i plany.
-- Zapytania M1–M3 przez `JdbcTemplate` (natywny SQL), bez encji JPA, żeby narzut mapowania był
-  jednakowy we wszystkich metodach.
-- Parametry przebiegu (scenariusze, rozmiary, promienie, liczby powtórzeń, ziarna) w konfiguracji
-  profilu `bench`, zapisywane razem z wynikami.
-- **Wykresy:** skrypt Python (matplotlib) czyta `summary.csv` i tworzy, osobno dla S1 i S2:
-  - czas (mediana) względem liczby kampanii, oś X w skali logarytmicznej (oś Y także), jedna
-    linia na metodę, osobny panel dla każdego promienia;
-  - czas (mediana) względem promienia (1, 5, 20, 50 km) przy 1 mln kampanii, jedna linia na metodę.
+- **Uruchomienie:** `bench/run.ps1` (PowerShell) uruchamia kontener bazy z `docker-compose.yml`
+  z portem z `docker-compose.dev.yml`, zakłada bazę `groupbuy_bench`, jeśli jej nie ma, zapisuje
+  środowisko (rozdział 7) i uruchamia runner przez `./mvnw.cmd spring-boot:run` z profilem
+  `bench` i stałym heapem JVM (`-Xms4g -Xmx4g`). Instrukcja: `bench/README.md`.
+- **Runner:** pakiet `pl.groupbuy.bench` w backendzie, aktywny tylko w profilu `bench`
+  (`CommandLineRunner` uruchamiany po starcie aplikacji). Profil `bench` wskazuje bazę
+  `groupbuy_bench` (schemat z migracji Flyway, które mają własne połączenie), ma pulę jednego
+  połączenia z `SET jit = off` przy jego otwarciu, wyłącza harmonogram zamykania kampanii (D10),
+  żeby statusy nie zmieniały się w trakcie pomiaru, i nie uruchamia serwera HTTP
+  (`server.port=-1`; kontekst webowy zostaje, bo wymaga go konfiguracja bezpieczeństwa). Po
+  przebiegu proces kończy się sam; błąd (np. różnica M2 i M3) kończy go kodem różnym od 0.
+  Runner odmawia pracy w bazie, której nazwa nie zawiera `bench` (czyści tabelę `campaigns`),
+  razem z profilem `demo` i przy włączonym JIT.
+- Runner wykonuje skrypty generatora SQL (`bench/sql/*.sql`: funkcje PL/pgSQL i tabele
+  pomocnicze `bench_query_point`, `bench_accuracy_pair`, poza schematem aplikacji), zarządza
+  indeksem GiST, wykonuje rozgrzewkę i pomiary, sprawdza zgodność M2 i M3, liczy różnice M1
+  względem M3, zapisuje pliki CSV i plany.
+- Zapytania M1–M3 przez `NamedParameterJdbcTemplate` (natywny SQL), bez encji JPA, żeby narzut
+  mapowania był jednakowy we wszystkich metodach. Punkt wyszukiwania i warunek `ST_DWithin` w M2
+  i M3 pochodzą z tej samej stałej co w `CampaignSearchRepository`.
+- Parametry przebiegu (scenariusze, rozmiary, promienie, metody, liczby powtórzeń, rozmiary
+  z planami zapytań, ziarna, katalog wyników) w `application-bench.yml`, nadpisywane z linii
+  poleceń (`--bench.sizes=...` albo parametry `run.ps1`), zapisywane razem z wynikami.
+- **Wykresy i statystyki:** `bench/scripts/plot.py` (pandas, matplotlib) czyta surowe pomiary,
+  zapisuje `summary.csv` i `summary.md` (5.4) i tworzy, osobno dla S1 i S2:
+  - czas (mediana, p95 jako wąs w górę) względem liczby kampanii, obie osie w skali
+    logarytmicznej, jedna linia na metodę, osobny panel dla każdego promienia
+    (`<scenariusz>_czas_od_liczby_kampanii`);
+  - czas (mediana, p95) względem promienia (1, 5, 20, 50 km) przy największej liczbie kampanii
+    (1 mln), jedna linia na metodę (`<scenariusz>_czas_od_promienia`).
 
-  Metody rozróżnione kształtem znacznika i stylem linii (wydruk czarno-biały). Wynik: SVG do
-  pracy i PNG do podglądu w `bench/plots/`.
+  Metody rozróżnione kształtem znacznika i stylem linii, w czerni i szarościach (wydruk
+  czarno-biały). Wynik: SVG do pracy i PNG do podglądu w `bench/plots/`.
 
 Struktura katalogu:
 
 ```
 bench/
+  run.ps1     uruchomienie pomiarów (baza, środowisko, runner)
   sql/        generator danych, punktów zapytań i par do testu dokładności
-  scripts/    wykresy (Python, matplotlib)
-  results/    surowe pomiary i podsumowania (CSV)
+  scripts/    statystyki i wykresy (Python: plot.py, requirements.txt)
+  results/    surowe pomiary, podsumowania, środowisko, parametry
   plans/      plany zapytań EXPLAIN (ANALYZE, BUFFERS)
   plots/      wykresy SVG i PNG
 ```

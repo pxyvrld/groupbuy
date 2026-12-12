@@ -11,8 +11,8 @@ część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
 decyzje projektowe), backend (Spring Boot 4.1: uwierzytelnianie JWT, kampanie z progami cenowymi,
 wyszukiwanie w promieniu z PostGIS, udział w kampaniach, zdjęcia kampanii), frontend (wyszukiwanie
-z mapą, szczegóły, kreator kampanii, moje kampanie) i wdrożenie w Docker Compose z danymi
-demonstracyjnymi. Pomiary wydajności w przygotowaniu.
+z mapą, szczegóły, kreator kampanii, moje kampanie), wdrożenie w Docker Compose z danymi
+demonstracyjnymi i moduł pomiarów wydajności (`bench/`); pełne pomiary w przygotowaniu.
 
 ## Wymagania
 
@@ -122,6 +122,17 @@ zamknięcia zbiórki czekają na harmonogram (co 60 s), więc przebieg trwa oko�
 i kampanie testów zostają w bazie i nie przeszkadzają kolejnym przebiegom; test dymny danych demo
 wymaga danych sprzed mniej niż ok. tygodnia (terminy demo liczą się od ich wstawienia), świeże
 dane: `docker compose down -v`, potem `docker compose up --build -d --wait`.
+
+## Pomiary wydajności
+
+Porównanie metod wyszukiwania w promieniu (M1 haversine w aplikacji, M2 `ST_DWithin` bez indeksu,
+M3 z indeksem GiST) na danych syntetycznych do 1 mln kampanii. Plan badań: `docs/benchmark.md`,
+uruchomienie i przygotowanie komputera: `bench/README.md`.
+
+```powershell
+.\bench\run.ps1                                       # pełny plan, wyniki w bench/results i bench/plans
+bench/.venv/Scripts/python bench/scripts/plot.py      # statystyki i wykresy w bench/plots
+```
 
 ## Stos
 

@@ -284,14 +284,16 @@ mierzone w części badawczej; krok suwaka 0,5 km wystarcza do ustawienia promie
 Część badawczą opisuje `docs/benchmark.md`. Najważniejsze ustalenia:
 
 - M1, M2 i M3 zwracają pełny wynik (wszystkie kampanie w promieniu z odległością, rosnąco),
-  bez stronicowania; M2 i M3 muszą dać identyczną liczbę wyników, różnice M1 (model kuli)
+  bez stronicowania; M2 i M3 muszą dać identyczny zbiór wyników, różnice M1 (model kuli)
   są raportowane osobno.
 - Dane syntetyczne generowane w SQL (`generate_series`, `setseed`), dwa scenariusze gęstości:
   S1 „Polska” i S2 „Kraków”; 1 tys. – 1 mln kampanii; promienie 1, 5, 20 i 50 km.
 - Czas mierzony w runnerze Spring Boot (`System.nanoTime`) razem z transferem danych; ciepły
   cache (rozgrzewka przed każdą metodą), domyślna konfiguracja PostgreSQL w Dockerze z jednym
-  wyjątkiem: sesja pomiarowa ustawia `SET jit = off` dla M2 i M3.
-- M2 i M3 działają na tej samej tabeli; kolejność dla każdego rozmiaru: M3, `DROP INDEX`, M2, M1.
+  wyjątkiem: sesja pomiarowa ustawia `SET jit = off` dla M2 i M3. Sterownik JDBC z
+  `prepareThreshold=0`, więc każde zapytanie ma plan dla własnego promienia.
+- M2 i M3 działają na tej samej tabeli; kolejność dla każdego rozmiaru: ładowanie z indeksem
+  i `VACUUM ANALYZE`, M3, `DROP INDEX`, M2, M1, `CREATE INDEX`.
 
 *Uzasadnienie:* pełny wynik bez stronicowania pokazuje koszt samego wyszukiwania przestrzennego
 i jego zależność od liczby wyników; przy stronicowaniu czas M3 przestałby zależeć od promienia.
