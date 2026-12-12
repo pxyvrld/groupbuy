@@ -95,5 +95,7 @@ note bottom of sd
   closeExpired(): @Scheduled co 1 min, wywołuje
   closeExpiredBatch(now, 100), dopóki partia niepusta;
   każda partia w osobnej transakcji (D10).
+  create(), update(): zdjęcie z cmd sprawdza i blokuje
+  image.service.ImageService (lockOwnedBy, D39).
 end note
 @enduml

@@ -87,7 +87,7 @@ Wyszukiwanie tekstowe po tytule z prototypu wraca jako parametr `q` (D14).
    (Geolocation API lub kliknięcie, ostatnia lokalizacja w `localStorage`, D24), wybór punktu
    odbioru w formularzu, atrybucja OSM (NFR07).
 5. **Formularz kampanii.** react-hook-form + zod: dynamiczna lista progów, walidacja reguł z `03a`,
-   adres URL zdjęcia (D20), termin odbioru.
+   zdjęcie wgrywane z urządzenia (D39, wcześniej adres URL, D20), termin odbioru.
 6. **Szczegóły kampanii.** „Dołącz” / „Zrezygnuj” zależnie od stanu uczestnictwa i statusu; widok
    organizatora: lista uczestników, „Oznacz odbiór”, „Zakończ kampanię”, „Anuluj”, „Edytuj”
    (tylko bez aktywnych uczestnictw, D16).

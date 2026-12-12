@@ -37,7 +37,7 @@ package "search.web" as sweb {
     + id : UUID
     + title : String
     + category : Category
-    + imageUrl : String [0..1]
+    + image : ImageDto [0..1]
     + basePrice : Decimal
     + currentUnitPrice : Decimal
     + priceTiers : PriceTierDto [1..10]

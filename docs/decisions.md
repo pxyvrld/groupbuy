@@ -196,9 +196,12 @@ przewidują zamawiania wielu sztuk.
 
 ## D20. Zdjęcie kampanii jako adres URL
 
-`imageUrl` przechowuje tylko adres URL; brak przesyłania plików.
+*Zmiana:* zastąpiona przez D39 (zdjęcia wgrywane przez organizatora). Pole `imageUrl` i kolumna
+`image_url` zostały usunięte.
 
-*Uzasadnienie:* przesyłanie i przechowywanie plików nie jest celem pracy.
+`imageUrl` przechowywało tylko adres URL; brak przesyłania plików.
+
+*Uzasadnienie (pierwotne):* przesyłanie i przechowywanie plików nie jest celem pracy.
 
 ## D21. Brak kolumny roli
 
@@ -495,3 +498,86 @@ tymczasową, a anulowane nie doszły do skutku, więc wliczenie ich zawyżałoby
 (`CANCELLED`) oznacza, że użytkownik nic nie kupił. Cena liczona w aplikacji tą samą metodą co
 w szczegółach i wyszukiwaniu (D15), z progami wszystkich kampanii z jednego zapytania; liczba
 uczestnictw jednego użytkownika jest mała, więc wynik bez stronicowania nie obciąża bazy.
+
+## D39. Zdjęcia kampanii wgrywane przez organizatora
+
+Organizator wgrywa zdjęcie w kreatorze (`POST /api/images`), a kampania wskazuje je przez
+`imageId`. Szczegóły kontraktu są w `api.md` (sekcja „Zdjęcia”).
+
+- **Przechowywanie:** pliki na dysku w katalogu z konfiguracji (`groupbuy.images.dir`, zmienna
+  `IMAGES_DIR`; w Dockerze wolumen dodany w PR z wdrożeniem), w bazie tylko wiersz `images`
+  (`id`, `owner_id`, `created_at`). Nazwy plików to `{id}.jpg` i `{id}-thumb.jpg`, gdzie `id` to
+  UUID nadany przez serwer; nazwa pliku od użytkownika nigdzie nie trafia. Plik jest zapisywany
+  obok docelowego i przenoszony atomowo. Wiersz powstaje przed zapisem plików, a jeśli zapis się
+  nie uda, wiersz jest usuwany.
+- **Wersje:** pełna (dłuższy bok do 1200 px) i miniatura (do 400 px), zawsze JPEG (D41). Karta na
+  liście używa miniatury, szczegóły pełnej wersji. Kadr ustala interfejs (`object-fit: cover`).
+- **Własność i przypięcie:** zdjęcia może użyć tylko jego autor i tylko w jednej kampanii
+  (`UNIQUE (campaigns.image_id)`, klucz obcy `ON DELETE RESTRICT`). Przy edycji kampania może
+  zachować swoje zdjęcie. Zdjęcie nieznane, usunięte, cudze albo użyte w innej kampanii daje ten
+  sam błąd 400 pola `imageId`, więc odpowiedź nie zdradza, czy cudze zdjęcie istnieje.
+- **Sprzątanie:** zdjęcia bez kampanii starsze niż 24 h usuwa co godzinę `ImageCleanupScheduler`,
+  partiami jak w D10 (`FOR UPDATE SKIP LOCKED`, każda partia w osobnej transakcji, pliki usuwane
+  po jej zatwierdzeniu). Zapis kampanii blokuje wiersz zdjęcia (`FOR UPDATE`) do końca transakcji,
+  więc sprzątanie nie usunie go w trakcie; gdyby mimo to doszło do wyścigu, klucz obcy `RESTRICT`
+  odrzuci usunięcie zdjęcia przypiętego do kampanii.
+- **Odczyt:** `GET /api/images/{id}` i `/{id}/thumb` są publiczne jak kampanie i czytają plik bez
+  zapytania do bazy. Treść pod danym `id` się nie zmienia, więc odpowiedź ma
+  `Cache-Control: public, max-age=31536000, immutable`.
+- **Limity:** plik do 5 MB (`spring.servlet.multipart`, sprawdzane też w serwisie), obraz do
+  50 Mpx sprawdzane z nagłówka przed dekodowaniem, 30 wgrań na użytkownika na godzinę (okno
+  przesuwne w pamięci, wstrzykiwany `Clock`, D11), najwyżej 2 dekodowania naraz (semafor).
+  Kolejność sprawdzeń od najtańszego: rozmiar, typ po magic bytes, limit, dekodowanie.
+- **Migracja V2:** kolumna `image_url` jest usuwana bez przenoszenia wartości.
+
+*Uzasadnienie:* zdjęcia z zewnętrznych adresów psują się, gdy link wygaśnie, a przeglądarka
+każdego oglądającego wysyła zapytanie do obcego serwera. Organizator ma zdjęcie zwykle w telefonie,
+nie pod adresem URL. Pliki na dysku są najprostsze przy jednej instancji (D10) i nie obciążają
+bazy mierzonej w części badawczej; zapytanie wyszukiwania czyta tylko kolumnę `image_id` tego
+samego wiersza, bez złączenia, więc plan M3 się nie zmienia (D33). Magazyn obiektowy (S3)
+wymagałby dodatkowej usługi bez korzyści dla jednej instancji. Relacja 1:1 upraszcza sprzątanie
+i usuwanie: zdjęcie nie zostaje nagle bez kampanii, która je pokazywała. Limit godzinowy w pamięci
+wystarcza na jedną instancję; przy kilku instancjach trzeba by go przenieść do wspólnego magazynu.
+Dotychczasowe wartości `image_url` to wyłącznie adresy z lokalnych testów. Pobranie ich przez
+serwer byłoby ryzykiem SSRF i dałoby zdjęcia bez jasnej licencji, a wdrożenia produkcyjnego
+jeszcze nie ma.
+
+## D40. Prywatność zdjęć: zawsze nowe kodowanie bez metadanych
+
+Serwer nigdy nie zapisuje pliku od użytkownika. Każde zdjęcie jest dekodowane do pikseli,
+obracane według orientacji EXIF (wartości 1–8: obroty i odbicia) i dopiero wtedy kodowane od
+nowa jako JPEG bez żadnych metadanych: bez EXIF (pozycja GPS, model aparatu, data, numer
+seryjny), XMP, IPTC, komentarzy i profilu ICC (piksele są wcześniej przeliczane do sRGB). Typ
+pliku jest rozpoznawany po zawartości, a do dekodowania służy tylko czytnik rozpoznanego formatu.
+
+*Uzasadnienie:* zdjęcie zrobione telefonem zwykle zawiera współrzędne GPS miejsca wykonania,
+często domu organizatora, a kampanie są publiczne. Usuwanie wybranych znaczników zostawiałoby
+nieznane bloki metadanych (np. XMP albo dane producenta), a nowe kodowanie z pikseli niczego nie
+przenosi z pliku. Orientację trzeba uwzględnić przed usunięciem EXIF, bo bez niej zdjęcie
+z telefonu trzymanego pionowo leżałoby na boku. Nowe kodowanie neutralizuje też pliki
+spreparowane tak, by przeglądarka uznała je za inny typ (poliglota HTML/JPEG): serwowany jest
+tylko JPEG wygenerowany przez serwer, z nagłówkiem `X-Content-Type-Options: nosniff`. Zgodnie
+z D24 platforma nie zbiera lokalizacji użytkownika poza tym, co sam publikuje; testy sprawdzają
+usunięcie GPS na pliku z pozycją w EXIF.
+
+## D41. Biblioteki do obrazów i JPEG jako format wynikowy
+
+Dekodowanie: JDK ImageIO z wtyczkami TwelveMonkeys `imageio-jpeg` i `imageio-webp` 3.15.3
+(BSD-3, czysta Java). Orientacja EXIF: `com.drewnoakes:metadata-extractor` 2.22.0 (Apache 2.0),
+który czyta EXIF z JPEG, PNG (`eXIf`) i WebP. Skalowanie i obroty: Java2D (skalowanie
+dwuliniowe w krokach połowienia), kodowanie: wbudowany koder JPEG (jakość 0,85, miniatura 0,80).
+Żadna z tych bibliotek nie jest zarządzana przez BOM Spring Boota ani nie publikuje własnego BOM
+(sprawdzone w Maven Central, grudzień 2026), więc wersje są we właściwościach `pom.xml`, obok
+springdoc (D29). Czytnik jest tworzony dla formatu rozpoznanego po magic bytes, bez
+`ImageIO.read`; dostawca TwelveMonkeys jest w razie potrzeby rejestrowany w `IIORegistry`
+(w spakowanej aplikacji skanowanie wtyczek może go pominąć).
+
+*Uzasadnienie:* sam JDK nie czyta WebP i ma problemy z częścią JPEG z aparatów (CMYK, uszkodzone
+profile ICC), które TwelveMonkeys obsługuje; obie biblioteki są dojrzałe i aktywnie wydawane.
+Biblioteki natywne (libvips, ImageMagick) są szybsze, ale wymagają bibliotek systemowych
+w obrazie Dockera i mostu JNI/FFM, a dekodery w C mają historię luk bezpieczeństwa przy
+spreparowanych plikach; przy kilku wgraniach na godzinę wydajność Javy wystarcza. Thumbnailator
+byłby wygodny, ale Java2D wystarcza do skalowania, a orientację i tak trzeba czytać dla PNG
+i WebP. Format wynikowy to JPEG, bo w czystej Javie nie ma dojrzałego kodera WebP (TwelveMonkeys
+tylko odczytuje WebP), a JPEG wyświetla każda przeglądarka; przy 1200 px różnica rozmiaru jest
+niewielka.

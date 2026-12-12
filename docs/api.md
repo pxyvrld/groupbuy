@@ -36,6 +36,10 @@ Każdy błąd ma format Problem Details (`application/problem+json`): `title`, `
 | `NOT_PARTICIPATING` | 409 | Rezygnacja bez uczestnictwa `ACTIVE` (brak uczestnictwa albo już `CANCELLED`). |
 | `CAMPAIGN_NOT_CLOSED` | 409 | Zakończenie kampanii albo oznaczenie odbioru, gdy kampania nie jest w stanie CLOSED (D17). |
 | `PARTICIPATION_NOT_ACTIVE` | 409 | Oznaczenie odbioru uczestnictwa `CANCELLED` albo już `PICKED_UP`. |
+| `IMAGE_TOO_LARGE` | 413 | Wgrywane zdjęcie ma ponad 5 MB (D39). |
+| `IMAGE_TYPE_NOT_SUPPORTED` | 415 | Treść pliku nie jest zdjęciem JPEG, PNG ani WebP, niezależnie od nazwy i deklarowanego typu (D39). |
+| `IMAGE_UNREADABLE` | 400 | Zdjęcia nie da się odczytać: plik uszkodzony albo rozdzielczość ponad 50 Mpx (D39). |
+| `IMAGE_UPLOAD_LIMIT` | 429 | Ponad 30 wgrań zdjęć jednego użytkownika w ciągu godziny; nagłówek `Retry-After` podaje, po ilu sekundach spróbować (D39). |
 | `INTERNAL_ERROR` | 500 | Nieoczekiwany błąd serwera; `detail` nie zawiera szczegółów wewnętrznych. |
 
 Odpowiedzi 401 mają nagłówek `WWW-Authenticate: Bearer` (przy `INVALID_TOKEN`:
@@ -94,7 +98,8 @@ Token (`TokenDto.token`): JWT podpisany HS256, `sub` = id użytkownika, `iat`, `
 | POST | `/api/campaigns/{id}/complete` | autor | Zakończenie kampanii; tylko ze stanu CLOSED, nie wymaga odbioru przez wszystkich (409 `CAMPAIGN_NOT_CLOSED` w innym stanie) | 200 `CampaignDetailsDto` |
 | GET | `/api/campaigns/{id}/participants` | autor | Lista uczestników: uczestnictwa `ACTIVE` i `PICKED_UP` (bez `CANCELLED`), rosnąco wg `joinedAt` | 200 `ParticipantDto[]` |
 
-`imageUrl` w treści żądania to wyłącznie adres URL (bez przesyłania plików).
+`imageId` w treści żądania to identyfikator zdjęcia wgranego wcześniej przez `POST /api/images`
+(sekcja „Zdjęcia”).
 
 Operacje autora (PUT, cancel, complete, participants, picked-up) wywołane przez innego zalogowanego
 użytkownika dają 403 `FORBIDDEN`, bez tokenu 401 `UNAUTHORIZED`; nieistniejąca kampania daje 404
@@ -111,7 +116,7 @@ Anulowanie kampanii (ręczne albo przez harmonogram) nie zmienia uczestnictw ani
   "title": "Miód wielokwiatowy, słoik 900 g",
   "description": "Miód z pasieki pod Wieliczką.",
   "category": "FOOD",
-  "imageUrl": "https://example.com/miod.jpg",
+  "imageId": "3f8e2c1a-5b7d-4e9f-a012-6c4d8b1e7f20",
   "basePrice": 42.00,
   "minParticipants": 10,
   "maxParticipants": 30,
@@ -133,7 +138,7 @@ Walidacja (400 `VALIDATION_ERROR`, każdy błąd z nazwą pola):
 | `title` | wymagany, niepusty, maks. 150 znaków; obcinane spacje na początku i końcu |
 | `description` | opcjonalny, maks. 5000 znaków |
 | `category` | wymagana, wartość `Category` |
-| `imageUrl` | opcjonalny, adres URL `http` lub `https`, maks. 500 znaków |
+| `imageId` | opcjonalny, UUID zdjęcia wgranego przez wywołującego, nieużytego w innej kampanii (przy edycji może zostać zdjęcie tej kampanii); `null` = bez zdjęcia. Zdjęcie nieznane, usunięte przez sprzątanie, cudze albo użyte w innej kampanii daje ten sam błąd pola `imageId` (D39) |
 | `basePrice` | wymagana, > 0, maks. 2 miejsca po przecinku i 8 przed |
 | `minParticipants` | wymagane, ≥ 1 |
 | `maxParticipants` | wymagane, ≥ `minParticipants` |
@@ -146,7 +151,8 @@ Walidacja (400 `VALIDATION_ERROR`, każdy błąd z nazwą pola):
 | `pickup.address` | wymagany, niepusty, maks. 255 znaków |
 | `version` | tylko PUT: wymagana, wartość `version` z ostatnio pobranych szczegółów (D05); przy POST ignorowana |
 
-PUT zastępuje wszystkie pola kampanii (także progi). Każda udana edycja zwiększa `version` o 1.
+PUT zastępuje wszystkie pola kampanii (także progi i zdjęcie). Każda udana edycja zwiększa
+`version` o 1. Błąd pola `imageId` jest częścią walidacji treści (400), więc poprzedza 404, 403 i 409.
 
 ### `GET /api/campaigns/nearby`
 
@@ -183,7 +189,11 @@ Przykładowa odpowiedź (fragment):
       "id": "6f1c...",
       "title": "Miód wielokwiatowy z pasieki pod Wieliczką",
       "category": "FOOD",
-      "imageUrl": "https://example.com/miod.jpg",
+      "image": {
+        "imageId": "3f8e2c1a-5b7d-4e9f-a012-6c4d8b1e7f20",
+        "url": "/api/images/3f8e2c1a-5b7d-4e9f-a012-6c4d8b1e7f20",
+        "thumbnailUrl": "/api/images/3f8e2c1a-5b7d-4e9f-a012-6c4d8b1e7f20/thumb"
+      },
       "basePrice": 42.00,
       "currentUnitPrice": 36.00,
       "priceTiers": [
@@ -204,6 +214,33 @@ Przykładowa odpowiedź (fragment):
   "page": 0, "size": 20, "totalElements": 1
 }
 ```
+
+## Zdjęcia
+
+| Metoda | Ścieżka | Dostęp | Opis | Odpowiedź |
+|---|---|---|---|---|
+| POST | `/api/images` | zalogowany | Wgranie zdjęcia kampanii: `multipart/form-data`, część `file`. 413 `IMAGE_TOO_LARGE`, 415 `IMAGE_TYPE_NOT_SUPPORTED`, 400 `IMAGE_UNREADABLE`, 429 `IMAGE_UPLOAD_LIMIT`; brak części `file` to 400 `VALIDATION_ERROR` z polem `file` | 201 `ImageDto` + `Location` |
+| GET | `/api/images/{id}` | publiczny | Pełna wersja zdjęcia (JPEG) | 200 `image/jpeg` |
+| GET | `/api/images/{id}/thumb` | publiczny | Miniatura (JPEG) | 200 `image/jpeg` |
+
+Wgranie (D39, D40):
+
+- Przyjmowane formaty: JPEG, PNG, WebP, rozpoznawane po pierwszych bajtach pliku (magic bytes),
+  nie po rozszerzeniu ani nagłówku `Content-Type`. Plik do 5 MB, obraz do 50 Mpx (sprawdzane
+  z nagłówka obrazu przed dekodowaniem).
+- Serwer zawsze dekoduje zdjęcie i koduje je od nowa jako JPEG: obraca je według orientacji
+  z EXIF, a potem zapisuje bez żadnych metadanych (EXIF z pozycją GPS i danymi aparatu, XMP,
+  IPTC, komentarze, profil ICC). Oryginalny plik nie jest zapisywany. Przezroczyste tło PNG
+  i WebP staje się białe.
+- Wersje: pełna (dłuższy bok do 1200 px) i miniatura (dłuższy bok do 400 px), bez powiększania
+  mniejszych zdjęć. Kadr ustala interfejs.
+- Limit: 30 wgrań jednego użytkownika na godzinę (okno przesuwne); liczą się próby, które przeszły
+  sprawdzenie rozmiaru i typu.
+- Zdjęcie, którego żadna kampania nie używa przez 24 h od wgrania, jest usuwane razem z plikami.
+
+Pobranie: pod danym `id` treść się nie zmienia (nowe wgranie dostaje nowe `id`), dlatego odpowiedź
+ma `Cache-Control: public, max-age=31536000, immutable`. Nieznane `id` daje 404 `NOT_FOUND`.
+Zdjęcia są publiczne jak kampanie, które je pokazują; `id` (UUID) nie da się odgadnąć.
 
 ## Uczestnictwo
 
@@ -236,7 +273,7 @@ Parametry `GET /api/me/participations` i `GET /api/me/campaigns`: `page` (od 0, 
 | `id` | UUID | Identyfikator kampanii |
 | `title` | string | Tytuł |
 | `category` | enum | Kategoria |
-| `imageUrl` | string \| null | Adres URL zdjęcia |
+| `image` | `ImageDto` \| null | Zdjęcie kampanii (D39); `null` bez zdjęcia |
 | `basePrice` | decimal | Cena bazowa (gdy żaden próg nie obowiązuje) |
 | `currentUnitPrice` | decimal | Cena bieżąca wg progów (wyliczana) |
 | `priceTiers` | `[{ minParticipants, unitPrice }]` | Progi cenowe rosnąco wg `minParticipants` (D33) |
@@ -287,6 +324,7 @@ Wszystkie pola `CampaignSummaryDto` bez `distanceKm` (w tym `basePrice`, `priceT
 | DTO | Pola |
 |---|---|
 | `UserDto` | `id`, `email`, `displayName`, `createdAt` |
+| `ImageDto` | `imageId` (UUID), `url` (pełna wersja, `/api/images/{id}`), `thumbnailUrl` (miniatura, `/api/images/{id}/thumb`); ścieżki względne, pod tym samym adresem co API (D12) |
 | `TokenDto` | `token`, `expiresIn` (sekundy, 3600) |
 | `ParticipantDto` | `participationId`, `userId`, `displayName`, `status`, `joinedAt` |
 | `SavingsDto` | `totalSaved` (decimal, zł, 2 miejsca po przecinku), `campaignsCount` (int): suma `basePrice` − cena końcowa po uczestnictwach `ACTIVE` i `PICKED_UP` w kampaniach CLOSED i COMPLETED oraz ich liczba, także z oszczędnością 0 (D38) |

@@ -20,7 +20,7 @@ entity "campaigns" as campaigns {
   * title : varchar(150)
     description : text
   * category : varchar(30)
-    image_url : varchar(500)
+    image_id : uuid <<FK>> <<UK>> ON DELETE RESTRICT
   * base_price : numeric(10,2)
   * min_participants : int
   * max_participants : int
@@ -47,6 +47,15 @@ entity "campaigns" as campaigns {
   IDX GiST (pickup_location)
   IDX B-tree (status, deadline)
   IDX B-tree (organizer_id)
+}
+
+entity "images" as images {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>> ON DELETE RESTRICT
+  * created_at : timestamptz DEFAULT now()
+  ..
+  IDX B-tree (created_at)
 }
 
 entity "price_tiers" as price_tiers {
@@ -80,6 +89,8 @@ users ||--o{ campaigns : "organizuje"
 users ||--o{ participations : "zgłasza się"
 campaigns ||--o{ participations : "ma zgłoszenia"
 campaigns ||--|{ price_tiers : "ma progi"
+users ||-left-o{ images : "wgrywa"
+campaigns |o--o| images : "ma zdjęcie"
 
 note left of campaigns
   Gwiazdka (*) = NOT NULL. geography(Point,4326): punkt WGS 84,
@@ -94,5 +105,9 @@ note left of campaigns
   ACTIVE (D05, D16).
   „Co najmniej jeden próg” (|{) pilnuje walidacja
   w aplikacji, nie ograniczenie bazy.
+  image_id: UNIQUE, więc jedno zdjęcie należy do
+  najwyżej jednej kampanii; zdjęcia bez kampanii
+  starsze niż 24 h usuwa harmonogram (D39).
+  Pliki zdjęć leżą na dysku pod nazwą id.
 end note
 @enduml
