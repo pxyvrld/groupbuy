@@ -70,7 +70,9 @@ export function NearbyPage() {
   const selected = campaigns.find((c) => c.id === selection?.id) ?? null;
   const selectedId = selected?.id ?? null;
 
-  const [chosenView, setView] = useState<View>('map');
+  // In the address, so coming back from a campaign returns to the list rather than the map.
+  const chosenView: View = searchParams.get('view') === 'list' ? 'list' : 'map';
+  const setView = (next: View) => updateParam('view', next === 'list' ? 'list' : null);
   // Picking a point needs the map on the phone.
   const view: View = picking ? 'map' : chosenView;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -86,7 +88,8 @@ export function NearbyPage() {
   const filtersActive = qInput.trim() !== '' || category !== null || sort !== 'distance';
   const clearFilters = () => {
     setQInput('');
-    setSearchParams(new URLSearchParams(), { replace: true });
+    // Filters only: the chosen view stays.
+    setSearchParams(chosenView === 'list' ? { view: 'list' } : new URLSearchParams(), { replace: true });
   };
 
   const onSort = (s: SortKey) => updateParam('sort', s === 'distance' ? null : s);
@@ -227,7 +230,9 @@ export function NearbyPage() {
                         }}
                         campaign={c}
                         selected={c.id === selectedId}
-                        onSelect={(id) => setSelection(id === selectedId ? null : { id, from: 'list' })}
+                        // Beside the map a card shows its pin; on a phone the list is on its own, so a
+                        // card opens the campaign.
+                        onSelect={isPhone ? undefined : (id) => setSelection(id === selectedId ? null : { id, from: 'list' })}
                         onHover={setHoveredId}
                         now={now}
                       />

@@ -97,6 +97,7 @@ export function CampaignCard({ campaign, selected = false, onSelect, onHover, no
       ref={ref}
       className={styles.card}
       data-selected={selected || undefined}
+      data-link={(!onSelect && !preview) || undefined}
       onMouseEnter={() => onHover?.(campaign.id)}
       onMouseLeave={() => onHover?.(null)}
     >

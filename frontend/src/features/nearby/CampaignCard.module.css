@@ -93,6 +93,28 @@
   pointer-events: auto;
 }
 
+/* Without a map beside the list the whole card opens the campaign: the title link covers it. */
+.card[data-link] .titleLink {
+  position: static;
+}
+
+.card[data-link] .titleLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.card[data-link] .titleLink:focus-visible {
+  outline: none;
+}
+
+.card[data-link] .titleLink:focus-visible::after {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
 .titleLink:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
