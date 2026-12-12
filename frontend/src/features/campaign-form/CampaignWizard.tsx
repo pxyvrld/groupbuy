@@ -158,7 +158,7 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
                 onClick={() => goTo(i)}
               >
                 <span className={styles.stepNumber} aria-hidden="true">
-                  {i < step ? <Check size={16} strokeWidth={3} /> : i + 1}
+                  {i < step ? <Check size={14} /> : i + 1}
                 </span>
                 <span className={styles.stepName}>{s.name}</span>
               </button>

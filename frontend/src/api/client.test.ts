@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, apiFetch, buildUrl } from './client';
+import { clearToken, tokenExpired } from './token';
 
 class MemoryStorage {
   private items = new Map<string, string>();
@@ -108,6 +109,23 @@ describe('apiFetch', () => {
     expect(authHeader(1).Authorization).toBeUndefined();
     expect(storage.getItem(TOKEN_KEY)).toBeNull();
     expect(authEvents).toBe(1);
+  });
+
+  it('marks the token as expired only when the API rejected a token it was sent', async () => {
+    storage.setItem(TOKEN_KEY, 'expired');
+    fetchMock.mockResolvedValueOnce(problem(401, 'INVALID_TOKEN')).mockResolvedValueOnce(json({}));
+
+    await apiFetch('/me');
+    expect(tokenExpired()).toBe(true);
+  });
+
+  it('does not mark a guest request as an expired session', async () => {
+    clearToken();
+    fetchMock.mockResolvedValueOnce(problem(401, 'UNAUTHORIZED'));
+
+    await expect(apiFetch('/me')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(tokenExpired()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('repeats the request only once', async () => {

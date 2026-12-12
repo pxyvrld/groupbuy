@@ -478,6 +478,7 @@ class ParticipationControllerIT extends ParticipationItSupport {
                 .andExpect(jsonPath("$.content[0].priceTiers[*].minParticipants", contains(1, 10)))
                 .andExpect(jsonPath("$.content[0].nextTier.participantsNeeded").value(1))
                 .andExpect(jsonPath("$.content[0].pickupTime").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].createdAt").isString())
                 .andExpect(jsonPath("$.content[0].pickup.lat").value(LAT));
     }
 

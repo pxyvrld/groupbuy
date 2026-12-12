@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { CircleDashed, LocateFixed, MapPin, X } from 'lucide-react';
+import { CircleDashed, Clock, LocateFixed, MapPin, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { Link } from 'react-router';
@@ -13,6 +13,7 @@ import { ATTRIBUTION, DEFAULT_CENTER, DEFAULT_ZOOM, MAX_ZOOM, TILE_URL, escapeHt
 import { MapControls } from '../../map/MapControls';
 import mapStyles from '../../map/Map.module.css';
 import { PaymentBadge } from '../../ui/Badge';
+import { tagClass, tagCountClass, tagLabelHtml } from '../../ui/tag';
 import styles from './NearbyMap.module.css';
 
 type PinState = 'idle' | 'hover' | 'selected';
@@ -25,10 +26,13 @@ function pinIcon(label: string, state: PinState): L.DivIcon {
   const key = `${state}|${label}`;
   let icon = pinIcons.get(key);
   if (!icon) {
-    const stateClass = state === 'selected' ? styles.pinSelected : state === 'hover' ? styles.pinHover : '';
+    // Every pin is a highlight tag; the one picked out is the strong one and a size larger.
+    const tone = state === 'selected' ? 'strong' : 'highlight';
+    const size = state === 'selected' ? 'md' : 'sm';
+    const hover = state === 'hover' ? ` ${styles.pinHover}` : '';
     icon = L.divIcon({
       className: mapStyles.pinAnchor,
-      html: `<span class="${styles.pin} ${stateClass}">${escapeHtml(label)}</span>`,
+      html: `<span class="${styles.pin}${hover}"><span class="${tagClass({ tone, size, float: true })}">${tagLabelHtml(escapeHtml(label))}</span></span>`,
       iconSize: [0, 0],
     });
     pinIcons.set(key, icon);
@@ -46,8 +50,8 @@ function groupIcon(label: string, count: number, hovered: boolean): L.DivIcon {
     icon = L.divIcon({
       className: mapStyles.pinAnchor,
       html:
-        `<span class="${styles.pin} ${styles.pinGroup} ${hovered ? styles.pinHover : ''}">` +
-        `od ${escapeHtml(label)}<span class="${styles.pinCount}">${count}</span></span>`,
+        `<span class="${styles.pin}${hovered ? ` ${styles.pinHover}` : ''}"><span class="${tagClass({ float: true })}">` +
+        `od ${tagLabelHtml(escapeHtml(label))}<span class="${tagCountClass}">${count}</span></span></span>`,
       iconSize: [0, 0],
     });
     groupIcons.set(key, icon);
@@ -56,7 +60,7 @@ function groupIcon(label: string, count: number, hovered: boolean): L.DivIcon {
 }
 
 /** Size of a price label in pixels: closer pins are shown as one group. */
-const PIN_BOX = { width: 72, height: 34 };
+const PIN_BOX = { width: 88, height: 32 };
 /**
  * Room around a zoomed-in group: the zoom buttons take the right edge, and on the phone the
  * location bar and the Mapa/Lista switch cover the top of the map.
@@ -138,7 +142,7 @@ function Controls({ place, radiusKm }: { place: Place | null; radiusKm: number }
         aria-label="Pokaż cały promień wyszukiwania"
         title="Pokaż cały promień"
       >
-        <LocateFixed size={20} aria-hidden="true" />
+        <LocateFixed size={18} aria-hidden="true" />
       </button>
     </MapControls>
   );
@@ -163,20 +167,30 @@ function SelectedPopup({ campaign, onClose }: { campaign: CampaignSummary; onClo
     >
       <div className={styles.popup}>
         <button type="button" className={styles.popupClose} onClick={onClose} aria-label="Zamknij podgląd kampanii">
-          <X size={18} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </button>
         <p className={styles.popupEyebrow}>Punkt odbioru</p>
         <h3 className={styles.popupTitle}>{campaign.title}</h3>
-        <p className={styles.popupAddress}>
-          <MapPin size={18} aria-hidden="true" />
-          {campaign.pickup.address}
+        <p className={styles.popupLine}>
+          <MapPin size={16} aria-hidden="true" />
+          <span>
+            {campaign.pickup.address}
+            {campaign.distanceKm !== null && (
+              <span className={styles.popupMuted}>
+                {' · '}
+                <span className="num">{formatDistance(campaign.distanceKm)}</span> od Ciebie
+              </span>
+            )}
+          </span>
         </p>
-        <p className={styles.popupMuted}>Odbiór: {formatPickupTime(campaign.pickupTime)}</p>
-        <p className={styles.popupRow}>
+        <p className={styles.popupLine}>
+          <Clock size={16} aria-hidden="true" />
+          <span>
+            Odbiór <span className="num">{formatPickupTime(campaign.pickupTime)}</span>
+          </span>
+        </p>
+        <p className={styles.popupPayment}>
           <PaymentBadge />
-          {campaign.distanceKm !== null && (
-            <span className={styles.popupMuted}>{formatDistance(campaign.distanceKm)} od Ciebie</span>
-          )}
         </p>
         <Link to={`/campaign/${campaign.id}`} className={styles.popupButton}>
           Zobacz szczegóły
@@ -351,8 +365,8 @@ export function NearbyMap({
 
       {place && (
         <p className={styles.radiusChip}>
-          <CircleDashed size={20} aria-hidden="true" />
-          Promień <strong>{formatRadius(radiusKm)}</strong> od wybranej lokalizacji
+          <CircleDashed size={16} aria-hidden="true" />
+          Promień <span className="num">{formatRadius(radiusKm)}</span> od wybranej lokalizacji
         </p>
       )}
     </div>

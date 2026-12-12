@@ -1,0 +1,121 @@
+/*
+ * The price tag: a label with a pointed, punched end, in the highlight colour. It marks a current
+ * price and nothing else: map pins, campaign cards, the details page, the organizer's panel and
+ * the form preview.
+ */
+.tag {
+  --tag-h: 1.75rem;
+  --tag-size: var(--text-base);
+  --tag-bg: var(--color-highlight);
+  --tag-fg: var(--color-on-highlight);
+  --tag-hole: var(--color-surface);
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  height: var(--tag-h);
+  margin-left: calc(var(--tag-h) * 0.5);
+  padding: 0 calc(var(--tag-h) * 0.34) 0 calc(var(--tag-h) * 0.14);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font-family: var(--font-display);
+  font-size: var(--tag-size);
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: var(--tag-h);
+  white-space: nowrap;
+}
+
+/* The pointed end: a square turned on its corner, half of it under the label. */
+.tag::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: -1;
+  width: calc(var(--tag-h) * 0.7071);
+  height: calc(var(--tag-h) * 0.7071);
+  border-radius: 2px;
+  background: inherit;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+/* The punched hole. */
+.tag::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--tag-h) * -0.16);
+  width: calc(var(--tag-h) * 0.18);
+  height: calc(var(--tag-h) * 0.18);
+  border-radius: 50%;
+  background: var(--tag-hole);
+  transform: translate(-50%, -50%);
+}
+
+.md {
+  --tag-h: 2.25rem;
+  --tag-size: var(--text-lg);
+}
+
+.lg {
+  --tag-h: 3.5rem;
+  --tag-size: var(--text-3xl);
+  gap: var(--space-2);
+}
+
+/* The pin picked out on the map. */
+.strong {
+  --tag-bg: var(--color-primary);
+  --tag-fg: var(--color-on-primary);
+}
+
+/* On the map: raised over the plan, the hole shows the plan's colour. */
+.float {
+  --tag-hole: var(--color-background);
+  filter: drop-shadow(0 1px 1px rgb(48 39 31 / 0.2)) drop-shadow(0 4px 10px rgb(48 39 31 / 0.14));
+}
+
+:global([data-theme='dark']) .float {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(0 4px 10px rgb(0 0 0 / 0.4));
+}
+
+/* "zł" after the amount: the text face, a little smaller, close to the figure. */
+.currency {
+  margin-left: 0.2em;
+  font-family: var(--font-text);
+  font-size: 0.72em;
+  font-weight: 600;
+}
+
+/* A small unit after the price, e.g. "/szt.". */
+.unit {
+  font-family: var(--font-text);
+  font-size: max(0.55em, var(--text-xs));
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* A count inside a group pin. */
+.count {
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.strong .count {
+  background: var(--color-on-primary);
+  color: var(--color-primary);
+}

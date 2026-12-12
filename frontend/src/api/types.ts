@@ -32,6 +32,7 @@ export interface CampaignSummary {
   /** Only in radius search results. */
   distanceKm: number | null;
   status: CampaignStatus;
+  createdAt: string;
 }
 
 export interface Page<T> {
@@ -59,7 +60,6 @@ export interface Organizer {
 export interface CampaignDetails extends Omit<CampaignSummary, 'distanceKm'> {
   description: string | null;
   organizer: Organizer;
-  createdAt: string;
   version: number;
   /** The caller's participation; `null` for a guest and a user who never joined. */
   myParticipationStatus: ParticipationStatus | null;
@@ -91,6 +91,12 @@ export interface Participant {
   displayName: string;
   status: ParticipationStatus;
   joinedAt: string;
+}
+
+/** `GET /api/me/savings` (D38): base price minus the final price over finished campaigns. */
+export interface Savings {
+  totalSaved: number;
+  campaignsCount: number;
 }
 
 export interface TokenResponse {

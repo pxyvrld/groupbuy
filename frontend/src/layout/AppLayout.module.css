@@ -11,8 +11,20 @@
   min-height: 0;
 }
 
+/* The map fills the window: no footer under it. */
+.main:has(> [data-full-height]) > .footer {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .main {
+    /* The bottom bar is fixed: the page ends above it, with room to breathe, also behind the
+       home indicator of phones without a button (safe area). */
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-6));
+  }
+
+  /* A page that fills the window itself (the map) ends exactly at the bar. */
+  .main:has(> [data-full-height]) {
     padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
   }
 }

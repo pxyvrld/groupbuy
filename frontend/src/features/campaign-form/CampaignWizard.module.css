@@ -3,7 +3,7 @@
   gap: var(--space-6);
   align-content: start;
   width: min(80rem, 100% - 2 * var(--space-10));
-  margin: var(--space-10) auto;
+  margin: var(--space-8) auto var(--space-10);
 }
 
 .phoneTop {
@@ -11,38 +11,56 @@
 }
 
 .title {
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
-/* ---- Step pills ---- */
+/* ---- Steps: numbers on a line ---- */
 
 .steps {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The line between two steps. */
+.steps li + li::before {
+  content: '';
+  width: var(--space-8);
+  height: 1px;
+  background: var(--color-border-strong);
+}
+
 .step {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  height: 3.25rem;
-  padding: 0 var(--space-5) 0 var(--space-2);
-  border: 1px solid var(--color-border);
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: 500;
+  transition: background-color var(--duration) var(--ease);
 }
 
 .step:hover:not(:disabled) {
-  border-color: var(--color-text-muted);
+  background: var(--color-raised);
+  color: var(--color-text);
 }
 
 .step:disabled {
@@ -52,28 +70,33 @@
 .stepNumber {
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border: 1px solid var(--color-border-strong);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-border) 60%, var(--color-background));
   color: var(--color-text-muted);
-  font-size: var(--text-md);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.step[data-done] .stepNumber {
-  background: var(--color-secondary);
-  color: var(--color-surface);
-}
-
-.step[aria-current='step'] {
-  border: 2px solid var(--color-primary);
-  padding-left: calc(var(--space-2) - 1px);
-  padding-right: calc(var(--space-5) - 1px);
+.step[data-done] {
   color: var(--color-text);
 }
 
+.step[data-done] .stepNumber {
+  border-color: transparent;
+  background: var(--color-highlight);
+  color: var(--color-on-highlight);
+}
+
+.step[aria-current='step'] {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
 .step[aria-current='step'] .stepNumber {
+  border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
@@ -82,7 +105,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem);
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
   gap: var(--space-10);
   align-items: start;
 }
@@ -92,7 +115,7 @@
   gap: var(--space-6);
   padding: var(--space-8) var(--space-8) var(--space-6);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -119,7 +142,7 @@
 .label,
 .legend {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .fields {
@@ -159,23 +182,23 @@
 .tierHead,
 .tierRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 7rem;
   align-items: center;
   gap: var(--space-4);
 }
 
 .tierHead {
   color: var(--color-text-muted);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
-.tierRow input[readonly] {
-  color: var(--color-text-muted);
-}
-
+/* The first row is the base price, set above: shown locked, with what it is. */
 .tierNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .tierGroup {
@@ -188,18 +211,19 @@
   align-items: center;
   justify-self: start;
   gap: var(--space-2);
-  height: 3rem;
-  margin-top: var(--space-2);
-  padding: 0 var(--space-5);
-  border: 1.5px dashed var(--color-primary);
-  border-radius: var(--radius-md);
+  height: var(--control-md);
+  margin-top: var(--space-1);
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--color-primary);
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-primary);
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 .addTier:hover:not(:disabled) {
-  background: var(--color-background);
+  background: var(--color-raised);
 }
 
 .addTier:disabled {
@@ -219,7 +243,7 @@
   height: 22rem;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 }
 
 /* ---- Summary ---- */
@@ -227,6 +251,7 @@
 .summary {
   display: grid;
   margin: 0;
+  border-top: 1px solid var(--color-border);
 }
 
 .summaryRow {
@@ -248,7 +273,7 @@
 }
 
 .summaryEdit button {
-  min-height: 2.25rem;
+  min-height: var(--control-sm);
 }
 
 /* ---- Bottom navigation ---- */
@@ -301,15 +326,19 @@
   }
 
   .step {
-    padding-right: var(--space-2);
+    padding-right: var(--space-1);
   }
 
   .step[aria-current='step'] {
-    padding-right: var(--space-5);
+    padding-right: var(--space-3);
   }
 
   .step[aria-current='step'] .stepName {
     display: inline;
+  }
+
+  .steps li + li::before {
+    width: var(--space-4);
   }
 }
 
@@ -327,7 +356,6 @@
 
   .card {
     padding: var(--space-5);
-    border-radius: var(--radius-lg);
   }
 
   .row3,
@@ -337,7 +365,7 @@
 
   .tierHead,
   .tierRow {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.75rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5.5rem;
     gap: var(--space-2);
   }
 

@@ -1,0 +1,62 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.body {
+  fill: var(--color-primary);
+}
+
+.step {
+  fill: var(--color-highlight);
+}
+
+.last {
+  fill: var(--color-accent);
+}
+
+/* In the dark palette the accent and the golden tag are close in lightness: a keyline in the
+   tag's text colour keeps the last step apart. */
+:global([data-theme='dark']) .last {
+  stroke: var(--color-on-primary);
+  stroke-width: 1;
+  paint-order: stroke;
+}
+
+:global([data-theme='dark']) .lastSmall {
+  stroke-width: 0;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* The wordmark sits close to the tag: the tag's point already leaves air on the left. */
+.sm .wordmark {
+  font-size: var(--text-lg);
+}
+
+.lg {
+  gap: var(--space-3);
+}
+
+.lg .wordmark {
+  font-size: var(--text-3xl);
+}
+
+@media (max-width: 1023px) {
+  .wideOnly {
+    display: none;
+  }
+}

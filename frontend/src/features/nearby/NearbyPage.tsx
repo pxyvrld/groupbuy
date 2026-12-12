@@ -1,8 +1,10 @@
 import { MapPin, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
+import { useToken } from '../../api/auth';
 import { useNearbyCampaigns, type NearbyParams } from '../../api/campaigns';
+import type { SortKey } from '../../api/types';
 import { messageFor } from '../../i18n/errors';
 import { isCategory } from '../../lib/categories';
 import { formatRadius, plural } from '../../lib/format';
@@ -13,10 +15,13 @@ import { PHONE_QUERY, usePrefersReducedMotion, useMediaQuery } from '../../lib/u
 import { ApproximateNotice } from '../../location/ApproximateNotice';
 import { useLocationChoice } from '../../location/LocationContext';
 import { buttonClass } from '../../ui/button';
+import { Illustration } from '../../ui/Illustration';
+import { LogoMark } from '../../ui/Logo';
 import { Notice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { CampaignCard, CompactCampaignCard } from './CampaignCard';
-import { Filters } from './Filters';
+import { Filters, SortSelect } from './Filters';
+import { HowItWorks } from './HowItWorks';
 import { NearbyMap } from './NearbyMap';
 import styles from './NearbyPage.module.css';
 
@@ -29,6 +34,7 @@ export function NearbyPage() {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const reduceMotion = usePrefersReducedMotion();
   const now = useNow();
+  const guest = useToken() === null;
 
   // Filters live in the URL, so a search can be shared and survives a reload.
   const category = isCategory(searchParams.get('category')) ? (searchParams.get('category') as NearbyParams['category']) : null;
@@ -69,7 +75,9 @@ export function NearbyPage() {
   const selected = campaigns.find((c) => c.id === selection?.id) ?? null;
   const selectedId = selected?.id ?? null;
 
-  const [chosenView, setView] = useState<View>('map');
+  // In the address, so coming back from a campaign returns to the list rather than the map.
+  const chosenView: View = searchParams.get('view') === 'list' ? 'list' : 'map';
+  const setView = (next: View) => updateParam('view', next === 'list' ? 'list' : null);
   // Picking a point needs the map on the phone.
   const view: View = picking ? 'map' : chosenView;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -85,15 +93,18 @@ export function NearbyPage() {
   const filtersActive = qInput.trim() !== '' || category !== null || sort !== 'distance';
   const clearFilters = () => {
     setQInput('');
-    setSearchParams(new URLSearchParams(), { replace: true });
+    // Filters only: the chosen view stays.
+    setSearchParams(chosenView === 'list' ? { view: 'list' } : new URLSearchParams(), { replace: true });
   };
 
-  const filters = (
+  const onSort = (s: SortKey) => updateParam('sort', s === 'distance' ? null : s);
+  const filters = (withSort: boolean) => (
     <Filters
+      withSort={withSort}
       q={qInput}
       onQ={setQInput}
       sort={sort}
-      onSort={(s) => updateParam('sort', s === 'distance' ? null : s)}
+      onSort={onSort}
       category={category}
       onCategory={(c) => updateParam('category', c)}
       radiusKm={radiusKm}
@@ -104,14 +115,17 @@ export function NearbyPage() {
   const countText = `${total} ${plural(total, 'kampania', 'kampanie', 'kampanii')}`;
 
   return (
-    <div className={styles.page} data-view={view}>
+    <div className={styles.page} data-view={view} data-full-height>
       {/* Phone: location, filters and the map/list switch (mockup mobile-map). */}
       <div className={styles.phoneBar}>
         <div className={styles.phoneBarRow}>
+          <Link to="/campaigns" className={styles.phoneHome} aria-label="groupbuy, strona główna">
+            <LogoMark size={32} />
+          </Link>
           <button type="button" className={styles.phoneLocation} onClick={openDialog}>
-            <MapPin size={22} aria-hidden="true" className={styles.phoneLocationIcon} />
+            <MapPin size={18} aria-hidden="true" className={styles.phoneLocationIcon} />
             <span className={styles.phoneLocationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
-            <span className={styles.radiusBadge}>{formatRadius(radiusKm)}</span>
+            <span className={`${styles.radiusBadge} num`}>{formatRadius(radiusKm)}</span>
           </button>
           <button
             type="button"
@@ -119,7 +133,7 @@ export function NearbyPage() {
             onClick={() => setFiltersOpen(true)}
             aria-label={filtersActive ? 'Filtry (aktywne)' : 'Filtry'}
           >
-            <SlidersHorizontal size={22} aria-hidden="true" />
+            <SlidersHorizontal size={18} aria-hidden="true" />
             {filtersActive && <span className={styles.filtersDot} aria-hidden="true" />}
           </button>
         </div>
@@ -140,7 +154,9 @@ export function NearbyPage() {
           <p className={styles.lead}>Kup razem z sąsiadami, odbierz osobiście. Im więcej osób, tym niższa cena.</p>
         </div>
 
-        <div className={styles.panelFilters}>{filters}</div>
+        {guest && <HowItWorks />}
+
+        <div className={styles.panelFilters}>{filters(false)}</div>
 
         {!place ? (
           <Notice
@@ -159,7 +175,9 @@ export function NearbyPage() {
               <p className={styles.count} aria-live="polite">
                 {query.isPending ? 'Szukam kampanii…' : `${countText} w promieniu ${formatRadius(queryRadius)}`}
               </p>
-              <p className={styles.from}>wokół: {place.label}</p>
+              <div className={styles.sort}>
+                <SortSelect sort={sort} onSort={onSort} />
+              </div>
             </div>
 
             {query.isError && !query.data ? (
@@ -182,32 +200,39 @@ export function NearbyPage() {
               </ul>
             ) : campaigns.length === 0 ? (
               <Notice
-                title={`Brak kampanii w promieniu ${formatRadius(queryRadius)}`}
+                illustration={<Illustration kind="nearby" />}
+                title={
+                  filtersActive
+                    ? `Nic nie pasuje w promieniu ${formatRadius(queryRadius)}`
+                    : `W promieniu ${formatRadius(queryRadius)} nikt jeszcze nie zbiera`
+                }
                 actions={
-                  (radiusKm < RADIUS_MAX || filtersActive) && (
-                    <>
-                      {radiusKm < RADIUS_MAX && (
-                        <button
-                          type="button"
-                          className={buttonClass('primary')}
-                          onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
-                        >
-                          Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
-                        </button>
-                      )}
-                      {filtersActive && (
-                        <button type="button" className={buttonClass('link')} onClick={clearFilters}>
-                          Wyczyść filtry
-                        </button>
-                      )}
-                    </>
-                  )
+                  <>
+                    {radiusKm < RADIUS_MAX && (
+                      <button
+                        type="button"
+                        className={buttonClass('primary')}
+                        onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                      >
+                        Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                      </button>
+                    )}
+                    {filtersActive ? (
+                      <button type="button" className={buttonClass('link')} onClick={clearFilters}>
+                        Wyczyść filtry
+                      </button>
+                    ) : (
+                      <Link to="/create" className={buttonClass('secondary')}>
+                        Utwórz kampanię
+                      </Link>
+                    )}
+                  </>
                 }
               >
                 <p>
                   {filtersActive
                     ? 'Zmień frazę albo kategorię, albo zwiększ promień.'
-                    : 'Zwiększ promień albo wybierz inne miejsce.'}
+                    : 'Zwiększ promień albo załóż pierwszą kampanię w okolicy.'}
                 </p>
               </Notice>
             ) : (
@@ -222,7 +247,9 @@ export function NearbyPage() {
                         }}
                         campaign={c}
                         selected={c.id === selectedId}
-                        onSelect={(id) => setSelection(id === selectedId ? null : { id, from: 'list' })}
+                        // Beside the map a card shows its pin; on a phone the list is on its own, so a
+                        // card opens the campaign.
+                        onSelect={isPhone ? undefined : (id) => setSelection(id === selectedId ? null : { id, from: 'list' })}
                         onHover={setHoveredId}
                         now={now}
                       />
@@ -283,7 +310,7 @@ export function NearbyPage() {
 
       {isPhone && (
         <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtry">
-          {filters}
+          {filters(true)}
           <div className={styles.sheetActions}>
             {filtersActive && (
               <button type="button" className={buttonClass('link')} onClick={clearFilters}>

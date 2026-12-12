@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  splitPrice,
   endsWithinDay,
   formatCoords,
   formatDistance,
@@ -31,6 +32,18 @@ describe('formatPrice', () => {
 
   it('does not show floating point noise', () => {
     expect(plain(formatPrice(0.1 + 0.2))).toBe('0,30 zł');
+  });
+});
+
+describe('splitPrice', () => {
+  it('sets the currency apart from a formatted price', () => {
+    expect(splitPrice(formatPrice(79))).toEqual(['79', 'zł']);
+    expect(splitPrice(formatPrice(1234.5))[1]).toBe('zł');
+    expect(splitPrice(formatPrice(1234.5))[0]).not.toContain('zł');
+  });
+
+  it('leaves text without a currency whole', () => {
+    expect(splitPrice('?')).toEqual(['?', null]);
   });
 });
 

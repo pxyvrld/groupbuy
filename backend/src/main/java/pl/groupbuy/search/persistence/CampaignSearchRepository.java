@@ -44,7 +44,7 @@ public interface CampaignSearchRepository extends Repository<Campaign, UUID> {
             + " c.pickup_address AS \"pickupAddress\","
             + " ST_Y(CAST(c.pickup_location AS geometry)) AS \"pickupLat\","
             + " ST_X(CAST(c.pickup_location AS geometry)) AS \"pickupLng\","
-            + " c.status AS \"status\","
+            + " c.status AS \"status\", c.created_at AS \"createdAt\","
             + " ST_Distance(c.pickup_location, " + SEARCH_POINT + ") AS \"distanceM\""
             + FROM_WHERE
             + " ORDER BY CASE WHEN :sort = 'DEADLINE' THEN c.deadline END,"

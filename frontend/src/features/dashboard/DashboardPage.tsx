@@ -3,16 +3,18 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { useLogout } from '../../auth/useLogout';
-import { useMyCampaigns, useMyParticipations } from '../../api/campaigns';
-import type { CampaignSummary } from '../../api/types';
+import { useMyCampaigns, useMyParticipations, useMySavings } from '../../api/campaigns';
+import type { CampaignSummary, Savings } from '../../api/types';
 import { messageFor } from '../../i18n/errors';
 import { formatPrice, plural } from '../../lib/format';
+import { savingsCampaigns } from '../../lib/savings';
 import { CAMPAIGN_STATUS } from '../../lib/status';
 import { SINGLE_COLUMN_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { Badge } from '../../ui/Badge';
 import { buttonClass } from '../../ui/button';
+import { Illustration } from '../../ui/Illustration';
 import { Notice } from '../../ui/Notice';
-import { tabClass, tabsClass } from '../../ui/tabs';
+import { tabClass, tabCountClass, tabsClass } from '../../ui/tabs';
 import styles from './DashboardPage.module.css';
 import { OrganizerPanel } from './OrganizerPanel';
 import { ParticipationsList } from './ParticipationsList';
@@ -54,12 +56,26 @@ function CampaignItem({
   );
 }
 
+/** "Twoja oszczędność: 128 zł w 4 zakończonych kampaniach" (D38); nothing while nothing was saved. */
+function SavingsLine({ savings }: { savings: Savings | undefined }) {
+  const where = savings && savingsCampaigns(savings);
+  if (!savings || !where) {
+    return null;
+  }
+  return (
+    <p className={styles.savings}>
+      Twoja oszczędność: <strong className="num">{formatPrice(savings.totalSaved)}</strong> {where}
+    </p>
+  );
+}
+
 /** "Moje kampanie" (UC09, FR16, FR17; mockup desktop-my-campaigns). */
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get('tab') === 'organizing' ? 'organizing' : 'participating';
   const participations = useMyParticipations();
   const campaigns = useMyCampaigns();
+  const savings = useMySavings();
   const logout = useLogout();
   // In one column the panel opens under its campaign, so the list stays within reach.
   const singleColumn = useMediaQuery(SINGLE_COLUMN_QUERY);
@@ -90,12 +106,21 @@ export function DashboardPage() {
     setParams({ tab: 'organizing', campaign: id }, { replace: true });
   };
 
-  const count = (n: number | undefined) => (n === undefined ? '' : ` · ${n}`);
+  const count = (n: number | undefined) =>
+    n === undefined ? null : (
+      <span className={tabCountClass}>
+        <span className="visually-hidden">: </span>
+        {n}
+      </span>
+    );
   const query = tab === 'participating' ? participations : campaigns;
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Moje kampanie</h1>
+      <div className={styles.heading}>
+        <h1 className={styles.title}>Moje kampanie</h1>
+        <SavingsLine savings={savings.data} />
+      </div>
 
       <div className={tabsClass()} role="tablist" aria-label="Moje kampanie">
         <button
@@ -140,6 +165,7 @@ export function DashboardPage() {
         ) : tab === 'participating' ? (
           participationItems.length === 0 ? (
             <Notice
+              illustration={<Illustration kind="participations" />}
               title="Nie bierzesz jeszcze udziału w żadnej kampanii"
               actions={
                 <Link to="/campaigns" className={buttonClass('primary')}>
@@ -147,13 +173,14 @@ export function DashboardPage() {
                 </Link>
               }
             >
-              <p>Dołącz do kampanii, a zobaczysz tu jej cenę i termin odbioru.</p>
+              <p>Znajdź kampanię w okolicy i dołącz. Płacisz dopiero przy odbiorze.</p>
             </Notice>
           ) : (
             <ParticipationsList items={participationItems} />
           )
         ) : campaignItems.length === 0 ? (
           <Notice
+            illustration={<Illustration kind="organizing" />}
             title="Nie organizujesz jeszcze kampanii"
             actions={
               <Link to="/create" className={buttonClass('accent')}>
@@ -161,7 +188,7 @@ export function DashboardPage() {
               </Link>
             }
           >
-            <p>Załóż kampanię, a tu zobaczysz uczestników i oznaczysz odbiór.</p>
+            <p>Załóż kampanię, a sąsiedzi dołączą. Tu zobaczysz uczestników i oznaczysz odbiór.</p>
           </Notice>
         ) : (
           <div className={styles.organizing}>

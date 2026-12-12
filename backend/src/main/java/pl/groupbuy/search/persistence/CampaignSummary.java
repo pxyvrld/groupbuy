@@ -42,6 +42,8 @@ public interface CampaignSummary {
 
     CampaignStatus getStatus();
 
+    Instant getCreatedAt();
+
     /** Distance from the search point in metres, on the WGS 84 ellipsoid. */
     double getDistanceM();
 }

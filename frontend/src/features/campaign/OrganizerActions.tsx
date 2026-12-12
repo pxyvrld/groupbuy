@@ -53,7 +53,7 @@ export function OrganizerActions({
     <>
       {canEdit && (
         <Link to={`/campaign/${campaignId}/edit`} className={buttonClass('secondary', { block })}>
-          <Pencil size={18} aria-hidden="true" />
+          <Pencil size={16} aria-hidden="true" />
           Edytuj
         </Link>
       )}

@@ -62,7 +62,7 @@ export function App() {
                 path="login"
                 element={
                   <GuestOnly>
-                    <AuthPage mode="login" />
+                    <AuthPage key="login" mode="login" />
                   </GuestOnly>
                 }
               />
@@ -70,7 +70,7 @@ export function App() {
                 path="signup"
                 element={
                   <GuestOnly>
-                    <AuthPage mode="signup" />
+                    <AuthPage key="signup" mode="signup" />
                   </GuestOnly>
                 }
               />

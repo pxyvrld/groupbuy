@@ -1,0 +1,102 @@
+.how {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.toggle:hover {
+  color: var(--color-text);
+}
+
+.chevron {
+  transform: rotate(180deg);
+  transition: transform var(--duration) var(--ease);
+}
+
+.toggle[aria-expanded='false'] .chevron {
+  transform: none;
+}
+
+/* Three short rows: the list under them should stay in view. */
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps[hidden] {
+  display: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: var(--control-md) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: center;
+}
+
+.icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.stepTitle {
+  align-self: end;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.number {
+  color: var(--color-secondary-text);
+}
+
+.stepText {
+  align-self: start;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

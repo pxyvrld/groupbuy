@@ -9,6 +9,7 @@ import type {
   Page,
   Participant,
   Participation,
+  Savings,
   SortKey,
 } from './types';
 
@@ -93,6 +94,14 @@ export function useMyCampaigns() {
       apiFetch<Page<CampaignSummary>>('/me/campaigns', { query: { page: pageParam, size: MY_PAGE_SIZE }, signal }),
     initialPageParam: 0,
     getNextPageParam: nextPage,
+  });
+}
+
+/** What the caller saved in finished campaigns (D38); refreshed with the other "my" lists. */
+export function useMySavings() {
+  return useQuery({
+    queryKey: ['my', 'savings'],
+    queryFn: ({ signal }) => apiFetch<Savings>('/me/savings', { signal }),
   });
 }
 

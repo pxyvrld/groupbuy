@@ -15,22 +15,22 @@ export function BottomNav() {
   return (
     <nav className={styles.nav} aria-label="Główna nawigacja">
       <NavLink to="/campaigns" className={itemClass}>
-        <MapIcon size={24} aria-hidden="true" />
+        <MapIcon size={20} aria-hidden="true" />
         Mapa
       </NavLink>
       <NavLink to="/dashboard" className={itemClass}>
-        <ShoppingBag size={24} aria-hidden="true" />
+        <ShoppingBag size={20} aria-hidden="true" />
         Moje
       </NavLink>
       <Link to="/create" className={styles.create} aria-label="Utwórz kampanię">
-        <Plus size={28} strokeWidth={2.4} aria-hidden="true" />
+        <Plus size={22} aria-hidden="true" />
       </Link>
       <button type="button" className={styles.item} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}>
-        {theme === 'dark' ? <Sun size={24} aria-hidden="true" /> : <Moon size={24} aria-hidden="true" />}
+        {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
         Motyw
       </button>
       <NavLink to={token ? '/dashboard' : '/login'} end className={({ isActive }) => itemClass({ isActive: isActive && !token })}>
-        <UserRound size={24} aria-hidden="true" />
+        <UserRound size={20} aria-hidden="true" />
         Konto
       </NavLink>
     </nav>

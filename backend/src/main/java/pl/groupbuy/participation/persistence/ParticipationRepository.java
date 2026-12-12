@@ -11,6 +11,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import pl.groupbuy.campaign.persistence.CampaignStatus;
+
 public interface ParticipationRepository extends JpaRepository<Participation, UUID> {
 
     /** The participation of a user in a campaign; at most one (UNIQUE (campaign_id, user_id)). */
@@ -27,4 +29,9 @@ public interface ParticipationRepository extends JpaRepository<Participation, UU
     /** The user's participations in every state, with their campaigns (UC09, FR16). */
     @EntityGraph(attributePaths = "campaign")
     Page<Participation> findByUserId(UUID userId, Pageable pageable);
+
+    /** The user's participations in the given states and campaign states, with their campaigns (D38). */
+    @EntityGraph(attributePaths = "campaign")
+    List<Participation> findByUserIdAndStatusInAndCampaignStatusIn(UUID userId,
+            Collection<ParticipationStatus> statuses, Collection<CampaignStatus> campaignStatuses);
 }

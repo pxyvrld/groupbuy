@@ -6,8 +6,8 @@
   gap: var(--space-1);
   padding: var(--space-1);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-border) 45%, var(--color-background));
+  border-radius: var(--radius-md);
+  background: var(--color-raised);
 }
 
 .block {
@@ -16,15 +16,17 @@
 }
 
 .tab {
-  display: grid;
-  place-items: center;
-  min-height: 3rem;
-  padding: 0 var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -39,8 +41,17 @@
 .tab[aria-selected='true'],
 .tab[aria-current='page'] {
   background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-primary);
+  font-weight: 600;
   box-shadow: 0 1px 2px rgb(48 39 31 / 0.08);
+}
+
+/* The number of items in a tab. */
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 [data-theme='dark'] .tab[aria-selected='true'],

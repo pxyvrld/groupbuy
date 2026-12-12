@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Lock, Plus } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
@@ -110,7 +110,10 @@ export function StepTiers() {
         <div className={styles.tierRow}>
           <input className={filledInputClass} value="1" readOnly tabIndex={-1} aria-label="Cena bazowa od 1 osoby" />
           <input className={filledInputClass} value={basePrice} readOnly tabIndex={-1} aria-label="Cena bazowa" />
-          <span className={styles.tierNote}>cena bazowa</span>
+          <span className={styles.tierNote}>
+            <Lock size={14} aria-hidden="true" />
+            cena bazowa
+          </span>
         </div>
 
         {fields.map((field, i) => {
@@ -162,7 +165,7 @@ export function StepTiers() {
           onClick={() => append({ minParticipants: '', unitPrice: '' })}
           disabled={fields.length >= MAX_TIERS}
         >
-          <Plus size={18} aria-hidden="true" />
+          <Plus size={16} aria-hidden="true" />
           Dodaj próg
         </button>
         {fields.length >= MAX_TIERS && <p className={styles.hint}>Kampania może mieć najwyżej {MAX_TIERS} progów.</p>}

@@ -216,6 +216,7 @@ Jedno uczestnictwo = jedna sztuka towaru (brak pola `quantity`).
 | POST | `/api/campaigns/{id}/participations/{pid}/picked-up` | autor | Oznaczenie odbioru (kampania w stanie CLOSED, uczestnictwo `ACTIVE`); 404 `NOT_FOUND`, gdy uczestnictwo nie należy do kampanii; 409 `CAMPAIGN_NOT_CLOSED`, `PARTICIPATION_NOT_ACTIVE` | 200 `ParticipantDto` |
 | GET | `/api/me/participations` | zalogowany | Moje kampanie (uczestnik), uczestnictwa we wszystkich statusach (także `CANCELLED`), także zakończone kampanie; malejąco wg `joinedAt` | 200 `Page<ParticipationDto>` |
 | GET | `/api/me/campaigns` | zalogowany | Moje kampanie (organizator), wszystkie statusy; malejąco wg daty utworzenia | 200 `Page<CampaignSummaryDto>` (`distanceKm` = `null`) |
+| GET | `/api/me/savings` | zalogowany | Oszczędność wywołującego w zakończonych kampaniach (D38) | 200 `SavingsDto` |
 
 Dołączenie sprawdza kolejno: stan kampanii (`CAMPAIGN_NOT_ACTIVE`), termin (`DEADLINE_PASSED`),
 aktywne uczestnictwo (`ALREADY_JOINED`), wolne miejsca (`CAMPAIGN_FULL`); rezygnacja: stan, termin,
@@ -248,17 +249,17 @@ Parametry `GET /api/me/participations` i `GET /api/me/campaigns`: `page` (od 0, 
 | `pickup` | `{ lat, lng, address }` | Punkt odbioru |
 | `distanceKm` | double \| null | Odległość od punktu wyszukiwania w km, bez zaokrąglenia (tylko `/nearby`) |
 | `status` | enum | `CampaignStatus` |
+| `createdAt` | datetime | Data utworzenia (plakietka „Nowa”, D37) |
 
 ### `CampaignDetailsDto` (szczegóły, wynik operacji organizatora)
 
-Wszystkie pola `CampaignSummaryDto` bez `distanceKm` (w tym `basePrice`, `priceTiers`, `nextTier`
-i `pickupTime`), oraz:
+Wszystkie pola `CampaignSummaryDto` bez `distanceKm` (w tym `basePrice`, `priceTiers`, `nextTier`,
+`pickupTime` i `createdAt`), oraz:
 
 | Pole | Typ | Opis |
 |---|---|---|
 | `description` | string \| null | Opis |
 | `organizer` | `{ id, displayName }` | Organizator |
-| `createdAt` | datetime | Data utworzenia |
 | `version` | long | Wersja do blokady optymistycznej przy edycji (D05) |
 | `myParticipationStatus` | enum \| null | Status uczestnictwa wywołującego: `ACTIVE`, `CANCELLED`, `PICKED_UP`; `null` dla gościa i użytkownika bez uczestnictwa (D25) |
 | `isOrganizer` | boolean | `true`, gdy wywołujący jest autorem kampanii (frontend pokazuje „Edytuj” i „Anuluj kampanię”); `false` dla gościa (D25) |
@@ -288,4 +289,5 @@ i `pickupTime`), oraz:
 | `UserDto` | `id`, `email`, `displayName`, `createdAt` |
 | `TokenDto` | `token`, `expiresIn` (sekundy, 3600) |
 | `ParticipantDto` | `participationId`, `userId`, `displayName`, `status`, `joinedAt` |
+| `SavingsDto` | `totalSaved` (decimal, zł, 2 miejsca po przecinku), `campaignsCount` (int): suma `basePrice` − cena końcowa po uczestnictwach `ACTIVE` i `PICKED_UP` w kampaniach CLOSED i COMPLETED oraz ich liczba, także z oszczędnością 0 (D38) |
 | `Page<T>` | `content: T[]`, `page`, `size`, `totalElements` |

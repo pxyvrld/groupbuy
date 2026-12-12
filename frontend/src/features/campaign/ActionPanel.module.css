@@ -1,6 +1,6 @@
 .panel {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .note {
@@ -13,8 +13,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: 650;
+  font-size: var(--text-base);
+  font-weight: 600;
 }
 
 .state[data-tone='success'] svg {
@@ -27,5 +27,57 @@
 
 .organizer {
   display: grid;
+  gap: var(--space-2);
+}
+
+/* After joining: the news, what is missing, and the invitation as the next step. */
+.joined {
+  display: grid;
   gap: var(--space-3);
+  justify-items: stretch;
+}
+
+.joinedTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.joinedTitle:focus {
+  outline: none;
+}
+
+.joinedTitle svg {
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+.joinedDetail {
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.joined > button:last-child {
+  justify-self: center;
+}
+
+.copyLabel {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.copyField {
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
 }

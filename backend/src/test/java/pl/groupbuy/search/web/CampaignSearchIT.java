@@ -153,6 +153,7 @@ class CampaignSearchIT extends IntegrationTest {
                 .andExpect(jsonPath("$.content[0].pickup.lng").value(closeTo(LNG, 1e-9)))
                 .andExpect(jsonPath("$.content[0].pickup.address").value("ul. Testowa 1, Kraków"))
                 .andExpect(jsonPath("$.content[0].status").value("OPEN"))
+                .andExpect(jsonPath("$.content[0].createdAt").value(NOW.minus(4, ChronoUnit.DAYS).toString()))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(20))
                 .andExpect(jsonPath("$.totalElements").value(1));

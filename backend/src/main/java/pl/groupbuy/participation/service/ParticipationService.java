@@ -1,6 +1,7 @@
 package pl.groupbuy.participation.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -22,6 +23,7 @@ import pl.groupbuy.auth.service.AuthService;
 import pl.groupbuy.campaign.persistence.Campaign;
 import pl.groupbuy.campaign.persistence.CampaignRepository;
 import pl.groupbuy.campaign.persistence.CampaignRuleException;
+import pl.groupbuy.campaign.persistence.CampaignStatus;
 import pl.groupbuy.campaign.persistence.PriceTier;
 import pl.groupbuy.campaign.persistence.PriceTierRepository;
 import pl.groupbuy.campaign.service.CampaignNotFoundException;
@@ -33,6 +35,7 @@ import pl.groupbuy.participation.persistence.ParticipationRepository;
 import pl.groupbuy.participation.persistence.ParticipationStatus;
 import pl.groupbuy.participation.web.ParticipantDto;
 import pl.groupbuy.participation.web.ParticipationDto;
+import pl.groupbuy.participation.web.SavingsDto;
 
 /**
  * Joining, leaving and pick-up (diagrams 03b, 06b). The rules are in {@link Campaign} and
@@ -45,6 +48,9 @@ public class ParticipationService {
     /** Participations counted in {@code participant_count} (D23); shown on the organizer's list. */
     private static final Set<ParticipationStatus> COUNTED =
             EnumSet.of(ParticipationStatus.ACTIVE, ParticipationStatus.PICKED_UP);
+
+    /** Campaigns whose collection is over and whose price is final (D38). */
+    private static final Set<CampaignStatus> FINISHED = EnumSet.of(CampaignStatus.CLOSED, CampaignStatus.COMPLETED);
 
     private final CampaignRepository campaigns;
     private final ParticipationRepository participations;
@@ -153,6 +159,25 @@ public class ParticipationService {
                         priceOf(participation.getCampaign(), tiers)))
                 .toList();
         return new PageDto<>(content, page, size, result.getTotalElements());
+    }
+
+    /**
+     * What the caller saved (D38): for every ACTIVE or PICKED_UP participation in a CLOSED or
+     * COMPLETED campaign, the base price minus the final price (one unit, D19). The count does not
+     * change after closing, so the price by the tiers reached is final. Resignations, cancelled
+     * campaigns and campaigns still collecting are left out. Tiers come from one query (D15).
+     */
+    @Transactional(readOnly = true)
+    public SavingsDto mySavings(UUID userId) {
+        List<Participation> counted =
+                participations.findByUserIdAndStatusInAndCampaignStatusIn(userId, COUNTED, FINISHED);
+        Map<UUID, List<PriceTier>> tiers = tiersOf(counted);
+        BigDecimal total = counted.stream()
+                .map(Participation::getCampaign)
+                .map(campaign -> campaign.getBasePrice().subtract(priceOf(campaign, tiers)))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        return new SavingsDto(total, counted.size());
     }
 
     private Map<UUID, List<PriceTier>> tiersOf(List<Participation> page) {

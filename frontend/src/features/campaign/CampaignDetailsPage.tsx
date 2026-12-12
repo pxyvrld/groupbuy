@@ -1,4 +1,4 @@
-import { ChevronLeft, ImageIcon } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 
@@ -6,41 +6,39 @@ import { useCampaign } from '../../api/campaigns';
 import { ApiError } from '../../api/client';
 import type { CampaignDetails } from '../../api/types';
 import { messageFor } from '../../i18n/errors';
-import { CATEGORY_ICONS, CATEGORY_LABELS } from '../../lib/categories';
-import { formatDeadline, formatDistance, formatPickupTime, formatPrice, formatTimeLeft } from '../../lib/format';
+import { CATEGORY_LABELS } from '../../lib/categories';
+import { endsWithinDay, formatDeadline, formatDistance, formatPickupTime, formatPrice, formatTimeLeft } from '../../lib/format';
 import { initials } from '../../lib/initials';
+import { savingText } from '../../lib/savings';
 import { useNow } from '../../lib/useDebounced';
 import { useLocationChoice } from '../../location/LocationContext';
 import { distanceKm } from '../../location/storage';
 import { Badge, PaymentBadge } from '../../ui/Badge';
 import { buttonClass } from '../../ui/button';
+import { Illustration } from '../../ui/Illustration';
 import { Notice } from '../../ui/Notice';
+import { PriceTag } from '../../ui/PriceTag';
 import { ActionPanel } from './ActionPanel';
 import { deadlinePassed } from './actions';
 import styles from './CampaignDetailsPage.module.css';
 import { PickupMiniMap } from './PickupMiniMap';
 import { PriceTiers } from './PriceTiers';
 
+/** The product photo; without one (or when it fails to load) the page starts with the title. */
 function Hero({ campaign }: { campaign: CampaignDetails }) {
   const [broken, setBroken] = useState(false);
-  const Icon = campaign.imageUrl ? ImageIcon : CATEGORY_ICONS[campaign.category];
-  if (campaign.imageUrl && !broken) {
-    return (
-      <div className={styles.hero}>
-        <img
-          src={campaign.imageUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          className={styles.heroImage}
-          onError={() => setBroken(true)}
-        />
-      </div>
-    );
+  if (!campaign.imageUrl || broken) {
+    return null;
   }
   return (
-    <div className={styles.hero} data-empty>
-      <Icon size={56} strokeWidth={1.4} aria-hidden="true" />
-      <span>{campaign.imageUrl ? 'Nie udało się wczytać zdjęcia produktu' : 'Organizator nie dodał zdjęcia'}</span>
+    <div className={styles.hero}>
+      <img
+        src={campaign.imageUrl}
+        alt=""
+        referrerPolicy="no-referrer"
+        className={styles.heroImage}
+        onError={() => setBroken(true)}
+      />
     </div>
   );
 }
@@ -52,12 +50,18 @@ function StatusBadges({ campaign, now }: { campaign: CampaignDetails; now: Date 
     <div className={styles.badges}>
       <Badge tone="neutral">{CATEGORY_LABELS[campaign.category]}</Badge>
       {campaign.status === 'CANCELLED' && <Badge tone="danger">Anulowana</Badge>}
-      {campaign.status === 'CLOSED' && <Badge tone="highlight">Zbiórka zamknięta, czas na odbiór</Badge>}
+      {campaign.status === 'CLOSED' && <Badge tone="status">Zbiórka zamknięta, czas na odbiór</Badge>}
       {campaign.status === 'COMPLETED' && <Badge tone="success">Zrealizowana</Badge>}
       {active && campaign.participantCount >= campaign.minParticipants && (
-        <Badge tone="highlight">Próg minimalny osiągnięty</Badge>
+        <Badge tone="success">Próg minimalny osiągnięty</Badge>
       )}
-      {active && <Badge tone="accent">Do końca: {formatTimeLeft(campaign.deadline, now)}</Badge>}
+      {active && (
+        <Badge tone={endsWithinDay(campaign.deadline, now) ? 'danger' : 'status'}>
+          <span>
+            Do końca <span className="num">{formatTimeLeft(campaign.deadline, now)}</span>
+          </span>
+        </Badge>
+      )}
     </div>
   );
 }
@@ -84,6 +88,7 @@ export function CampaignDetailsPage() {
       <div className={styles.page}>
         <Notice
           role="alert"
+          illustration={notFound ? <Illustration kind="notFound" /> : undefined}
           title={notFound ? 'Nie ma takiej kampanii' : 'Nie udało się wczytać kampanii'}
           actions={
             <>
@@ -107,12 +112,13 @@ export function CampaignDetailsPage() {
   const campaign = query.data;
   const distance = place ? distanceKm(place, campaign.pickup) : null;
   const cheaper = campaign.currentUnitPrice < campaign.basePrice;
+  const saving = savingText(campaign.basePrice, campaign.currentUnitPrice);
   const ended = deadlinePassed(campaign.deadline, now) || !['OPEN', 'THRESHOLD_REACHED'].includes(campaign.status);
 
   return (
     <article className={styles.page}>
       <Link to="/campaigns" className={styles.back}>
-        <ChevronLeft size={20} aria-hidden="true" />
+        <ChevronLeft size={16} aria-hidden="true" />
         Wróć do mapy
       </Link>
 
@@ -127,7 +133,12 @@ export function CampaignDetailsPage() {
             <h1 className={styles.title}>{campaign.title}</h1>
             <p className={styles.byline}>
               Organizator: <strong>{campaign.organizer.displayName}</strong>
-              {distance !== null && <> · {formatDistance(distance)} od Ciebie</>}
+              {distance !== null && (
+                <>
+                  {' · '}
+                  <span className="num">{formatDistance(distance)}</span> od Ciebie
+                </>
+              )}
             </p>
             {campaign.description && <p className={styles.description}>{campaign.description}</p>}
           </header>
@@ -143,16 +154,20 @@ export function CampaignDetailsPage() {
               {campaign.status === 'CLOSED' || campaign.status === 'COMPLETED' ? 'Cena końcowa' : 'Twoja cena teraz'}
             </p>
             <p className={styles.price}>
-              <span className={styles.priceValue}>{formatPrice(campaign.currentUnitPrice)}</span>
+              <PriceTag size="lg" unit="/szt.">
+                {formatPrice(campaign.currentUnitPrice)}
+              </PriceTag>
               {cheaper && (
-                <s className={styles.basePrice}>
+                <s className={`${styles.basePrice} num`}>
                   <span className="visually-hidden">Cena bazowa: </span>
                   {formatPrice(campaign.basePrice)}
                 </s>
               )}
             </p>
+            {saving && <p className={`${styles.saving} num`}>{saving}</p>}
             <p className={styles.deadline}>
-              {ended ? 'Zbiórka zakończyła się' : 'Zbiórka kończy się'} w {formatDeadline(campaign.deadline)}
+              {ended ? 'Zbiórka zakończyła się' : 'Zbiórka kończy się'} w{' '}
+              <span className="num">{formatDeadline(campaign.deadline)}</span>
             </p>
             <ActionPanel campaign={campaign} now={now} />
           </section>
@@ -168,7 +183,7 @@ export function CampaignDetailsPage() {
                 Punkt odbioru
               </h2>
               <p>{campaign.pickup.address}</p>
-              <p className={styles.muted}>{formatPickupTime(campaign.pickupTime)}</p>
+              <p className={`${styles.muted} num`}>{formatPickupTime(campaign.pickupTime)}</p>
               <p>
                 <PaymentBadge long />
               </p>

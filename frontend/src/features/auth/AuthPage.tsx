@@ -1,16 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronLeft, ShoppingBag } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useLogin, useRegister } from '../../api/auth';
 import { ApiError } from '../../api/client';
-import { sessionExpired } from '../../api/token';
+import { sessionExpired, withoutReason } from '../../auth/redirect';
 import { messageFor } from '../../i18n/errors';
 import { serverFieldErrors } from '../../lib/serverErrors';
 import { useTheme } from '../../theme/theme';
 import { buttonClass } from '../../ui/button';
+import { Logo } from '../../ui/Logo';
 import { Field } from '../../ui/Field';
 import { inputClass } from '../../ui/inputClasses';
 import { InlineMessage } from '../../ui/Notice';
@@ -139,20 +140,29 @@ function RegisterForm() {
 /** Login and registration (UC01, UC02; mockup mobile-login): one page with two tabs. */
 export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const [, toggleTheme] = useTheme();
-  // Read once: the note explains why the user is here, it does not follow later changes.
-  const [expired] = useState(sessionExpired);
+  // Read once: the note explains why the user is here, it does not follow later changes. Each tab
+  // is its own instance (keyed routes), so going to registration and back does not show it again.
+  const [expired] = useState(() => sessionExpired(location.state));
+
+  // The note is shown once: the reason leaves the history entry, so a reload does not bring it back.
+  useEffect(() => {
+    if (sessionExpired(location.state)) {
+      void navigate(location.pathname + location.search, { replace: true, state: withoutReason(location.state) });
+    }
+  }, [location, navigate]);
 
   return (
     <section className={styles.page}>
       <Link to="/campaigns" className={styles.back}>
-        <ChevronLeft size={20} aria-hidden="true" />
+        <ChevronLeft size={16} aria-hidden="true" />
         Wróć do mapy
       </Link>
 
-      <span className={styles.tile} aria-hidden="true">
-        <ShoppingBag size={30} strokeWidth={2} />
-      </span>
+      <p className={styles.brand}>
+        <Logo />
+      </p>
       <h1 className={styles.title}>Kupujcie razem, odbierajcie po sąsiedzku</h1>
       <p className={styles.lead}>
         Przeglądać kampanie możesz bez konta. Konto jest potrzebne, żeby dołączyć albo założyć własną.

@@ -12,21 +12,21 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-10) var(--space-8) var(--space-8);
+  padding: var(--space-8) var(--space-8) var(--space-8);
   border-right: 1px solid var(--color-border);
   scrollbar-gutter: stable;
 }
 
 .intro {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .title {
-  font-size: 2.375rem;
+  font-size: var(--text-3xl);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
@@ -34,36 +34,34 @@
 .lead {
   max-width: 44ch;
   color: var(--color-text-muted);
-  font-size: var(--text-lg);
-  line-height: 1.4;
+  font-size: var(--text-md);
+  line-height: 1.45;
 }
 
+/* The number of results and their order, over the list: a hairline sets them apart from the filters. */
 .resultsHeader {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-top: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
 }
 
 .count {
-  flex-shrink: 0;
-  font-size: 1.0625rem;
-  font-weight: 650;
+  min-width: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
-.from {
-  min-width: 0;
-  color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sort {
+  flex-shrink: 0;
 }
 
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -126,10 +124,6 @@
   .title {
     font-size: var(--text-2xl);
   }
-
-  .lead {
-    font-size: var(--text-base);
-  }
 }
 
 /* ---- Phone (mockup mobile-map): map or list, location and filters on top ---- */
@@ -143,6 +137,8 @@
 
   .phoneBar {
     display: grid;
+    /* One track no wider than the screen, so the location label shortens instead. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-3);
@@ -160,15 +156,23 @@
     width: 100%;
   }
 
+  .phoneHome,
   .phoneLocation,
   .filtersButton {
     display: flex;
     align-items: center;
-    height: 3.5rem;
+    height: var(--control-lg);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
     box-shadow: var(--shadow-float);
+  }
+
+  /* The phone has no header: the mark opens the bar, in a tile like the filters button. */
+  .phoneHome {
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--control-lg);
   }
 
   .phoneLocation {
@@ -186,7 +190,7 @@
   .phoneLocationLabel {
     flex: 1;
     min-width: 0;
-    font-weight: 650;
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -195,17 +199,18 @@
 
   .radiusBadge {
     flex-shrink: 0;
-    padding: 0.125rem var(--space-3);
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
     background: var(--color-highlight);
     color: var(--color-on-highlight);
-    font-weight: 700;
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
   .filtersButton {
     position: relative;
     justify-content: center;
-    width: 3.5rem;
+    width: var(--control-lg);
     flex-shrink: 0;
   }
 
@@ -224,19 +229,19 @@
     gap: var(--space-1);
     padding: var(--space-1);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background: var(--color-surface);
     box-shadow: var(--shadow-float);
   }
 
   .viewSwitch button {
     min-width: 5.5rem;
-    height: 2.5rem;
+    height: var(--control-md);
     padding: 0 var(--space-5);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: none;
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-weight: 600;
     color: var(--color-text-muted);
   }
@@ -255,8 +260,13 @@
 
   .intro,
   .panelFilters,
-  .from {
+  .sort {
     display: none;
+  }
+
+  .resultsHeader {
+    padding-top: 0;
+    border-top: 0;
   }
 
   .page[data-view='map'] .panel {
@@ -300,8 +310,8 @@
   }
 
   .phoneSheetCount {
-    font-size: var(--text-lg);
-    font-weight: 650;
+    font-size: var(--text-base);
+    font-weight: 600;
   }
 
   .phoneSheetLink {

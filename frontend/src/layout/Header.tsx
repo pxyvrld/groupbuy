@@ -9,15 +9,13 @@ import { initials } from '../lib/initials';
 import { ApproximateNotice } from '../location/ApproximateNotice';
 import { useLocationChoice } from '../location/LocationContext';
 import { useTheme } from '../theme/theme';
+import { Logo } from '../ui/Logo';
 import styles from './Header.module.css';
 
-export function Logo() {
+function HomeLink() {
   return (
     <Link to="/campaigns" className={styles.logo} aria-label="groupbuy, strona główna">
-      <span className={styles.logoTile} aria-hidden="true">
-        <ShoppingBag size={20} strokeWidth={2.2} />
-      </span>
-      <span className={styles.logoText}>groupbuy</span>
+      <Logo wordmark="wide" />
     </Link>
   );
 }
@@ -32,7 +30,7 @@ function ThemeButton() {
       aria-label={theme === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
       title={theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw'}
     >
-      {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+      {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>
   );
 }
@@ -78,6 +76,7 @@ function AccountMenu({ user }: { user: User }) {
           <p className={styles.menuName}>{user.displayName}</p>
           <p className={styles.menuEmail}>{user.email}</p>
           <Link to="/dashboard" className={styles.menuItem} onClick={() => setOpen(false)}>
+            <ShoppingBag size={16} aria-hidden="true" />
             Moje kampanie
           </Link>
           <button
@@ -88,7 +87,7 @@ function AccountMenu({ user }: { user: User }) {
               logout();
             }}
           >
-            <LogOut size={18} aria-hidden="true" />
+            <LogOut size={16} aria-hidden="true" />
             Wyloguj się
           </button>
         </div>
@@ -101,7 +100,7 @@ function AccountMenu({ user }: { user: User }) {
 function FormHeader({ cancelTo }: { cancelTo: string }) {
   return (
     <header className={styles.header}>
-      <Logo />
+      <HomeLink />
       <div className={styles.actions}>
         <ThemeButton />
         <Link to={cancelTo} className={styles.cancel}>
@@ -117,6 +116,7 @@ export function Header() {
   const me = useMe();
   const creating = useMatch('/create');
   const editing = useMatch('/campaign/:id/edit');
+  const details = useMatch('/campaign/:id');
 
   if (creating) {
     return <FormHeader cancelTo="/campaigns" />;
@@ -127,7 +127,7 @@ export function Header() {
 
   return (
     <header className={styles.header}>
-      <Logo />
+      <HomeLink />
 
       <nav className={styles.nav} aria-label="Główna nawigacja">
         <NavLink to="/campaigns" className={({ isActive }) => (isActive ? `${styles.navLink} ${styles.active}` : styles.navLink)}>
@@ -141,7 +141,7 @@ export function Header() {
       <div className={styles.actions}>
         <div className={styles.locationWrap}>
           <button type="button" className={styles.locationButton} onClick={openDialog}>
-            <MapPin size={20} aria-hidden="true" />
+            <MapPin size={18} aria-hidden="true" />
             <span className={styles.locationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>
             {place && <span className={styles.change}>· zmień</span>}
           </button>
@@ -150,8 +150,8 @@ export function Header() {
 
         <ThemeButton />
 
-        <Link to="/create" className={styles.create}>
-          <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
+        <Link to="/create" className={details ? `${styles.create} ${styles.createQuiet}` : styles.create}>
+          <Plus size={18} aria-hidden="true" />
           <span className={styles.createLabel}>Utwórz kampanię</span>
         </Link>
 
