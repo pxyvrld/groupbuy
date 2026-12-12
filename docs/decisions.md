@@ -505,7 +505,7 @@ Organizator wgrywa zdjęcie w kreatorze (`POST /api/images`), a kampania wskazuj
 `imageId`. Szczegóły kontraktu są w `api.md` (sekcja „Zdjęcia”).
 
 - **Przechowywanie:** pliki na dysku w katalogu z konfiguracji (`groupbuy.images.dir`, zmienna
-  `IMAGES_DIR`; w Dockerze wolumen dodany w PR z wdrożeniem), w bazie tylko wiersz `images`
+  `IMAGES_DIR`; w Dockerze wolumen `images`, D42), w bazie tylko wiersz `images`
   (`id`, `owner_id`, `created_at`). Nazwy plików to `{id}.jpg` i `{id}-thumb.jpg`, gdzie `id` to
   UUID nadany przez serwer; nazwa pliku od użytkownika nigdzie nie trafia. Plik jest zapisywany
   obok docelowego i przenoszony atomowo. Wiersz powstaje przed zapisem plików, a jeśli zapis się
@@ -581,3 +581,70 @@ byłby wygodny, ale Java2D wystarcza do skalowania, a orientację i tak trzeba c
 i WebP. Format wynikowy to JPEG, bo w czystej Javie nie ma dojrzałego kodera WebP (TwelveMonkeys
 tylko odczytuje WebP), a JPEG wyświetla każda przeglądarka; przy 1200 px różnica rozmiaru jest
 niewielka.
+
+## D42. Uruchomienie w Docker Compose
+
+Całość startuje poleceniem `docker compose up --build` (NFR05) z trzech kontenerów: `db`
+(PostGIS), `backend` i `frontend` (nginx, D12).
+
+- **Porty:** na zewnątrz tylko `frontend` (`8080:80`, aplikacja pod <http://localhost:8080>).
+  Baza i backend są dostępne wyłącznie w sieci compose. Do rozwoju lokalnego (backend z Mavena)
+  port bazy `127.0.0.1:5432` dodaje osobny plik `docker-compose.dev.yml`, łączony jawnie:
+  `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db`.
+- **Konfiguracja:** wyłącznie przez zmienne środowiskowe (`DB_HOST`, `POSTGRES_*`, `JWT_SECRET`,
+  `IMAGES_DIR`, `SPRING_PROFILES_ACTIVE`) z pliku `.env`. `JWT_SECRET` nie ma wartości domyślnej:
+  bez niego `docker compose` kończy się komunikatem (zgodnie z D30); `.env.example` podaje polecenie
+  do wygenerowania klucza.
+- **Obrazy:** backend budowany wieloetapowo (Maven na JDK 21, potem sam jar na JRE 21), uruchamiany
+  przez użytkownika systemowego `app` bez uprawnień roota; frontend budowany na Node 24 i serwowany
+  przez nginx. Testy nie są uruchamiane przy budowaniu obrazu (wymagają Dockera); uruchamia je CI.
+- **Wolumeny:** `db-data` (dane bazy) i `images` (pliki zdjęć, `/data/images`, D39). Katalog
+  w obrazie należy do użytkownika `app`, a nowy nazwany wolumen przejmuje jego właściciela.
+- **Kolejność startu i stan:** healthchecki `pg_isready` (db), `/actuator/health/readiness`
+  (backend, Spring Boot Actuator z wystawionym tylko endpointem `health` bez szczegółów) i pobranie
+  strony przez nginx (frontend); każdy kontener czeka na zdrowy poprzedni (`depends_on`
+  z `service_healthy`). Gotowość backendu przychodzi po wykonaniu `ApplicationRunner`, więc
+  frontend startuje dopiero po wczytaniu danych demo (D43). nginx przekazuje tylko `/api`, więc
+  `/actuator` nie jest dostępny spoza sieci compose.
+- **nginx:** `client_max_body_size 6m` równy limitowi żądania w Springu (wgrywanie zdjęcia, D39;
+  413 z nginx frontend pokazuje jako `IMAGE_TOO_LARGE`), fallback SPA na `index.html`,
+  `Cache-Control` `immutable` na rok dla plików z hashem w `/assets/`, `no-cache` dla `index.html`
+  i manifestu (`application/manifest+json`), jeden dzień dla ikon. Adres kontenera `backend` jest
+  ustalany przez DNS Dockera przy żądaniach (`resolver`), więc restart backendu nie psuje proxy.
+
+*Uzasadnienie:* jeden opublikowany port to jedno miejsce wejścia, jak przy wdrożeniu za reverse
+proxy (D12); wystawiona baza byłaby zbędną powierzchnią ataku. Plik `docker-compose.override.yml`
+nie nadaje się do rozwoju, bo compose wczytuje go automatycznie i zwykłe `docker compose up`
+wystawiłoby bazę. Domyślny sekret w compose dawałby uruchomienie bez kroku konfiguracji, ale każda
+instalacja podpisywałaby tokeny tym samym, publicznie znanym kluczem. Aplikacja bez roota ogranicza
+skutki ewentualnej luki (np. w dekodowaniu obrazów, D41). Healthcheck przez Actuator sprawdza też
+połączenie z bazą, a sama dostępność portu nie mówi, czy aplikacja wstała; publiczny endpoint API
+w tej roli obciążałby bazę zapytaniem wyszukiwania.
+
+## D43. Dane demonstracyjne
+
+Profil Springa `demo` (domyślny w `docker-compose.yml`) wstawia przy starcie dane do prezentacji,
+tylko gdy w bazie nie ma żadnego konta; restart zachowuje istniejące dane. Odświeżenie danych:
+`docker compose down -v`.
+
+- **Konta:** trzy konta do logowania (organizatorka, uczestnik, druga uczestniczka; hasła
+  w README) i 15 kont w tle z losowymi hasłami, które tylko uczestniczą i organizują.
+- **Kampanie:** 30 kampanii w różnych dzielnicach Krakowa, wszystkie kategorie, 1–3 progi.
+  Terminy, odbiory i daty utworzenia są liczone względem chwili wstawienia danych, więc demo nie
+  wygasa z kalendarzem. Wśród nich są kampanie z odznakami z D37 („Prawie próg”, „Ostatnia doba”,
+  „Nowa”), kampania z osiągniętym ostatnim progiem oraz po jednej `CLOSED`, `COMPLETED`
+  i `CANCELLED` organizatorki demo, w których uczestnik demo ma oszczędność (D38).
+- **Spójność:** wszystko powstaje w jednej transakcji kodem domeny, bez SQL: konta przez
+  `AuthService.register`, kampanie konstruktorem `Campaign` (niezmienniki 03a), uczestnictwa
+  i przejścia stanów operacjami `join`, `closeAfterDeadline`, `complete`, `markPickedUp`
+  z jawną chwilą (kampanie zakończone wymagają dołączeń w przeszłości, a serwisy zawsze biorą
+  bieżący czas, D11). `participant_count` jest więc zgodny z uczestnictwami (D23).
+- **Zdjęcia:** 14 zdjęć z Unsplash (licencja Unsplash, `docs/demo-photos.md`), w repozytorium
+  zmniejszonych do 1200 px bez metadanych; przy starcie przechodzą przez `ImageService`, jak
+  zwykłe wgranie (D40), i trafiają na wolumen `images`.
+
+*Uzasadnienie:* prezentacja i ocena pracy wymagają danych, które pokazują wszystkie stany i
+ekrany bez ręcznego przygotowania. Wstawianie tylko do pustej bazy nie nadpisuje danych
+użytkownika, a profil oddziela dane demo od zwykłego uruchomienia (puste
+`SPRING_PROFILES_ACTIVE`). Ścieżka przez kod domeny zamiast skryptu SQL sprawdza dane tymi samymi
+regułami co aplikacja; skrypt SQL musiałby powielać licznik, stany i przetwarzanie zdjęć.

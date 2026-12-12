@@ -9,46 +9,80 @@ część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 ## Status
 
 W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
-decyzje projektowe), szkielet backendu (Spring Boot 4.1, schemat bazy, obsługa błędów, CI),
-uwierzytelnianie (rejestracja, logowanie, JWT), kampanie z progami cenowymi (tworzenie, edycja,
-anulowanie), wyszukiwanie kampanii w promieniu (PostGIS), udział w kampaniach oraz baza
-frontendu z ekranem „Kampanie w okolicy”. Pozostałe ekrany i pomiary w przygotowaniu.
+decyzje projektowe), backend (Spring Boot 4.1: uwierzytelnianie JWT, kampanie z progami cenowymi,
+wyszukiwanie w promieniu z PostGIS, udział w kampaniach, zdjęcia kampanii), frontend (wyszukiwanie
+z mapą, szczegóły, kreator kampanii, moje kampanie) i wdrożenie w Docker Compose z danymi
+demonstracyjnymi. Pomiary wydajności w przygotowaniu.
 
-## Uruchomienie (backend)
+## Wymagania
 
-Wymagania: Java 21, Docker Desktop. Polecenia w PowerShell, z katalogu głównego repozytorium.
+- Uruchomienie: Docker Desktop (Docker Compose v2).
+- Rozwój lokalny: dodatkowo Java 21 i Node.js 24.
+
+Polecenia w PowerShell, z katalogu głównego repozytorium.
+
+## Uruchomienie
+
+Jednorazowo plik `.env` z kluczem do podpisywania tokenów JWT (D30, D42):
 
 ```powershell
-Copy-Item .env.example .env          # jednorazowo; wartości domyślne pasują do backendu
-docker compose up -d db              # PostgreSQL 16 + PostGIS na 127.0.0.1:5432
-docker compose ps                    # usługa db powinna mieć status (healthy)
-
-cd backend
-./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"   # migracje Flyway, API na http://localhost:8080
+Copy-Item .env.example .env
+$b = [byte[]]::new(32); [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+# wklej wynik w .env po JWT_SECRET=
 ```
 
-Profil `dev` ma domyślny sekret do podpisywania tokenów JWT. Bez tego profilu trzeba ustawić zmienną
-`JWT_SECRET` (klucz w Base64, min. 256 bitów, np. `openssl rand -base64 32`); bez niej aplikacja
-nie wystartuje (D30).
+Start całości (baza, backend, frontend z nginx):
+
+```powershell
+docker compose up --build
+```
+
+Aplikacja: <http://localhost:8080>. Na zewnątrz jest wystawiony tylko ten port; baza i backend są
+dostępne wyłącznie w sieci Dockera, a nginx przekazuje do backendu zapytania `/api`. Pierwszy start
+trwa kilka minut (budowanie obrazów); kolejne kilkanaście sekund.
+
+Domyślnie działa profil `demo` (D43): przy pierwszym starcie do pustej bazy trafia 30 kampanii
+w Krakowie (ze zdjęciami, w różnych stanach) i konta demo:
+
+| Konto | E-mail | Hasło |
+|---|---|---|
+| Organizatorka (Ewa Kowalska) | `organizator@groupbuy.test` | `demo1234` |
+| Uczestnik (Tomasz Nowak) | `uczestnik@groupbuy.test` | `demo1234` |
+| Druga uczestniczka (Kasia Wiśniewska) | `uczestniczka@groupbuy.test` | `demo1234` |
+
+Organizatorka ma kampanie w każdym stanie (w tym zamkniętą do oznaczania odbiorów i zakończoną),
+uczestnik ma oszczędności z zakończonych zbiórek. Terminy są liczone od chwili wstawienia danych.
+Dane i zdjęcia zostają po restarcie (`docker compose down` + `up`) w wolumenach `groupbuy_db-data`
+i `groupbuy_images`. Świeże dane demo: `docker compose down -v`, potem `docker compose up`.
+Bez danych demo: w `.env` puste `SPRING_PROFILES_ACTIVE=`.
+
+Zdjęcia demo pochodzą z Unsplash (licencja Unsplash), szczegóły w
+[`docs/demo-photos.md`](docs/demo-photos.md).
+
+## Rozwój lokalny
+
+Baza w Dockerze z portem `127.0.0.1:5432` (plik `docker-compose.dev.yml`, używany razem
+z głównym; samo `docker compose up` bazy nie wystawia):
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+```
+
+Backend (migracje Flyway, API na <http://localhost:8080>; nie uruchamiaj równocześnie całego
+compose, bo frontend zajmuje ten sam port):
+
+```powershell
+cd backend
+./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+Profil `dev` ma domyślny sekret JWT; bez niego trzeba ustawić zmienną `JWT_SECRET` (D30). Profile
+można łączyć, np. `"-Dspring-boot.run.profiles=dev,demo"` wstawia dane demo do pustej bazy.
 
 Dokumentacja API: <http://localhost:8080/api/docs/ui> (Swagger UI), specyfikacja OpenAPI:
 <http://localhost:8080/api/docs>.
 
-Testy (jednostkowe i integracyjne na Testcontainers z obrazem `postgis/postgis:16-3.4`; wymagają
-działającego Dockera):
-
-```powershell
-cd backend
-./mvnw.cmd verify
-```
-
-Zatrzymanie bazy: `docker compose down` (dane zostają w wolumenie `groupbuy_db-data`;
-`docker compose down -v` usuwa je).
-
-## Uruchomienie (frontend)
-
-Wymagania: Node.js 24. Backend musi działać na <http://localhost:8080>: serwer Vite przekazuje
-do niego zapytania `/api`.
+Frontend (serwer Vite przekazuje `/api` do backendu na porcie 8080):
 
 ```powershell
 cd frontend
@@ -56,18 +90,24 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Pozostałe polecenia: `npm run lint`, `npm run typecheck`, `npm test` (Vitest), `npm run build`
-(wynik w `frontend/dist`).
+Testy i kontrola jakości:
 
-## Planowany stos
+```powershell
+cd backend; ./mvnw.cmd verify; cd ..    # JUnit + Testcontainers (postgis/postgis:16-3.4), wymaga Dockera
+cd frontend; npm run lint; npm run typecheck; npm test; npm run build; cd ..
+```
 
-- Backend: Java 21, Spring Boot (Web, Data JPA, Security, Validation), Hibernate Spatial + JTS,
-  Flyway, springdoc-openapi
+Zatrzymanie bazy: `docker compose down` (dane zostają w wolumenie; `docker compose down -v` je usuwa).
+
+## Stos
+
+- Backend: Java 21, Spring Boot (Web, Data JPA, Security, Validation, Actuator), Hibernate Spatial
+  + JTS, Flyway, springdoc-openapi
 - Baza danych: PostgreSQL 16 + PostGIS, `geography(Point,4326)`, indeks GiST
 - Frontend: React 19 + TypeScript + Vite, React Router, TanStack Query, react-leaflet,
   react-hook-form + zod
-- Testy: JUnit 5, AssertJ, Spring Boot Test, Testcontainers (PostGIS)
-- Uruchomienie: Docker Compose (nginx jako reverse proxy dla `/api`)
+- Testy: JUnit 5, AssertJ, Spring Boot Test, Testcontainers (PostGIS), Vitest
+- Uruchomienie: Docker Compose (nginx jako reverse proxy dla `/api`, wolumeny na dane bazy i zdjęcia)
 
 ## Dokumentacja (`docs/`)
 
@@ -77,6 +117,7 @@ docs/
   use-cases.md           przypadki użycia i scenariusze
   api.md                 kontrakt REST API
   decisions.md           decyzje projektowe (D01, D02, ...) z uzasadnieniem
+  demo-photos.md         źródło i licencja zdjęć danych demo
   context/
     thesis.md            kontekst pracy i części badawczej
     prototype-analysis.md  analiza wcześniejszego prototypu
