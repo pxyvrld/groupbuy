@@ -25,8 +25,16 @@ export function currentTheme(): Theme {
   return storedTheme() ?? (darkQuery().matches ? 'dark' : 'light');
 }
 
+/** Background of each theme (tokens.css), for the browser bar (`<meta name="theme-color">`). */
+const BAR_COLOURS: Record<Theme, string> = { light: '#FAF8F3', dark: '#241D17' };
+
+function show(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', BAR_COLOURS[theme]));
+}
+
 function apply(): void {
-  document.documentElement.dataset.theme = currentTheme();
+  show(currentTheme());
 }
 
 export function setTheme(theme: Theme): void {
@@ -34,7 +42,7 @@ export function setTheme(theme: Theme): void {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {
     // Not saved: the choice lasts until the page is reloaded.
-    document.documentElement.dataset.theme = theme;
+    show(theme);
     window.dispatchEvent(new Event(CHANGE_EVENT));
     return;
   }

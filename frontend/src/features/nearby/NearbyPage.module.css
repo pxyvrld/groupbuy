@@ -154,6 +154,7 @@
     width: 100%;
   }
 
+  .phoneHome,
   .phoneLocation,
   .filtersButton {
     display: flex;
@@ -163,6 +164,13 @@
     border-radius: var(--radius-md);
     background: var(--color-surface);
     box-shadow: var(--shadow-float);
+  }
+
+  /* The phone has no header: the mark opens the bar, in a tile like the filters button. */
+  .phoneHome {
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--control-lg);
   }
 
   .phoneLocation {

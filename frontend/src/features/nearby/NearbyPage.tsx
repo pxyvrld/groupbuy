@@ -1,6 +1,6 @@
 import { MapPin, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { useNearbyCampaigns, type NearbyParams } from '../../api/campaigns';
 import type { SortKey } from '../../api/types';
@@ -14,6 +14,7 @@ import { PHONE_QUERY, usePrefersReducedMotion, useMediaQuery } from '../../lib/u
 import { ApproximateNotice } from '../../location/ApproximateNotice';
 import { useLocationChoice } from '../../location/LocationContext';
 import { buttonClass } from '../../ui/button';
+import { LogoMark } from '../../ui/Logo';
 import { Notice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { CampaignCard, CompactCampaignCard } from './CampaignCard';
@@ -114,6 +115,9 @@ export function NearbyPage() {
       {/* Phone: location, filters and the map/list switch (mockup mobile-map). */}
       <div className={styles.phoneBar}>
         <div className={styles.phoneBarRow}>
+          <Link to="/campaigns" className={styles.phoneHome} aria-label="groupbuy, strona główna">
+            <LogoMark size={32} />
+          </Link>
           <button type="button" className={styles.phoneLocation} onClick={openDialog}>
             <MapPin size={18} aria-hidden="true" className={styles.phoneLocationIcon} />
             <span className={styles.phoneLocationLabel}>{place ? place.label : 'Wybierz lokalizację'}</span>

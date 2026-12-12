@@ -9,15 +9,13 @@ import { initials } from '../lib/initials';
 import { ApproximateNotice } from '../location/ApproximateNotice';
 import { useLocationChoice } from '../location/LocationContext';
 import { useTheme } from '../theme/theme';
+import { Logo } from '../ui/Logo';
 import styles from './Header.module.css';
 
-export function Logo() {
+function HomeLink() {
   return (
     <Link to="/campaigns" className={styles.logo} aria-label="groupbuy, strona główna">
-      <span className={styles.logoTile} aria-hidden="true">
-        <ShoppingBag size={20} />
-      </span>
-      <span className={styles.logoText}>groupbuy</span>
+      <Logo wordmark="wide" />
     </Link>
   );
 }
@@ -102,7 +100,7 @@ function AccountMenu({ user }: { user: User }) {
 function FormHeader({ cancelTo }: { cancelTo: string }) {
   return (
     <header className={styles.header}>
-      <Logo />
+      <HomeLink />
       <div className={styles.actions}>
         <ThemeButton />
         <Link to={cancelTo} className={styles.cancel}>
@@ -129,7 +127,7 @@ export function Header() {
 
   return (
     <header className={styles.header}>
-      <Logo />
+      <HomeLink />
 
       <nav className={styles.nav} aria-label="Główna nawigacja">
         <NavLink to="/campaigns" className={({ isActive }) => (isActive ? `${styles.navLink} ${styles.active}` : styles.navLink)}>

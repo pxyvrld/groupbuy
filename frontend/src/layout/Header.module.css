@@ -20,24 +20,6 @@
   border-radius: var(--radius-sm);
 }
 
-.logoTile {
-  display: grid;
-  place-items: center;
-  width: var(--control-md);
-  height: var(--control-md);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.logoText {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-
 .nav {
   display: flex;
   gap: var(--space-1);
@@ -282,10 +264,6 @@
 }
 
 @media (max-width: 1023px) {
-  .logoText {
-    display: none;
-  }
-
   /* Icon only; the label stays for screen readers. */
   .create {
     width: var(--control-md);

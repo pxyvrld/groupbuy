@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronLeft, ShoppingBag } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -11,6 +11,7 @@ import { messageFor } from '../../i18n/errors';
 import { serverFieldErrors } from '../../lib/serverErrors';
 import { useTheme } from '../../theme/theme';
 import { buttonClass } from '../../ui/button';
+import { Logo } from '../../ui/Logo';
 import { Field } from '../../ui/Field';
 import { inputClass } from '../../ui/inputClasses';
 import { InlineMessage } from '../../ui/Notice';
@@ -159,9 +160,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         Wróć do mapy
       </Link>
 
-      <span className={styles.tile} aria-hidden="true">
-        <ShoppingBag size={24} />
-      </span>
+      <p className={styles.brand}>
+        <Logo />
+      </p>
       <h1 className={styles.title}>Kupujcie razem, odbierajcie po sąsiedzku</h1>
       <p className={styles.lead}>
         Przeglądać kampanie możesz bez konta. Konto jest potrzebne, żeby dołączyć albo założyć własną.
