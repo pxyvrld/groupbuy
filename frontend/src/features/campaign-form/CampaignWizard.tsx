@@ -33,6 +33,7 @@ const STEPS = [
 ] as const;
 
 const LAST = STEPS.length - 1;
+const PHOTO_NOT_SENT = 'Zdjęcie nie zostało wysłane. Spróbuj ponownie albo usuń je, aby zapisać kampanię bez zdjęcia.';
 
 function Preview({ mode, localPhoto }: { mode: 'create' | 'edit'; localPhoto: string | null }) {
   const values = useWatch<CampaignFormValues>() as CampaignFormValues;
@@ -79,6 +80,7 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
   const upload = useImageUpload((image) => {
     form.setValue('image', image, { shouldDirty: true });
     form.clearErrors('image');
+    setSubmitError((current) => (current?.text === PHOTO_NOT_SENT ? null : current));
   });
   const image = useWatch({ control: form.control, name: 'image' });
 
@@ -98,6 +100,12 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
 
   const onValid = async (values: CampaignFormValues) => {
     setSubmitError(null);
+    // A photo the server did not take must not disappear silently: the campaign would be saved without it.
+    if (upload.state.status === 'failed') {
+      setSubmitError({ text: PHOTO_NOT_SENT, conflict: false });
+      goTo(0);
+      return;
+    }
     try {
       await onSubmit(values);
     } catch (error) {
