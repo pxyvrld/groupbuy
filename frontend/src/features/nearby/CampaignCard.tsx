@@ -15,8 +15,18 @@ import styles from './CampaignCard.module.css';
 const BADGE_TONES: Record<CampaignBadge, BadgeTone> = { almost: 'success', lastDay: 'danger', new: 'status' };
 
 /** The current price on its tag, and under it what buying together takes off the base price (D37). */
-function Price({ campaign, unit, preview = false }: { campaign: CampaignSummary; unit?: string; preview?: boolean }) {
-  const saving = savingText(campaign.basePrice, campaign.currentUnitPrice);
+function Price({
+  campaign,
+  unit,
+  preview = false,
+  withSaving = true,
+}: {
+  campaign: CampaignSummary;
+  unit?: string;
+  preview?: boolean;
+  withSaving?: boolean;
+}) {
+  const saving = withSaving ? savingText(campaign.basePrice, campaign.currentUnitPrice) : null;
   return (
     <p className={styles.price}>
       <span className="visually-hidden">Cena teraz: </span>
@@ -200,7 +210,8 @@ export function CompactCampaignCard({ campaign, now }: { campaign: CampaignSumma
       <div className={styles.body}>
         <div className={styles.titleRow}>
           <h3 className={styles.title}>{campaign.title}</h3>
-          <Price campaign={campaign} />
+          {/* The sheet card has one line for the title: the saving would take it away. */}
+          <Price campaign={campaign} withSaving={false} />
         </div>
         <p className={styles.meta}>
           {campaign.distanceKm !== null && (

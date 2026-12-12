@@ -1,13 +1,9 @@
 .how {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-raised);
-}
-
-.how[data-collapsed] {
-  padding-bottom: var(--space-4);
 }
 
 .head {
@@ -51,11 +47,10 @@
   transform: none;
 }
 
-/* Three steps side by side where they fit, one under another on a narrow list. */
+/* Three short rows: the list under them should stay in view. */
 .steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -67,22 +62,24 @@
 
 .step {
   display: grid;
-  gap: var(--space-1);
-  align-content: start;
+  grid-template-columns: var(--control-md) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: center;
 }
 
 .icon {
+  grid-row: span 2;
   display: grid;
   place-items: center;
   width: var(--control-md);
   height: var(--control-md);
-  margin-bottom: var(--space-1);
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-primary);
 }
 
 .stepTitle {
+  align-self: end;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -92,6 +89,7 @@
 }
 
 .stepText {
+  align-self: start;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   line-height: 1.45;

@@ -137,6 +137,8 @@
 
   .phoneBar {
     display: grid;
+    /* One track no wider than the screen, so the location label shortens instead. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-3);
