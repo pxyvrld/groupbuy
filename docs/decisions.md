@@ -444,6 +444,42 @@ niczego poza tym, co i tak zostanie opublikowane w kampanii. Lokalizacja użytko
 nie trafia do Nominatim w dokładnej postaci. Sposób użycia spełnia *Nominatim Usage Policy* tak
 jak w D34.
 
+## D37. Zachęty tylko na rzeczywistych danych
+
+Interfejs zachęca do dołączenia i zapraszania wyłącznie informacjami wyliczonymi z danych API:
+
+- oszczędność „Razem taniej o X zł” = `basePrice` − `currentUnitPrice`, ukryta, gdy 0;
+- plakietki na karcie (najwyżej jedna, w tej kolejności): „Prawie próg” (do `minParticipants` albo
+  do `nextTier` brakuje 1–2 osób), „Ostatnia doba” (do `deadline` mniej niż 24 h), „Nowa”
+  (od `createdAt` mniej niż 24 h); tylko dla kampanii zbierającej chętnych (OPEN lub
+  THRESHOLD_REACHED, przed terminem, z wolnymi miejscami);
+- komunikat po dołączeniu „Jesteś N. osobą” z `participantCount` zwróconego przez
+  `POST …/participations` (liczony pod blokadą wiersza, D05) i brakująca liczba osób do minimum
+  albo do kolejnego progu;
+- tekst zaproszenia z bieżących `nextTier`, `minParticipants` i `currentUnitPrice`; udostępnia
+  wyłącznie użytkownik przyciskiem „Zaproś sąsiada” (Web Share API albo skopiowanie linku);
+- licznik oszczędności w „Moich kampaniach” z `GET /api/me/savings` (D38).
+
+Interfejs nie stosuje: odliczania z sekundami ani terminów innych niż `deadline` kampanii,
+komunikatów o aktywności innych osób spoza `participantCount` („X osób ogląda”, „ktoś właśnie
+kupił”), sztucznego niedoboru miejsc, automatycznego udostępniania ani wstępnie zaznaczonych zgód.
+Kolejność plakietek: „Prawie próg” mówi, co zmieni jedna osoba; czas do końca jest i tak na każdej
+karcie; „Nowa” nie mówi nic o cenie.
+
+*Uzasadnienie:* zakup grupowy naturalnie zachęca presją czasu i liczbą uczestników, więc łatwo
+przekroczyć granicę wzorców manipulacyjnych. Raport OECD *Dark commercial patterns* (OECD Digital
+Economy Papers, nr 336, 2022) wymienia fałszywą pilność (fałszywe liczniki i ograniczenia czasowe)
+i fałszywy dowód społeczny (zmyślone powiadomienia o aktywności innych) jako typowe kategorie dark
+patterns. Dyrektywa 2005/29/WE o nieuczciwych praktykach handlowych (UCPD) zakazuje działań
+i zaniechań wprowadzających w błąd (art. 6 i 7), a jej załącznik I (pkt 7) uznaje za nieuczciwe
+w każdych okolicznościach fałszywe twierdzenie, że produkt będzie dostępny przez bardzo ograniczony
+czas, w celu wymuszenia natychmiastowej decyzji; wytyczne Komisji do UCPD (2021/C 526/01, pkt 4.2.7)
+odnoszą te przepisy wprost do dark patterns. W Polsce dyrektywę wdraża ustawa z 23 sierpnia 2007 r.
+o przeciwdziałaniu nieuczciwym praktykom rynkowym. Termin zbiórki i liczba osób są prawdziwymi
+warunkami zakupu grupowego, więc ich pokazanie jest informacją, a nie presją, pod warunkiem że
+pochodzą z danych i znikają, gdy przestają być prawdziwe (plakietki liczone na bieżąco z zegarem
+klienta).
+
 ## D38. Licznik oszczędności
 
 `GET /api/me/savings` zwraca `{ totalSaved, campaignsCount }`. Liczone są uczestnictwa wywołującego

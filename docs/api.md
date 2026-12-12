@@ -249,7 +249,7 @@ Parametry `GET /api/me/participations` i `GET /api/me/campaigns`: `page` (od 0, 
 | `pickup` | `{ lat, lng, address }` | Punkt odbioru |
 | `distanceKm` | double \| null | Odległość od punktu wyszukiwania w km, bez zaokrąglenia (tylko `/nearby`) |
 | `status` | enum | `CampaignStatus` |
-| `createdAt` | datetime | Data utworzenia |
+| `createdAt` | datetime | Data utworzenia (plakietka „Nowa”, D37) |
 
 ### `CampaignDetailsDto` (szczegóły, wynik operacji organizatora)
 
