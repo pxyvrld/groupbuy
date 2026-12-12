@@ -5,6 +5,7 @@ import { serverFieldErrors } from '../../lib/serverErrors';
 import { emptyForm, formFromDetails, previewSummary, toLocalInput, toRequest } from './convert';
 import { campaignFormSchema, parseMoney, stepOfField, type CampaignFormValues } from './schema';
 
+const PHOTO = { imageId: 'f3a1', url: '/api/images/f3a1', thumbnailUrl: '/api/images/f3a1/thumb' };
 const NOW = new Date(2026, 11, 10, 12, 0);
 const schema = campaignFormSchema(() => NOW);
 
@@ -13,7 +14,7 @@ function valid(): CampaignFormValues {
     title: 'Miód wielokwiatowy, słoik 900 g',
     description: 'Miód z pasieki pod Wieliczką.',
     category: 'FOOD',
-    imageUrl: '',
+    image: null,
     basePrice: '42,00',
     minParticipants: '10',
     maxParticipants: '30',
@@ -63,12 +64,9 @@ describe('campaignFormSchema', () => {
       expect(errors({ ...valid(), description: 'a'.repeat(5001) })).toHaveProperty('description');
     });
 
-    it('takes only an http or https picture address', () => {
-      expect(errors({ ...valid(), imageUrl: 'https://example.com/miod.jpg' })).toEqual({});
-      expect(errors({ ...valid(), imageUrl: 'HTTP://example.com/miod.jpg' })).toEqual({});
-      expect(errors({ ...valid(), imageUrl: 'ftp://example.com/miod.jpg' })).toHaveProperty('imageUrl');
-      expect(errors({ ...valid(), imageUrl: 'miod.jpg' })).toHaveProperty('imageUrl');
-      expect(errors({ ...valid(), imageUrl: `https://example.com/${'a'.repeat(481)}` })).toHaveProperty('imageUrl');
+    it('takes a campaign with or without a photo', () => {
+      expect(errors({ ...valid(), image: null })).toEqual({});
+      expect(errors({ ...valid(), image: PHOTO })).toEqual({});
     });
   });
 
@@ -179,12 +177,12 @@ describe('campaignFormSchema', () => {
 
 describe('toRequest', () => {
   it('converts the checked values to the API body', () => {
-    const values = { ...valid(), title: '  Miód  ', description: '  ', imageUrl: '' };
+    const values = { ...valid(), title: '  Miód  ', description: '  ' };
     expect(toRequest(values)).toEqual({
       title: 'Miód',
       description: null,
       category: 'FOOD',
-      imageUrl: null,
+      imageId: null,
       basePrice: 42,
       minParticipants: 10,
       maxParticipants: 30,
@@ -198,15 +196,22 @@ describe('toRequest', () => {
     });
   });
 
+  it('sends the id of the uploaded photo (D39)', () => {
+    expect(toRequest({ ...valid(), image: PHOTO })).toHaveProperty('imageId', 'f3a1');
+  });
+
   it('adds the version only when editing (D05)', () => {
     expect(toRequest(valid(), 3)).toHaveProperty('version', 3);
     expect(toRequest(valid())).not.toHaveProperty('version');
   });
 
   it('round-trips a campaign through the form', () => {
-    const request = toRequest(valid(), 1);
+    const request = toRequest({ ...valid(), image: PHOTO }, 1);
+    const { imageId, ...fields } = request;
+    expect(imageId).toBe(PHOTO.imageId);
     const details = {
-      ...request,
+      ...fields,
+      image: PHOTO,
       id: 'c1',
       currentUnitPrice: 42,
       nextTier: null,
@@ -241,6 +246,13 @@ describe('server errors', () => {
     expect(stepOfField('priceTiers.1.unitPrice')).toBe(1);
     expect(stepOfField('pickup.address')).toBe(2);
     expect(stepOfField('title')).toBe(0);
+    const photoError = new ApiError({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      errors: [{ field: 'imageId', message: 'Zdjęcie nie istnieje.' }],
+    });
+    expect(serverFieldErrors(photoError)).toEqual({ image: 'Zdjęcie nie istnieje.' });
+    expect(stepOfField('image')).toBe(0);
     expect(stepOfField('')).toBe(3);
   });
 });
@@ -261,6 +273,16 @@ describe('previewSummary', () => {
     expect(summary.currentUnitPrice).toBe(42);
     expect(summary.nextTier).toEqual({ minParticipants: 10, unitPrice: 36, participantsNeeded: 10 });
     expect(summary.priceTiers[1]!.unitPrice).toBeNaN();
+  });
+
+  it('shows the chosen photo before the server has it', () => {
+    expect(previewSummary(valid(), NOW, 'blob:local').image).toEqual({
+      imageId: 'preview',
+      url: 'blob:local',
+      thumbnailUrl: 'blob:local',
+    });
+    expect(previewSummary({ ...valid(), image: PHOTO }, NOW).image).toEqual(PHOTO);
+    expect(previewSummary(valid(), NOW).image).toBeNull();
   });
 
   it('works on an empty form', () => {

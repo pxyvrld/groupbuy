@@ -25,7 +25,6 @@ class "<<entity>>\nCampaign" as Campaign {
   - title : String
   - description : String [0..1]
   - category : Category
-  - imageUrl : String [0..1]
   - basePrice : Decimal
   - minParticipants : Integer
   - maxParticipants : Integer
@@ -45,6 +44,11 @@ class "<<entity>>\nCampaign" as Campaign {
   + closeAfterDeadline()
   + cancel()
   + complete()
+}
+
+class "<<entity>>\nImage" as Image {
+  - id : UUID {id}
+  - createdAt : DateTime
 }
 
 class "<<entity>>\nPriceTier" as PriceTier {
@@ -90,8 +94,11 @@ User "1\n+organizer" -- "0..*\n+organizedCampaigns" Campaign : organizuje >
 User "0..*\n+participants" -- "0..*\n+joinedCampaigns" Campaign : uczestniczy w >
 (User, Campaign) .. Participation
 Campaign "1" *-- "1..*\n+priceTiers\n{ordered by\nminParticipants}" PriceTier
+User "1\n+owner" -[norank]- "0..*\n+images" Image : wgrywa >
+Campaign "0..1" -- "0..1\n+image" Image : ma zdjęcie >
 
 ' rozmieszczenie elementów pomocniczych (ukryte powiązania)
+Image -[hidden]right- PriceTier
 PriceTier -[hidden]right- CampaignStatus
 CampaignStatus -[hidden]right- ParticipationStatus
 ParticipationStatus -[hidden]right- Category
@@ -124,6 +131,8 @@ note right of Campaign
       t.unitPrice < basePrice)
   inv kolejnoscTerminow:
     pickupTime > deadline
+  inv zdjecieOrganizatora:
+    image->forAll(i | i.owner = organizer)
   derive participantCount:
     participation->select(status <>
       ParticipationStatus::CANCELLED)->size()

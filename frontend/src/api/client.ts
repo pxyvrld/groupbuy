@@ -47,20 +47,30 @@ function codeForStatus(status: number): string {
   if (status === 404) return 'NOT_FOUND';
   if (status === 405 || status === 406 || status === 415) return 'UNSUPPORTED_REQUEST';
   if (status === 409) return 'CONFLICT';
+  // The only endpoint with a large body or a rate limit is the photo upload (D39); a proxy may
+  // answer these with its own page instead of Problem Details.
+  if (status === 413) return 'IMAGE_TOO_LARGE';
+  if (status === 429) return 'IMAGE_UPLOAD_LIMIT';
   if (status >= 500) return 'INTERNAL_ERROR';
   return 'UNKNOWN_ERROR';
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  let problem: Record<string, unknown> | null = null;
+  let body: unknown = null;
   try {
-    const parsed: unknown = await response.json();
-    if (parsed && typeof parsed === 'object') {
-      problem = parsed as Record<string, unknown>;
-    }
+    body = await response.json();
   } catch {
     // Not JSON: fall back to the status code.
   }
+  return apiErrorFrom(response.status, response.statusText, body);
+}
+
+/**
+ * The error of a failed response from its status and parsed body (Problem Details, or anything
+ * else); shared by `fetch` and the upload's `XMLHttpRequest`.
+ */
+export function apiErrorFrom(status: number, statusText: string, body: unknown): ApiError {
+  const problem = body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
   const errors = Array.isArray(problem?.errors)
     ? (problem.errors as unknown[]).flatMap((item) => {
         if (item && typeof item === 'object' && typeof (item as FieldError).message === 'string') {
@@ -71,9 +81,9 @@ async function toApiError(response: Response): Promise<ApiError> {
       })
     : [];
   return new ApiError({
-    status: response.status,
-    code: typeof problem?.code === 'string' ? problem.code : codeForStatus(response.status),
-    title: typeof problem?.title === 'string' ? problem.title : response.statusText,
+    status,
+    code: typeof problem?.code === 'string' ? problem.code : codeForStatus(status),
+    title: typeof problem?.title === 'string' ? problem.title : statusText,
     detail: typeof problem?.detail === 'string' ? problem.detail : null,
     errors,
   });

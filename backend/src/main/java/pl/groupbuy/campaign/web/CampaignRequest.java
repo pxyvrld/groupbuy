@@ -3,6 +3,7 @@ package pl.groupbuy.campaign.web;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -14,8 +15,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
-import org.hibernate.validator.constraints.URL;
-
 import pl.groupbuy.campaign.persistence.CampaignData;
 import pl.groupbuy.campaign.persistence.Category;
 import pl.groupbuy.common.persistence.GeoPoints;
@@ -23,6 +22,7 @@ import pl.groupbuy.common.persistence.GeoPoints;
 /**
  * Body of {@code POST /api/campaigns} and {@code PUT /api/campaigns/{id}} (rules in docs/api.md).
  * Field rules are annotations; rules between fields are checked by {@link ValidCampaignRequest}.
+ * Whether the caller may use {@code imageId} needs the database and is checked by the service (D39).
  *
  * @param version required only when editing ({@link OnUpdate}), ignored when creating
  */
@@ -31,8 +31,7 @@ public record CampaignRequest(
         @NotBlank @Size(max = 150) String title,
         @Size(max = 5000) String description,
         @NotNull Category category,
-        @Size(max = 500) @URL(regexp = "^(?i)https?://.*", message = "musi być adresem URL http lub https")
-        String imageUrl,
+        UUID imageId,
         @NotNull @DecimalMin(value = "0", inclusive = false) @Digits(integer = 8, fraction = 2) BigDecimal basePrice,
         @NotNull @Min(1) Integer minParticipants,
         @NotNull @Min(1) Integer maxParticipants,
@@ -67,7 +66,7 @@ public record CampaignRequest(
                 title.strip(),
                 blankToNull(description),
                 category,
-                blankToNull(imageUrl),
+                imageId,
                 basePrice,
                 minParticipants,
                 maxParticipants,

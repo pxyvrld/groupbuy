@@ -66,6 +66,18 @@ public enum ErrorCode {
     /** Marking pick-up of a participation that is cancelled or already picked up. */
     PARTICIPATION_NOT_ACTIVE,
 
+    /** Uploaded file larger than 5 MB (D39). */
+    IMAGE_TOO_LARGE,
+
+    /** Uploaded file is not a JPEG, PNG or WebP image by its content (D39). */
+    IMAGE_TYPE_NOT_SUPPORTED,
+
+    /** Uploaded image cannot be decoded: damaged, or its resolution exceeds the limit (D39). */
+    IMAGE_UNREADABLE,
+
+    /** Too many uploads by one user within an hour (D39). */
+    IMAGE_UPLOAD_LIMIT,
+
     /** Unexpected server error. */
     INTERNAL_ERROR
 }

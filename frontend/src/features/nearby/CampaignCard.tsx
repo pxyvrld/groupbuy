@@ -39,18 +39,19 @@ function Price({
 /** A price, or "?" while the campaign form has no valid value for it (preview). */
 const priceOrUnknown = (value: number) => (Number.isFinite(value) && value > 0 ? formatPrice(value) : '?');
 
+/** The photo's thumbnail in a fixed square (D39); without a photo, the category icon. */
 function Thumbnail({ campaign, compact }: { campaign: CampaignSummary; compact: boolean }) {
   const [broken, setBroken] = useState(false);
   const Icon = CATEGORY_ICONS[campaign.category];
 
   return (
     <div className={styles.thumb}>
-      {campaign.imageUrl && !broken ? (
+      {campaign.image && !broken ? (
         <img
-          src={campaign.imageUrl}
-          alt=""
+          src={campaign.image.thumbnailUrl}
+          alt={campaign.title}
           loading="lazy"
-          referrerPolicy="no-referrer"
+          decoding="async"
           className={styles.image}
           onError={() => setBroken(true)}
         />

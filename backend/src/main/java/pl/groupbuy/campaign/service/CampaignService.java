@@ -19,6 +19,8 @@ import pl.groupbuy.campaign.persistence.CampaignData;
 import pl.groupbuy.campaign.persistence.CampaignRepository;
 import pl.groupbuy.campaign.persistence.CampaignRuleException;
 import pl.groupbuy.campaign.web.CampaignDetailsDto;
+import pl.groupbuy.image.service.ImageNotUsableException;
+import pl.groupbuy.image.service.ImageService;
 import pl.groupbuy.participation.persistence.Participation;
 import pl.groupbuy.participation.persistence.ParticipationRepository;
 import pl.groupbuy.participation.persistence.ParticipationStatus;
@@ -33,14 +35,16 @@ public class CampaignService {
     private final CampaignRepository campaigns;
     private final ParticipationRepository participations;
     private final AuthService authService;
+    private final ImageService imageService;
     private final EntityManager entityManager;
     private final Clock clock;
 
     public CampaignService(CampaignRepository campaigns, ParticipationRepository participations,
-            AuthService authService, EntityManager entityManager, Clock clock) {
+            AuthService authService, ImageService imageService, EntityManager entityManager, Clock clock) {
         this.campaigns = campaigns;
         this.participations = participations;
         this.authService = authService;
+        this.imageService = imageService;
         this.entityManager = entityManager;
         this.clock = clock;
     }
@@ -61,9 +65,14 @@ public class CampaignService {
         return CampaignDetailsDto.of(campaign, myStatus, organizer, organizer && campaign.isEditable());
     }
 
-    /** Creates a campaign in state OPEN (UC10); the caller becomes its organizer. */
+    /**
+     * Creates a campaign in state OPEN (UC10); the caller becomes its organizer.
+     *
+     * @throws ImageNotUsableException if the caller may not use the photo (D39)
+     */
     @Transactional
     public Campaign create(CampaignData data, UUID organizerId) {
+        requireUsableImage(data, organizerId, null);
         User organizer = authService.getUser(organizerId);
         // Microseconds: the precision of timestamptz, so the response matches what is stored.
         Campaign campaign = new Campaign(organizer, data, clock.instant().truncatedTo(ChronoUnit.MICROS));
@@ -76,6 +85,8 @@ public class CampaignService {
      * Every successful edit increments {@code version} by exactly one.
      *
      * @param expectedVersion the {@code version} the organizer's form is based on (D05)
+     * @throws ImageNotUsableException           if the caller may not use the photo (D39); checked
+     *                                           first, with the other validation of the request
      * @throws CampaignNotFoundException         if the campaign does not exist
      * @throws NotCampaignOrganizerException     if the caller is not the organizer
      * @throws CampaignNotEditableException      if the campaign has active participations or is not OPEN (D16)
@@ -83,6 +94,7 @@ public class CampaignService {
      */
     @Transactional
     public Campaign update(UUID id, CampaignData data, long expectedVersion, UUID organizerId) {
+        requireUsableImage(data, organizerId, id);
         Campaign campaign = campaigns.findById(id).orElseThrow(CampaignNotFoundException::new);
         requireOrganizer(campaign, organizerId);
         if (!campaign.isEditable()) {
@@ -151,6 +163,26 @@ public class CampaignService {
         List<Campaign> expired = campaigns.findExpiredBatch(now, limit);
         expired.forEach(Campaign::closeAfterDeadline);
         return expired.size();
+    }
+
+    /**
+     * The photo of the request, if any, was uploaded by the caller and is not used by another
+     * campaign; it stays locked until the campaign is saved, so the cleanup cannot remove it (D39).
+     *
+     * @param campaignId the edited campaign, which may keep its photo; {@code null} when creating
+     */
+    private void requireUsableImage(CampaignData data, UUID userId, UUID campaignId) {
+        UUID imageId = data.imageId();
+        if (imageId == null) {
+            return;
+        }
+        imageService.lockOwnedBy(imageId, userId);
+        boolean usedElsewhere = campaignId == null
+                ? campaigns.existsByImageId(imageId)
+                : campaigns.existsByImageIdAndIdNot(imageId, campaignId);
+        if (usedElsewhere) {
+            throw new ImageNotUsableException();
+        }
     }
 
     private static void requireOrganizer(Campaign campaign, UUID userId) {

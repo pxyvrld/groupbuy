@@ -14,11 +14,20 @@ export interface Pickup {
   address: string;
 }
 
+/** An uploaded photo (D39): both versions are JPEG served by the API, never changing under one id. */
+export interface CampaignImage {
+  imageId: string;
+  /** Full version, longer side at most 1200 px. */
+  url: string;
+  /** Thumbnail, longer side at most 400 px. */
+  thumbnailUrl: string;
+}
+
 export interface CampaignSummary {
   id: string;
   title: string;
   category: Category;
-  imageUrl: string | null;
+  image: CampaignImage | null;
   basePrice: number;
   currentUnitPrice: number;
   priceTiers: PriceTier[];
@@ -110,7 +119,8 @@ export interface CampaignRequest {
   title: string;
   description: string | null;
   category: Category;
-  imageUrl: string | null;
+  /** An uploaded photo of the caller (D39). */
+  imageId: string | null;
   basePrice: number;
   minParticipants: number;
   maxParticipants: number;

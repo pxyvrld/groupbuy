@@ -22,7 +22,7 @@ export function emptyForm(now: Date = new Date()): CampaignFormValues {
     title: '',
     description: '',
     category: '',
-    imageUrl: '',
+    image: null,
     basePrice: '',
     minParticipants: '',
     maxParticipants: '',
@@ -39,7 +39,7 @@ export function formFromDetails(details: CampaignDetails): CampaignFormValues {
     title: details.title,
     description: details.description ?? '',
     category: details.category,
-    imageUrl: details.imageUrl ?? '',
+    image: details.image,
     basePrice: moneyInput(details.basePrice),
     minParticipants: String(details.minParticipants),
     maxParticipants: String(details.maxParticipants),
@@ -56,12 +56,11 @@ export function formFromDetails(details: CampaignDetails): CampaignFormValues {
 /** The request body from checked values; `version` only when editing (D05). */
 export function toRequest(values: CampaignFormValues, version?: number): CampaignRequest {
   const description = values.description.trim();
-  const imageUrl = values.imageUrl.trim();
   return {
     title: values.title.trim(),
     description: description || null,
     category: values.category as Category,
-    imageUrl: imageUrl || null,
+    imageId: values.image?.imageId ?? null,
     basePrice: parseMoney(values.basePrice)!,
     minParticipants: parseCount(values.minParticipants)!,
     maxParticipants: parseCount(values.maxParticipants)!,
@@ -79,9 +78,13 @@ export function toRequest(values: CampaignFormValues, version?: number): Campaig
 /**
  * The campaign as the card will show it to others, from whatever is filled in so far: a new
  * campaign has no participants, so the base price applies. Prices not filled in yet are `NaN`,
- * which the card shows as "?".
+ * which the card shows as "?". `localPreview` is the chosen photo before the server has it.
  */
-export function previewSummary(values: CampaignFormValues, now: Date = new Date()): CampaignSummary {
+export function previewSummary(
+  values: CampaignFormValues,
+  now: Date = new Date(),
+  localPreview: string | null = null,
+): CampaignSummary {
   const basePrice = parseMoney(values.basePrice) ?? Number.NaN;
   const tiers: PriceTier[] = values.priceTiers
     .map((t) => ({ minParticipants: parseCount(t.minParticipants), unitPrice: parseMoney(t.unitPrice) ?? Number.NaN }))
@@ -96,7 +99,8 @@ export function previewSummary(values: CampaignFormValues, now: Date = new Date(
     id: 'preview',
     title: values.title.trim(),
     category: values.category || 'OTHER',
-    imageUrl: values.imageUrl.trim() || null,
+    // A photo still being sent is shown from the user's own file.
+    image: localPreview ? { imageId: 'preview', url: localPreview, thumbnailUrl: localPreview } : values.image,
     basePrice,
     currentUnitPrice: basePrice,
     priceTiers: tiers,

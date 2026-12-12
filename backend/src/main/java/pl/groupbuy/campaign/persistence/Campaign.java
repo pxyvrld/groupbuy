@@ -72,8 +72,9 @@ public class Campaign {
     @Column(nullable = false, length = 30)
     private Category category;
 
-    @Column(name = "image_url", length = 500)
-    private String imageUrl;
+    /** Uploaded photo (table {@code images}, D39); {@code null} when the campaign has none. */
+    @Column(name = "image_id")
+    private UUID imageId;
 
     @Column(name = "base_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal basePrice;
@@ -338,7 +339,7 @@ public class Campaign {
         this.title = data.title();
         this.description = data.description();
         this.category = data.category();
-        this.imageUrl = data.imageUrl();
+        this.imageId = data.imageId();
         this.basePrice = data.basePrice();
         this.minParticipants = data.minParticipants();
         this.maxParticipants = data.maxParticipants();
@@ -388,8 +389,8 @@ public class Campaign {
         return category;
     }
 
-    public String getImageUrl() {
-        return imageUrl;
+    public UUID getImageId() {
+        return imageId;
     }
 
     public BigDecimal getBasePrice() {

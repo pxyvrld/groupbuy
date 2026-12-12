@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { CampaignImage } from '../../api/types';
 import { CATEGORIES, type Category } from '../../lib/categories';
 
 /**
@@ -20,7 +21,8 @@ export interface CampaignFormValues {
   title: string;
   description: string;
   category: Category | '';
-  imageUrl: string;
+  /** The uploaded photo (D39); sent as `imageId`. Upload errors are shown by the picker, not here. */
+  image: CampaignImage | null;
   basePrice: string;
   minParticipants: string;
   maxParticipants: string;
@@ -87,20 +89,7 @@ export function campaignFormSchema(now: () => Date = () => new Date()) {
         .refine((t) => t.length <= 150, 'Nazwa może mieć najwyżej 150 znaków.'),
       description: z.string().max(5000, 'Opis może mieć najwyżej 5000 znaków.'),
       category: z.union([z.enum(CATEGORIES), z.literal('')]).refine((c) => c !== '', 'Wybierz kategorię.'),
-      imageUrl: z
-        .string()
-        .max(500, 'Adres może mieć najwyżej 500 znaków.')
-        .refine((u) => {
-          const url = u.trim();
-          if (!url) return true;
-          if (!/^https?:\/\//i.test(url)) return false;
-          try {
-            new URL(url);
-            return true;
-          } catch {
-            return false;
-          }
-        }, 'Podaj adres zdjęcia zaczynający się od http:// albo https://.'),
+      image: z.custom<CampaignImage | null>(),
       basePrice: z.string(),
       minParticipants: z.string(),
       maxParticipants: z.string(),
@@ -185,7 +174,7 @@ export function campaignFormSchema(now: () => Date = () => new Date()) {
 
 /** Fields of each step, for checking a step before the next one (and for finding the step of a server error). */
 export const STEP_FIELDS = [
-  ['title', 'category', 'description', 'imageUrl'],
+  ['title', 'category', 'description', 'image'],
   ['basePrice', 'minParticipants', 'maxParticipants', 'priceTiers'],
   ['pickup', 'deadline', 'pickupTime'],
 ] as const;

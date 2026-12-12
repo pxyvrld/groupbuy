@@ -19,6 +19,9 @@
     <properties>
         <java.version>21</java.version>
         <springdoc-openapi.version>3.2.0</springdoc-openapi.version>
+        <!-- Image decoding and EXIF orientation (D41): not managed by the Spring Boot BOM, no BOM of their own. -->
+        <twelvemonkeys.version>3.15.3</twelvemonkeys.version>
+        <metadata-extractor.version>2.22.0</metadata-extractor.version>
         <!-- Extended by the test plugins below; jacoco or IDEs may prepend their own options. -->
         <argLine></argLine>
     </properties>
@@ -61,6 +64,23 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc-openapi.version}</version>
+        </dependency>
+        <!-- JPEG (also CMYK, broken ICC profiles) and WebP readers for ImageIO (D41). -->
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-jpeg</artifactId>
+            <version>${twelvemonkeys.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>${twelvemonkeys.version}</version>
+        </dependency>
+        <!-- EXIF orientation of JPEG, PNG and WebP uploads (D40, D41). -->
+        <dependency>
+            <groupId>com.drewnoakes</groupId>
+            <artifactId>metadata-extractor</artifactId>
+            <version>${metadata-extractor.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>

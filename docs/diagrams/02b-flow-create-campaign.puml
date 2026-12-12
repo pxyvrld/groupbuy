@@ -12,7 +12,7 @@ else ([gość])
 endif
 |Organizator|
 (B)
-:Podaj dane produktu (nazwa, opis,\nkategoria, adres URL zdjęcia);
+:Podaj dane produktu (nazwa, opis,\nkategoria, opcjonalnie zdjęcie);
 :Zdefiniuj progi cenowe, minimum\nuczestników i limit miejsc;
 :Wskaż punkt odbioru na mapie\ni podaj adres (UC11);
 :Ustal termin zbiórki\ni termin odbioru;
@@ -26,7 +26,7 @@ if () then ([błędy w formularzu])
 else ([formularz poprawny])
   :Zleć utworzenie kampanii;
   |Serwer|
-  :Sprawdź reguły domenowe\n(progi, terminy, minimum <= limit);
+  :Sprawdź reguły domenowe\n(progi, terminy, minimum <= limit,\nzdjęcie wgrane przez organizatora);
   if () then ([reguły spełnione])
     :Zapisz kampanię\nw stanie OPEN;
     |Aplikacja kliencka|

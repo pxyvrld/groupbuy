@@ -26,7 +26,18 @@ class FlywayMigrationIT extends IntegrationTest {
         List<String> tables = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
 
-        assertThat(tables).contains("users", "campaigns", "price_tiers", "participations");
+        assertThat(tables).contains("users", "campaigns", "price_tiers", "participations", "images");
+    }
+
+    @Test
+    void campaignsReferToUploadedImagesInsteadOfUrls() {
+        List<String> columns = jdbc.queryForList(
+                "SELECT column_name FROM information_schema.columns WHERE table_name = 'campaigns'", String.class);
+        List<String> constraints = jdbc.queryForList(
+                "SELECT conname FROM pg_constraint WHERE conrelid = 'campaigns'::regclass", String.class);
+
+        assertThat(columns).contains("image_id").doesNotContain("image_url");
+        assertThat(constraints).contains("fk_campaigns_image", "uk_campaigns_image_id");
     }
 
     @Test

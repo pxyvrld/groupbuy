@@ -9,13 +9,16 @@ import { reverseGeocodeAddress } from '../../location/geocode';
 import { buttonClass } from '../../ui/button';
 import { Field, FieldError } from '../../ui/Field';
 import { filledInputClass } from '../../ui/inputClasses';
+import { ImagePicker } from './ImagePicker';
 import { PickupPicker } from './PickupPicker';
 import { MAX_TIERS, parseCount, parseLocal, parseMoney, type CampaignFormValues } from './schema';
+import type { ImageUpload } from './useImageUpload';
 import styles from './CampaignWizard.module.css';
 
-export function StepProduct() {
-  const { register, formState } = useFormContext<CampaignFormValues>();
+export function StepProduct({ upload }: { upload: ImageUpload }) {
+  const { register, formState, control } = useFormContext<CampaignFormValues>();
   const { errors } = formState;
+  const image = useWatch({ control, name: 'image' });
   return (
     <div className={styles.fields}>
       <Field
@@ -42,19 +45,7 @@ export function StepProduct() {
       >
         <textarea className={filledInputClass} rows={5} maxLength={5000} {...register('description')} />
       </Field>
-      <Field
-        label="Adres zdjęcia (opcjonalnie)"
-        error={errors.imageUrl?.message}
-        hint="Link do zdjęcia w internecie, zaczynający się od https://."
-      >
-        <input
-          className={filledInputClass}
-          type="url"
-          inputMode="url"
-          placeholder="https://"
-          {...register('imageUrl')}
-        />
-      </Field>
+      <ImagePicker image={image} upload={upload} error={errors.image?.message} />
     </div>
   );
 }
@@ -280,7 +271,7 @@ function Row({ label, children, onEdit }: { label: string; children: ReactNode; 
   );
 }
 
-export function StepSummary({ goTo }: { goTo: (step: number) => void }) {
+export function StepSummary({ goTo, photo }: { goTo: (step: number) => void; photo: string | null }) {
   const values = useWatch<CampaignFormValues>() as CampaignFormValues;
   const money = (text: string) => {
     const value = parseMoney(text);
@@ -296,6 +287,9 @@ export function StepSummary({ goTo }: { goTo: (step: number) => void }) {
       <Row label="Produkt" onEdit={() => goTo(0)}>
         <strong>{values.title}</strong>
         {values.category && <> · {CATEGORY_LABELS[values.category]}</>}
+      </Row>
+      <Row label="Zdjęcie" onEdit={() => goTo(0)}>
+        {photo ? <img src={photo} alt="" className={styles.summaryPhoto} /> : 'brak'}
       </Row>
       <Row label="Cena bazowa" onEdit={() => goTo(1)}>
         {money(values.basePrice)}

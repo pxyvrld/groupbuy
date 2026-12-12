@@ -89,12 +89,15 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
 - **Warunek początkowy:** użytkownik zalogowany.
 - **Scenariusz główny:**
   1. Organizator wybiera „Utwórz kampanię”.
-  2. Podaje dane produktu (nazwa, opis, kategoria, adres URL zdjęcia).
+  2. Podaje dane produktu (nazwa, opis, kategoria) i opcjonalnie wybiera zdjęcie z urządzenia;
+     system od razu je wysyła, usuwa z niego metadane (D40) i pokazuje podgląd.
   3. Definiuje progi cenowe, minimalną liczbę uczestników i limit miejsc.
   4. Wskazuje punkt odbioru na mapie i podaje adres (UC11).
   5. Ustala termin zbiórki i termin odbioru.
   6. System waliduje dane i zapisuje kampanię w stanie OPEN.
 - **Scenariusze alternatywne:**
+  - 2a. Plik nie jest zdjęciem JPEG, PNG ani WebP albo ma ponad 5 MB: komunikat, organizator
+    wybiera inny plik albo tworzy kampanię bez zdjęcia.
   - 6a. Błędy walidacji (np. progi nierosnące wg liczby uczestników, termin w przeszłości):
     system wskazuje pola do poprawy, organizator wraca do edycji formularza.
 

@@ -47,17 +47,17 @@ wysokość. Pozostałe diagramy mają co najmniej 7,0 pt.
 | 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 15,5 cm | 6,9 pt | pionowa |
 | 02b-flow-create-campaign | Diagram aktywności: utworzenie kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,3 pt | pionowa |
 | 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
-| 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 14,2 cm | 8,3 pt | pionowa |
+| 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 15,3 cm | 8,1 pt | pionowa |
 | 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,0 pt | pionowa |
 | 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 15,7 cm | 7,3 pt | pionowa |
-| 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,7 pt | pionowa |
+| 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,9 pt | pionowa |
 | 05-campaign-states | Diagram maszyny stanów kampanii | maszyny stanów | 4.8 | 16,0 cm | 7,8 pt | pionowa |
 | 06a-seq-nearby | Diagram sekwencji: wyszukiwanie kampanii w promieniu | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 7,0 pt | pionowa |
 | 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
 | 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,6 pt | pionowa |
-| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,7 pt | pionowa |
+| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,1 pt | pionowa |
 | 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
 
 Diagramy o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je wysokość
@@ -140,7 +140,8 @@ Dozór każdej gałęzi stoi przy jej krawędzi; gałąź prowadząca w lewo jes
 - **klasa asocjacyjna** `Participation`: asocjacja User–Campaign, która ma własne atrybuty (status, data),
 - **typ danych** `<<dataType>>` GeoPoint (wartość bez tożsamości) i **wyliczenia** `<<enumeration>>`,
 - **ograniczenia OCL** (`inv`, `derive`) w notatce, w tym unikalność e-maila
-  `User.allInstances()->isUnique(email)` i próg w limicie miejsc.
+  `User.allInstances()->isUnique(email)`, próg w limicie miejsc i zdjęcie wgrane przez
+  organizatora kampanii (`zdjecieOrganizatora`, D39).
 
 **Elementy w 03b i 03c (projekt):** pakiety per funkcja z warstwami `web` / `service` /
 `persistence` w środku (D01), stereotypy (`<<controller>>`, `<<service>>`, `<<repository>>`,
@@ -211,8 +212,9 @@ obiektów.
 **łączniki delegujące** `<<delegate>>` od portów do komponentów wewnętrznych, **łączniki składające**
 w notacji „kula i gniazdo” (interfejs udostępniany i wymagany), zależności `<<use>>` między
 komponentami. Bez protokołów i portów sieciowych (te są na 08, D12). Porty (search,
-participation, campaign, auth) stoją w tej samej kolejności co komponenty, do których delegują,
-więc łączniki `<<delegate>>` się nie krzyżują.
+participation, campaign, image, auth) stoją w tej samej kolejności co komponenty, do których
+delegują, więc łączniki `<<delegate>>` się nie krzyżują. Katalog plików zdjęć (D39) jest częścią
+komponentu Image; jako wolumen pojawi się na diagramie wdrożenia (08).
 
 ### Diagram wdrożenia (08)
 

@@ -6,3 +6,6 @@ groupbuy:
   scheduler:
     # Tests run the scheduler explicitly with a fixed clock.
     enabled: false
+  images:
+    # Inside target/, removed by mvn clean.
+    dir: target/test-images

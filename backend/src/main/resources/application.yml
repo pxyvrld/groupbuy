@@ -16,9 +16,21 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      # Photo upload (D39): the file limit matches groupbuy.images.max-file-size; the request may
+      # be a little larger because of the multipart headers.
+      max-file-size: 5MB
+      max-request-size: 6MB
   web:
     locale: pl
     locale-resolver: fixed
+
+server:
+  tomcat:
+    # A body over the multipart limit is still read up to this size, so the client gets the
+    # 413 IMAGE_TOO_LARGE answer instead of a reset connection; larger bodies are cut off.
+    max-swallow-size: 10MB
 
 springdoc:
   api-docs:
@@ -32,5 +44,13 @@ groupbuy:
     # dev and test profiles a missing JWT_SECRET stops the application at startup (D30).
     secret: ${JWT_SECRET:}
   scheduler:
-    # Closing campaigns after their deadline every minute (D10); turned off in the test profile.
+    # Closing campaigns after their deadline every minute (D10) and deleting photos never attached
+    # to a campaign every hour (D39); turned off in the test profile.
     enabled: true
+  images:
+    # Stored photos (D39); a Docker volume in deployment.
+    dir: ${IMAGES_DIR:./data/images}
+    max-file-size: 5MB
+    max-pixels: 50000000
+    uploads-per-hour: 30
+    concurrent-processing: 2

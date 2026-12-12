@@ -37,7 +37,7 @@ public interface CampaignSearchRepository extends Repository<Campaign, UUID> {
      * the columns of the summary (D33). Extra columns of the same row do not change the plan.
      */
     String FIND_SQL = "SELECT c.id AS \"id\", c.title AS \"title\", c.category AS \"category\","
-            + " c.image_url AS \"imageUrl\", c.base_price AS \"basePrice\","
+            + " c.image_id AS \"imageId\", c.base_price AS \"basePrice\","
             + " c.participant_count AS \"participantCount\", c.min_participants AS \"minParticipants\","
             + " c.max_participants AS \"maxParticipants\", c.deadline AS \"deadline\","
             + " c.pickup_time AS \"pickupTime\","

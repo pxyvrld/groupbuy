@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import tools.jackson.core.JacksonException;
@@ -45,6 +47,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     static final String INVALID_FORMAT_MESSAGE = "Nieprawidłowy format wartości.";
     static final String VERSION_CONFLICT_DETAIL =
             "Dane zostały w międzyczasie zmienione. Odśwież je i spróbuj ponownie.";
+
+    public static final String IMAGE_TOO_LARGE_DETAIL = "Zdjęcie jest za duże. Maksymalny rozmiar pliku to 5 MB.";
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -84,6 +88,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<FieldViolation> errors = List.of(new FieldViolation(ex.getParameterName(), "Parametr jest wymagany."));
         return validationProblem(ex, errors, headers, status, request);
+    }
+
+    /** A multipart request without the expected part, e.g. an upload without {@code file}. */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<FieldViolation> errors = List.of(new FieldViolation(ex.getRequestPartName(), "Plik jest wymagany."));
+        return validationProblem(ex, errors, headers, status, request);
+    }
+
+    /**
+     * The upload exceeded the multipart limit of the server ({@code spring.servlet.multipart}); the
+     * only multipart endpoint is the photo upload, hence {@code IMAGE_TOO_LARGE} (D39).
+     */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, IMAGE_TOO_LARGE_DETAIL);
+        body.setProperty(CODE, ErrorCode.IMAGE_TOO_LARGE.name());
+        return handleExceptionInternal(ex, body, headers, HttpStatus.CONTENT_TOO_LARGE, request);
     }
 
     @Override
