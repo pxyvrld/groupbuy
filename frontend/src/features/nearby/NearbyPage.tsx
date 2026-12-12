@@ -2,6 +2,7 @@ import { MapPin, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { useToken } from '../../api/auth';
 import { useNearbyCampaigns, type NearbyParams } from '../../api/campaigns';
 import type { SortKey } from '../../api/types';
 import { messageFor } from '../../i18n/errors';
@@ -19,6 +20,7 @@ import { Notice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
 import { CampaignCard, CompactCampaignCard } from './CampaignCard';
 import { Filters, SortSelect } from './Filters';
+import { HowItWorks } from './HowItWorks';
 import { NearbyMap } from './NearbyMap';
 import styles from './NearbyPage.module.css';
 
@@ -31,6 +33,7 @@ export function NearbyPage() {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const reduceMotion = usePrefersReducedMotion();
   const now = useNow();
+  const guest = useToken() === null;
 
   // Filters live in the URL, so a search can be shared and survives a reload.
   const category = isCategory(searchParams.get('category')) ? (searchParams.get('category') as NearbyParams['category']) : null;
@@ -149,6 +152,8 @@ export function NearbyPage() {
           <h1 className={styles.title}>Kampanie w okolicy</h1>
           <p className={styles.lead}>Kup razem z sąsiadami, odbierz osobiście. Im więcej osób, tym niższa cena.</p>
         </div>
+
+        {guest && <HowItWorks />}
 
         <div className={styles.panelFilters}>{filters(false)}</div>
 
