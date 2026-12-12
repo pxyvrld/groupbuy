@@ -20,7 +20,8 @@ import pl.groupbuy.common.web.PageDto;
 import pl.groupbuy.participation.service.ParticipationService;
 
 /**
- * Joining, leaving and pick-up (UC07, UC08, UC14, UC15) and the caller's participations (UC09).
+ * Joining, leaving and pick-up (UC07, UC08, UC14, UC15), the caller's participations (UC09) and
+ * what they saved (D38).
  * Every endpoint requires a token; the principal set by the JWT filter is the user id.
  */
 @RestController
@@ -60,5 +61,10 @@ public class ParticipationController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(PageDto.MAX_SIZE) int size) {
         return participationService.myParticipations(userId, page, size);
+    }
+
+    @GetMapping("/api/me/savings")
+    public SavingsDto mySavings(@AuthenticationPrincipal UUID userId) {
+        return participationService.mySavings(userId);
     }
 }

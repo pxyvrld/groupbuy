@@ -443,3 +443,19 @@ a przepisywanie adresu ze współrzędnych byłoby uciążliwe. Wysłanie dokła
 niczego poza tym, co i tak zostanie opublikowane w kampanii. Lokalizacja użytkownika (D24) nadal
 nie trafia do Nominatim w dokładnej postaci. Sposób użycia spełnia *Nominatim Usage Policy* tak
 jak w D34.
+
+## D38. Licznik oszczędności
+
+`GET /api/me/savings` zwraca `{ totalSaved, campaignsCount }`. Liczone są uczestnictwa wywołującego
+o statusie `ACTIVE` lub `PICKED_UP` w kampaniach `CLOSED` lub `COMPLETED`. Oszczędność jednego
+uczestnictwa = `basePrice` − cena końcowa (`Campaign.unitPriceFor` z progów i `participantCount`),
+za jedną sztukę (D19). `campaignsCount` to liczba policzonych uczestnictw (jedno na kampanię),
+także tych z oszczędnością 0, np. w kampanii zamkniętej poniżej pierwszego progu. Frontend pokazuje
+licznik tylko przy `totalSaved` > 0.
+
+*Uzasadnienie:* cena jest końcowa dopiero po zamknięciu zbiórki: po terminie nie można dołączyć ani
+zrezygnować (D18), więc `participantCount` i cena się nie zmieniają. Kampanie w trakcie mają cenę
+tymczasową, a anulowane nie doszły do skutku, więc wliczenie ich zawyżałoby wynik (D37). Rezygnacja
+(`CANCELLED`) oznacza, że użytkownik nic nie kupił. Cena liczona w aplikacji tą samą metodą co
+w szczegółach i wyszukiwaniu (D15), z progami wszystkich kampanii z jednego zapytania; liczba
+uczestnictw jednego użytkownika jest mała, więc wynik bez stronicowania nie obciąża bazy.
