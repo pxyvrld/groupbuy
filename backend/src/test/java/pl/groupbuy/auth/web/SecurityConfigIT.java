@@ -76,6 +76,25 @@ class SecurityConfigIT extends IntegrationTest {
         mockMvc.perform(get("/api/docs/swagger-config")).andExpect(status().isOk());
     }
 
+    // --- health check of the container (D42) ---
+
+    @Test
+    void healthIsPublicWithoutDetails() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist());
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void otherActuatorEndpointsAreNotExposed() throws Exception {
+        mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator")).andExpect(status().isUnauthorized());
+    }
+
     // --- protected endpoints ---
 
     @Test

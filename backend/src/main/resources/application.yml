@@ -32,6 +32,21 @@ server:
     # 413 IMAGE_TOO_LARGE answer instead of a reset connection; larger bodies are cut off.
     max-swallow-size: 10MB
 
+management:
+  # Health check of the backend container (D42): only /actuator/health, status without details.
+  # nginx forwards only /api, so the endpoint is reachable inside the compose network only. The
+  # container checks /actuator/health/readiness, which is up only after the application runners
+  # (the demo data, D43) have finished.
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
 springdoc:
   api-docs:
     path: /api/docs

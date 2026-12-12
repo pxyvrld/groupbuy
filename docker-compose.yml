@@ -1,3 +1,8 @@
+# The whole application (D42): docker compose up --build, then http://localhost:8080.
+# Only the frontend (nginx) publishes a port; the database and the backend are reachable inside the
+# compose network only. For local development with the database on 127.0.0.1:5432 see
+# docker-compose.dev.yml.
+
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -5,8 +10,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-groupbuy}
       POSTGRES_USER: ${POSTGRES_USER:-groupbuy}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groupbuy}
-    ports:
-      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -17,5 +20,48 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-groupbuy}
+      POSTGRES_USER: ${POSTGRES_USER:-groupbuy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groupbuy}
+      # No default (D30): set it in .env, see .env.example.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set - copy .env.example to .env and generate a secret}
+      IMAGES_DIR: /data/images
+      # demo: demo accounts and campaigns inserted into an empty database (D43); empty: no demo data.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE-demo}
+    volumes:
+      - images:/data/images
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Ready only after the demo data are loaded (ApplicationRunner), so nginx starts with them.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
 volumes:
   db-data:
+  images:
