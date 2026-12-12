@@ -1,0 +1,70 @@
+# Benchmark of the radius search (docs/benchmark.md): bench/run.ps1, or
+#   ./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=bench" "-Dspring-boot.run.arguments=--bench.sizes=1000"
+# The runner (pl.groupbuy.bench.BenchRunner) does its work after startup and the process ends.
+spring:
+  datasource:
+    # Separate database in the db container of docker-compose.yml, port from docker-compose.dev.yml.
+    # prepareThreshold=0: every query is still a PreparedStatement with parameters, but the driver
+    # never switches to a server-side prepared statement, so PostgreSQL plans each query for its own
+    # radius (a custom plan, the same as EXPLAIN shows) instead of a generic plan after 5 executions.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${BENCH_DB:groupbuy_bench}?prepareThreshold=0
+    hikari:
+      # One connection: all queries run sequentially in one session (docs/benchmark.md, 5.2).
+      maximum-pool-size: 1
+      minimum-idle: 1
+      # The only change to the default configuration of PostgreSQL (5.3).
+      connection-init-sql: SET jit = off
+  flyway:
+    # Flyway needs two connections at once (lock and migration); its own data source keeps the
+    # pool above at one connection.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${BENCH_DB:groupbuy_bench}
+    user: ${POSTGRES_USER:groupbuy}
+    password: ${POSTGRES_PASSWORD:groupbuy}
+  main:
+    banner-mode: off
+
+server:
+  # The whole application context, but no HTTP server.
+  port: -1
+
+groupbuy:
+  jwt:
+    # Bench-only default (D30); no token is issued during the benchmark.
+    secret: ${JWT_SECRET:gjSqW2UevRql6d6YPKVQD78CbBQUUpjcF2cmlPI3cNQ=}
+  scheduler:
+    # Statuses must not change during the measurement (D10).
+    enabled: false
+  images:
+    dir: target/bench-images
+
+# Parameters of the run (docs/benchmark.md, 3-6); override on the command line, e.g.
+# --bench.scenarios=S2 --bench.sizes=1000,10000 --bench.measurements=5 --bench.output-dir=C:/tmp/bench
+bench:
+  scenarios: S1,S2
+  sizes: 1000,10000,100000,1000000
+  radii-km: 1,5,20,50
+  methods: M1,M2,M3
+  warmup: 20
+  measurements: 100
+  m1-reduced-from-size: 1000000
+  m1-reduced-warmup: 5
+  m1-reduced-measurements: 20
+  explain-sizes: 100000,1000000
+  explain-radius-km: 5
+  accuracy: true
+  accuracy-pairs: 1000
+  seeds:
+    data-s1: 0.11
+    data-s2: 0.12
+    warmup-s1: 0.21
+    warmup-s2: 0.22
+    measure-s1: 0.31
+    measure-s2: 0.32
+    accuracy: 0.41
+  # Relative to backend/, the working directory of spring-boot:run.
+  sql-dir: ../bench/sql
+  output-dir: ../bench
+
+logging:
+  level:
+    pl.groupbuy.bench: INFO
