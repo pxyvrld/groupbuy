@@ -24,18 +24,23 @@ import styles from './CampaignDetailsPage.module.css';
 import { PickupMiniMap } from './PickupMiniMap';
 import { PriceTiers } from './PriceTiers';
 
-/** The product photo; without one (or when it fails to load) the page starts with the title. */
+/**
+ * The full version of the product photo in a fixed frame (D39). It is the largest element at the
+ * top of the page, so it loads at once with high priority instead of lazily. Without a photo (or
+ * when it fails to load) the page starts with the title.
+ */
 function Hero({ campaign }: { campaign: CampaignDetails }) {
   const [broken, setBroken] = useState(false);
-  if (!campaign.imageUrl || broken) {
+  if (!campaign.image || broken) {
     return null;
   }
   return (
     <div className={styles.hero}>
       <img
-        src={campaign.imageUrl}
-        alt=""
-        referrerPolicy="no-referrer"
+        src={campaign.image.url}
+        alt={campaign.title}
+        fetchPriority="high"
+        decoding="async"
         className={styles.heroImage}
         onError={() => setBroken(true)}
       />

@@ -14,6 +14,7 @@ import { CampaignCard } from '../nearby/CampaignCard';
 import { previewSummary } from './convert';
 import { campaignFormSchema, STEP_FIELDS, stepOfField, type CampaignFormValues } from './schema';
 import { StepPickup, StepProduct, StepSummary, StepTiers } from './Steps';
+import { useImageUpload } from './useImageUpload';
 import styles from './CampaignWizard.module.css';
 
 const STEPS = [
@@ -33,10 +34,10 @@ const STEPS = [
 
 const LAST = STEPS.length - 1;
 
-function Preview({ mode }: { mode: 'create' | 'edit' }) {
+function Preview({ mode, localPhoto }: { mode: 'create' | 'edit'; localPhoto: string | null }) {
   const values = useWatch<CampaignFormValues>() as CampaignFormValues;
   const now = useNow();
-  const summary = useMemo(() => previewSummary(values, now), [values, now]);
+  const summary = useMemo(() => previewSummary(values, now, localPhoto), [values, now, localPhoto]);
   return (
     <aside className={styles.preview} aria-label="Podgląd karty kampanii">
       <h2 className={styles.previewTitle}>Tak zobaczą to inni</h2>
@@ -75,6 +76,11 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
   const [submitError, setSubmitError] = useState<{ text: string; conflict: boolean } | null>(null);
   const [reloading, setReloading] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const upload = useImageUpload((image) => {
+    form.setValue('image', image, { shouldDirty: true });
+    form.clearErrors('image');
+  });
+  const image = useWatch({ control: form.control, name: 'image' });
 
   const goTo = (next: number) => {
     setStep(next);
@@ -125,6 +131,7 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
     try {
       const values = await onReload();
       if (values) {
+        upload.reset();
         form.reset(values);
         setSubmitError(null);
       }
@@ -190,10 +197,10 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
               <p className={styles.lead}>{current.lead}</p>
             </div>
 
-            {step === 0 && <StepProduct />}
+            {step === 0 && <StepProduct upload={upload} />}
             {step === 1 && <StepTiers />}
             {step === 2 && <StepPickup />}
-            {step === 3 && <StepSummary goTo={goTo} />}
+            {step === 3 && <StepSummary goTo={goTo} photo={upload.preview ?? image?.thumbnailUrl ?? null} />}
 
             {submitError && (
               <InlineMessage tone="error">
@@ -238,15 +245,21 @@ export function CampaignWizard({ mode, initialValues, onSubmit, onReload, cancel
                   key="submit"
                   type="submit"
                   className={buttonClass('accent', { size: 'large' })}
-                  disabled={submitting}
+                  disabled={submitting || upload.uploading}
                 >
-                  {submitting ? 'Zapisywanie…' : mode === 'create' ? 'Utwórz kampanię' : 'Zapisz zmiany'}
+                  {upload.uploading
+                    ? 'Wysyłanie zdjęcia…'
+                    : submitting
+                      ? 'Zapisywanie…'
+                      : mode === 'create'
+                        ? 'Utwórz kampanię'
+                        : 'Zapisz zmiany'}
                 </button>
               )}
             </div>
           </form>
 
-          <Preview mode={mode} />
+          <Preview mode={mode} localPhoto={upload.preview} />
         </div>
       </div>
     </FormProvider>
