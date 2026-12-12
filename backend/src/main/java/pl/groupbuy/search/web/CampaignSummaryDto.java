@@ -24,6 +24,7 @@ import pl.groupbuy.search.persistence.CampaignSummary;
  * @param priceTiers       tiers ascending by {@code minParticipants}
  * @param nextTier         the next tier not reached yet; {@code null} when the last tier is reached
  * @param distanceKm       distance from the search point, not rounded; {@code null} outside the radius search
+ * @param createdAt        when the organizer created the campaign (the "Nowa" badge, D37)
  */
 public record CampaignSummaryDto(
         UUID id,
@@ -41,7 +42,8 @@ public record CampaignSummaryDto(
         Instant pickupTime,
         PickupDto pickup,
         Double distanceKm,
-        CampaignStatus status) {
+        CampaignStatus status,
+        Instant createdAt) {
 
     /**
      * Summary of a search row.
@@ -66,7 +68,8 @@ public record CampaignSummaryDto(
                 row.getPickupTime(),
                 new PickupDto(row.getPickupLat(), row.getPickupLng(), row.getPickupAddress()),
                 row.getDistanceM() / 1000.0,
-                row.getStatus());
+                row.getStatus(),
+                row.getCreatedAt());
     }
 
     /**
@@ -92,7 +95,8 @@ public record CampaignSummaryDto(
                 campaign.getPickupTime(),
                 PickupDto.of(campaign.getPickupLocation(), campaign.getPickupAddress()),
                 null,
-                campaign.getStatus());
+                campaign.getStatus(),
+                campaign.getCreatedAt());
     }
 
     private static List<PriceTierDto> tierDtos(Collection<PriceTier> tiers) {

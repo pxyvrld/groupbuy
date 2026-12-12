@@ -248,17 +248,17 @@ Parametry `GET /api/me/participations` i `GET /api/me/campaigns`: `page` (od 0, 
 | `pickup` | `{ lat, lng, address }` | Punkt odbioru |
 | `distanceKm` | double \| null | Odległość od punktu wyszukiwania w km, bez zaokrąglenia (tylko `/nearby`) |
 | `status` | enum | `CampaignStatus` |
+| `createdAt` | datetime | Data utworzenia |
 
 ### `CampaignDetailsDto` (szczegóły, wynik operacji organizatora)
 
-Wszystkie pola `CampaignSummaryDto` bez `distanceKm` (w tym `basePrice`, `priceTiers`, `nextTier`
-i `pickupTime`), oraz:
+Wszystkie pola `CampaignSummaryDto` bez `distanceKm` (w tym `basePrice`, `priceTiers`, `nextTier`,
+`pickupTime` i `createdAt`), oraz:
 
 | Pole | Typ | Opis |
 |---|---|---|
 | `description` | string \| null | Opis |
 | `organizer` | `{ id, displayName }` | Organizator |
-| `createdAt` | datetime | Data utworzenia |
 | `version` | long | Wersja do blokady optymistycznej przy edycji (D05) |
 | `myParticipationStatus` | enum \| null | Status uczestnictwa wywołującego: `ACTIVE`, `CANCELLED`, `PICKED_UP`; `null` dla gościa i użytkownika bez uczestnictwa (D25) |
 | `isOrganizer` | boolean | `true`, gdy wywołujący jest autorem kampanii (frontend pokazuje „Edytuj” i „Anuluj kampanię”); `false` dla gościa (D25) |
