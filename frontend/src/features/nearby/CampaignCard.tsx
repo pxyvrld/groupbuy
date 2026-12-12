@@ -3,12 +3,28 @@ import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
 
 import type { CampaignSummary } from '../../api/types';
+import { BADGE_LABELS, campaignBadge, type CampaignBadge } from '../../lib/badges';
 import { CATEGORY_ICONS, CATEGORY_LABELS } from '../../lib/categories';
 import { endsWithinDay, formatDistance, formatPrice, formatTimeLeft } from '../../lib/format';
+import { savingText } from '../../lib/savings';
 import { nextTierMessage, nextTierShort, tierChips } from '../../lib/tiers';
-import { PaymentBadge } from '../../ui/Badge';
+import { Badge, PaymentBadge, type BadgeTone } from '../../ui/Badge';
 import { PriceTag } from '../../ui/PriceTag';
 import styles from './CampaignCard.module.css';
+
+const BADGE_TONES: Record<CampaignBadge, BadgeTone> = { almost: 'success', lastDay: 'danger', new: 'status' };
+
+/** The current price on its tag, and under it what buying together takes off the base price (D37). */
+function Price({ campaign, unit, preview = false }: { campaign: CampaignSummary; unit?: string; preview?: boolean }) {
+  const saving = savingText(campaign.basePrice, campaign.currentUnitPrice);
+  return (
+    <p className={styles.price}>
+      <span className="visually-hidden">Cena teraz: </span>
+      <PriceTag unit={unit}>{preview ? priceOrUnknown(campaign.currentUnitPrice) : formatPrice(campaign.currentUnitPrice)}</PriceTag>
+      {saving && <span className={`${styles.saving} num`}>{saving}</span>}
+    </p>
+  );
+}
 
 /** A price, or "?" while the campaign form has no valid value for it (preview). */
 const priceOrUnknown = (value: number) => (Number.isFinite(value) && value > 0 ? formatPrice(value) : '?');
@@ -91,6 +107,7 @@ interface Props {
 /** Campaign on the list (mockup desktop-main): tiers, participants, time left and the price. */
 export function CampaignCard({ campaign, selected = false, onSelect, onHover, now, ref, preview = false }: Props) {
   const chips = tierChips(campaign.basePrice, campaign.priceTiers, campaign.participantCount);
+  const badge = campaignBadge(campaign, now);
 
   return (
     <article
@@ -113,6 +130,11 @@ export function CampaignCard({ campaign, selected = false, onSelect, onHover, no
       <Thumbnail campaign={campaign} compact={false} />
 
       <div className={styles.body}>
+        {badge && (
+          <p className={styles.badge}>
+            <Badge tone={BADGE_TONES[badge]}>{BADGE_LABELS[badge]}</Badge>
+          </p>
+        )}
         <div className={styles.titleRow}>
           <h3 className={styles.title}>
             {preview ? (
@@ -123,10 +145,7 @@ export function CampaignCard({ campaign, selected = false, onSelect, onHover, no
               </Link>
             )}
           </h3>
-          <p className={styles.price}>
-            <span className="visually-hidden">Cena teraz: </span>
-            <PriceTag unit="/szt.">{priceOrUnknown(campaign.currentUnitPrice)}</PriceTag>
-          </p>
+          <Price campaign={campaign} unit="/szt." preview={preview} />
         </div>
 
         <Meta
@@ -181,10 +200,7 @@ export function CompactCampaignCard({ campaign, now }: { campaign: CampaignSumma
       <div className={styles.body}>
         <div className={styles.titleRow}>
           <h3 className={styles.title}>{campaign.title}</h3>
-          <p className={styles.price}>
-            <span className="visually-hidden">Cena teraz: </span>
-            <PriceTag>{formatPrice(campaign.currentUnitPrice)}</PriceTag>
-          </p>
+          <Price campaign={campaign} />
         </div>
         <p className={styles.meta}>
           {campaign.distanceKm !== null && (

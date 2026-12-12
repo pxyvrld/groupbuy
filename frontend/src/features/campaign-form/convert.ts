@@ -109,5 +109,6 @@ export function previewSummary(values: CampaignFormValues, now: Date = new Date(
     pickup: { lat: values.pickup.lat ?? 0, lng: values.pickup.lng ?? 0, address: values.pickup.address.trim() },
     distanceKm: null,
     status: 'OPEN',
+    createdAt: now.toISOString(),
   };
 }

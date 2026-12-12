@@ -9,6 +9,7 @@ import { messageFor } from '../../i18n/errors';
 import { CATEGORY_LABELS } from '../../lib/categories';
 import { endsWithinDay, formatDeadline, formatDistance, formatPickupTime, formatPrice, formatTimeLeft } from '../../lib/format';
 import { initials } from '../../lib/initials';
+import { savingText } from '../../lib/savings';
 import { useNow } from '../../lib/useDebounced';
 import { useLocationChoice } from '../../location/LocationContext';
 import { distanceKm } from '../../location/storage';
@@ -109,6 +110,7 @@ export function CampaignDetailsPage() {
   const campaign = query.data;
   const distance = place ? distanceKm(place, campaign.pickup) : null;
   const cheaper = campaign.currentUnitPrice < campaign.basePrice;
+  const saving = savingText(campaign.basePrice, campaign.currentUnitPrice);
   const ended = deadlinePassed(campaign.deadline, now) || !['OPEN', 'THRESHOLD_REACHED'].includes(campaign.status);
 
   return (
@@ -160,6 +162,7 @@ export function CampaignDetailsPage() {
                 </s>
               )}
             </p>
+            {saving && <p className={`${styles.saving} num`}>{saving}</p>}
             <p className={styles.deadline}>
               {ended ? 'Zbiórka zakończyła się' : 'Zbiórka kończy się'} w{' '}
               <span className="num">{formatDeadline(campaign.deadline)}</span>

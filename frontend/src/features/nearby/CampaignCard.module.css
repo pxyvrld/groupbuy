@@ -122,8 +122,24 @@
 }
 
 .price {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
   flex-shrink: 0;
   margin: 0;
+}
+
+/* "Razem taniej o 14 zł": under the tag, in the colour of what went well. */
+.saving {
+  color: var(--color-success);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge {
+  display: flex;
+  margin-bottom: calc(var(--space-1) * -1);
 }
 
 /* Address and distance: the address gives way, the distance never does. */
@@ -264,6 +280,10 @@
 
   .titleRow .title {
     flex: 1 1 9rem;
+  }
+
+  .price {
+    justify-items: start;
   }
 
   .footer {
