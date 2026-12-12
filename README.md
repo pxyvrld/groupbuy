@@ -99,6 +99,30 @@ cd frontend; npm run lint; npm run typecheck; npm test; npm run build; cd ..
 
 Zatrzymanie bazy: `docker compose down` (dane zostają w wolumenie; `docker compose down -v` je usuwa).
 
+## Testy end-to-end
+
+Scenariusze przypadków użycia w Playwright (`frontend/e2e/`, D44) biegną na całej aplikacji
+z Docker Compose, w Chromium, w dwóch projektach: `desktop` (1440×900) i `phone` (390×844).
+Każdy test zakłada przez API własne konta i kampanie; geolokalizacja, Nominatim i kafelki mapy
+są podstawione w teście, więc nic nie idzie do usług publicznych.
+
+```powershell
+docker compose up --build -d --wait     # aplikacja na http://localhost:8080 (wymaga .env, patrz wyżej)
+cd frontend
+npm install
+npx playwright install chromium         # jednorazowo
+npm run test:e2e                        # wszystkie testy, oba projekty
+npm run test:e2e -- --project=desktop   # jeden projekt
+npm run test:e2e:ui                     # tryb UI Playwright
+npx playwright show-report              # raport HTML ostatniego przebiegu
+```
+
+Inny adres aplikacji: zmienna `E2E_BASE_URL` (domyślnie `http://localhost:8080`). Testy
+zamknięcia zbiórki czekają na harmonogram (co 60 s), więc przebieg trwa około 1,5–2 minut. Konta
+i kampanie testów zostają w bazie i nie przeszkadzają kolejnym przebiegom; test dymny danych demo
+wymaga danych sprzed mniej niż ok. tygodnia (terminy demo liczą się od ich wstawienia), świeże
+dane: `docker compose down -v`, potem `docker compose up --build -d --wait`.
+
 ## Stos
 
 - Backend: Java 21, Spring Boot (Web, Data JPA, Security, Validation, Actuator), Hibernate Spatial
@@ -106,7 +130,7 @@ Zatrzymanie bazy: `docker compose down` (dane zostają w wolumenie; `docker comp
 - Baza danych: PostgreSQL 16 + PostGIS, `geography(Point,4326)`, indeks GiST
 - Frontend: React 19 + TypeScript + Vite, React Router, TanStack Query, react-leaflet,
   react-hook-form + zod
-- Testy: JUnit 5, AssertJ, Spring Boot Test, Testcontainers (PostGIS), Vitest
+- Testy: JUnit 5, AssertJ, Spring Boot Test, Testcontainers (PostGIS), Vitest, Playwright (E2E)
 - Uruchomienie: Docker Compose (nginx jako reverse proxy dla `/api`, wolumeny na dane bazy i zdjęcia)
 
 ## Dokumentacja (`docs/`)

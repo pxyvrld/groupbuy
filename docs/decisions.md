@@ -648,3 +648,31 @@ ekrany bez ręcznego przygotowania. Wstawianie tylko do pustej bazy nie nadpisuj
 użytkownika, a profil oddziela dane demo od zwykłego uruchomienia (puste
 `SPRING_PROFILES_ACTIVE`). Ścieżka przez kod domeny zamiast skryptu SQL sprawdza dane tymi samymi
 regułami co aplikacja; skrypt SQL musiałby powielać licznik, stany i przetwarzanie zdjęć.
+
+## D44. Testy end-to-end
+
+Testy interfejsu są pisane w Playwright (`@playwright/test`, wersja przypięta) w
+`frontend/e2e/`, jako scenariusze przypadków użycia (nazwy z numerami UC). Biegną na całej
+aplikacji z Docker Compose (profil `demo`, D42, D43) w Chromium, w dwóch projektach: desktop
+(1440×900) i telefon (390×844). W CI osobny job `e2e` po jobach `backend` i `frontend`.
+
+- **Izolacja danych:** każdy test zakłada przez API własne konta (unikalny e-mail) i kampanie,
+  więc testy nie zależą od kolejności ani od siebie nawzajem i biegną równolegle. Kampanie testu
+  stoją wokół jego własnego losowego punktu (między 60° S a 60° N, z dala od Krakowa), więc
+  w promieniu wyszukiwania nie ma kampanii innych testów ani wcześniejszych przebiegów na tej
+  samej bazie. Dane demo są tylko czytane, w jednym teście dymnym.
+- **Bez ruchu do usług publicznych:** geolokalizacja przeglądarki jest ustawiona przez
+  Playwright, a odwrotne geokodowanie Nominatim (D34, D36) i kafelki OpenStreetMap dostają
+  odpowiedzi z testu. Każde inne żądanie poza adres aplikacji jest blokowane i oblewa test.
+- **Zamknięcie po terminie (UC16):** test zakłada kampanię z terminem 10 s od czasu serwera
+  (nagłówek `Date`), dołącza uczestników i czeka, aż harmonogram (co 60 s, D10) zamknie
+  kampanię, najwyżej 100 s. Testy czekające na harmonogram biegną równolegle, więc cały zestaw
+  wydłuża się o najwyżej jeden przebieg harmonogramu.
+- **Selektory:** role, etykiety i teksty widoczne dla użytkownika (`getByRole`, `getByLabel`),
+  bez klas CSS; testy sprawdzają więc przy okazji, że kontrolki mają dostępne nazwy.
+
+*Uzasadnienie:* logika bez interfejsu jest testowana w Vitest, a interfejs w prawdziwej
+przeglądarce na prawdziwym backendzie i bazie PostGIS, bez drugiego stosu testów komponentów
+(jsdom). Mocki dotyczą tylko usług zewnętrznych, których test nie kontroluje i których zasady
+użycia nie pozwalają na ruch automatyczny. Czekanie na harmonogram sprawdza rzeczywiste
+zamknięcie kampanii zamiast podmieniać zegar albo dane w bazie; jego koszt to około minuty.
