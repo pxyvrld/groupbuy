@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import { CircleDashed, Clock, LocateFixed, MapPin, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { Link } from 'react-router';
 
@@ -11,6 +11,7 @@ import { usePrefersReducedMotion } from '../../lib/useMediaQuery';
 import type { Place } from '../../location/storage';
 import { ATTRIBUTION, DEFAULT_CENTER, DEFAULT_ZOOM, MAX_ZOOM, TILE_URL, escapeHtml } from '../../map/config';
 import { MapControls } from '../../map/MapControls';
+import { MapName } from '../../map/MapName';
 import mapStyles from '../../map/Map.module.css';
 import { PaymentBadge } from '../../ui/Badge';
 import { tagClass, tagCountClass, tagLabelHtml } from '../../ui/tag';
@@ -18,23 +19,35 @@ import styles from './NearbyMap.module.css';
 
 type PinState = 'idle' | 'hover' | 'selected';
 
-// One icon per label and state: a new icon object would rebuild the marker's element on every
-// render and drop keyboard focus from it.
+/**
+ * A price pin as a Leaflet icon. The marker element (a focusable `role="button"`, from Leaflet) has
+ * the size of its price tag: no `iconSize`, so Leaflet sets no width, height or margins, and CSS
+ * centres it on the point (`.pinMarker`). The tag is drawn for the eye only; the name of the
+ * button is the hidden text.
+ */
+function pinDivIcon(tagHtml: string, name: string, hovered: boolean): L.DivIcon {
+  return L.divIcon({
+    className: `${mapStyles.pinAnchor} ${styles.pinMarker}`,
+    html:
+      `<span class="${styles.pin}${hovered ? ` ${styles.pinHover}` : ''}" aria-hidden="true">${tagHtml}</span>` +
+      `<span class="visually-hidden">${escapeHtml(name)}</span>`,
+    iconSize: undefined,
+  });
+}
+
+// One icon per campaign, price and state: a new icon object would rebuild the marker's element on
+// every render and drop keyboard focus from it.
 const pinIcons = new Map<string, L.DivIcon>();
 
-function pinIcon(label: string, state: PinState): L.DivIcon {
-  const key = `${state}|${label}`;
+function pinIcon(title: string, price: string, state: PinState): L.DivIcon {
+  const key = `${state}|${price}|${title}`;
   let icon = pinIcons.get(key);
   if (!icon) {
     // Every pin is a highlight tag; the one picked out is the strong one and a size larger.
     const tone = state === 'selected' ? 'strong' : 'highlight';
     const size = state === 'selected' ? 'md' : 'sm';
-    const hover = state === 'hover' ? ` ${styles.pinHover}` : '';
-    icon = L.divIcon({
-      className: mapStyles.pinAnchor,
-      html: `<span class="${styles.pin}${hover}"><span class="${tagClass({ tone, size, float: true })}">${tagLabelHtml(escapeHtml(label))}</span></span>`,
-      iconSize: [0, 0],
-    });
+    const tag = `<span class="${tagClass({ tone, size, float: true })}">${tagLabelHtml(escapeHtml(price))}</span>`;
+    icon = pinDivIcon(tag, `${title}, ${price}`, state === 'hover');
     pinIcons.set(key, icon);
   }
   return icon;
@@ -43,20 +56,30 @@ function pinIcon(label: string, state: PinState): L.DivIcon {
 // A group of pins that would cover each other: the lowest price and how many campaigns it holds.
 const groupIcons = new Map<string, L.DivIcon>();
 
-function groupIcon(label: string, count: number, hovered: boolean): L.DivIcon {
-  const key = `${hovered}|${count}|${label}`;
+function groupIcon(lowest: string, count: number, hovered: boolean): L.DivIcon {
+  const key = `${hovered}|${count}|${lowest}`;
   let icon = groupIcons.get(key);
   if (!icon) {
-    icon = L.divIcon({
-      className: mapStyles.pinAnchor,
-      html:
-        `<span class="${styles.pin}${hovered ? ` ${styles.pinHover}` : ''}"><span class="${tagClass({ float: true })}">` +
-        `od ${tagLabelHtml(escapeHtml(label))}<span class="${tagCountClass}">${count}</span></span></span>`,
-      iconSize: [0, 0],
-    });
+    const tag =
+      `<span class="${tagClass({ float: true })}">` +
+      `od ${tagLabelHtml(escapeHtml(lowest))}<span class="${tagCountClass}">${count}</span></span>`;
+    icon = pinDivIcon(tag, `${groupLabel(count)}, od ${lowest}`, hovered);
     groupIcons.set(key, icon);
   }
   return icon;
+}
+
+const groupLabel = (count: number) => `${count} ${plural(count, 'kampania', 'kampanie', 'kampanii')} w tym miejscu`;
+
+/** Enter and Space act on a focused pin as a click does (Leaflet itself reacts only to the mouse). */
+function activationKey(e: L.LeafletKeyboardEvent): boolean {
+  const { key } = e.originalEvent;
+  if (key !== 'Enter' && key !== ' ') {
+    return false;
+  }
+  // Space would scroll the page.
+  e.originalEvent.preventDefault();
+  return true;
 }
 
 /** Size of a price label in pixels: closer pins are shown as one group. */
@@ -228,6 +251,25 @@ function PriceMarkers({ campaigns, selectedId, hoveredId, onSelect }: MarkersPro
 
   const selected = campaigns.find((c) => c.id === selectedId);
 
+  /**
+   * A campaign whose pin should take the focus when it appears. Choosing a pin (or zooming in on a
+   * group) from the keyboard replaces its marker: the selected pin is drawn on its own, and a zoom
+   * splits groups. The new marker takes the focus, so the keyboard user stays on the same place.
+   */
+  const focusNext = useRef<string | null>(null);
+  const takeFocus = (e: L.LeafletEvent, ids: string[]) => {
+    if (focusNext.current !== null && ids.includes(focusNext.current)) {
+      focusNext.current = null;
+      (e.target as L.Marker).getElement()?.focus();
+    }
+  };
+
+  const zoomTo = (group: CampaignSummary[]) =>
+    map.fitBounds(
+      L.latLngBounds(group.map((c) => [c.pickup.lat, c.pickup.lng] as L.LatLngTuple)),
+      { ...GROUP_PADDING, maxZoom: GROUP_MAX_ZOOM, animate: !reducedMotion },
+    );
+
   return (
     <>
       {groups.map((group) => {
@@ -241,10 +283,17 @@ function PriceMarkers({ campaigns, selectedId, hoveredId, onSelect }: MarkersPro
             <Marker
               key={first.id}
               position={[first.pickup.lat, first.pickup.lng]}
-              icon={pinIcon(formatPrice(first.currentUnitPrice), state)}
+              icon={pinIcon(first.title, formatPrice(first.currentUnitPrice), state)}
               zIndexOffset={state === 'hover' ? 500 : 0}
-              title={first.title}
-              eventHandlers={{ click: () => onSelect(first.id) }}
+              eventHandlers={{
+                click: () => onSelect(first.id),
+                keydown: (e) => {
+                  if (!activationKey(e)) return;
+                  focusNext.current = first.id;
+                  onSelect(first.id);
+                },
+                add: (e) => takeFocus(e, [first.id]),
+              }}
             />
           );
         }
@@ -252,19 +301,23 @@ function PriceMarkers({ campaigns, selectedId, hoveredId, onSelect }: MarkersPro
         const lng = group.reduce((sum, c) => sum + c.pickup.lng, 0) / group.length;
         const lowest = Math.min(...group.map((c) => c.currentUnitPrice));
         const hovered = group.some((c) => c.id === hoveredId);
+        const ids = group.map((c) => c.id);
         return (
           <Marker
-            key={group.map((c) => c.id).join()}
+            key={ids.join()}
             position={[lat, lng]}
             icon={groupIcon(formatPrice(lowest), group.length, hovered)}
             zIndexOffset={hovered ? 500 : 100}
-            title={`${group.length} ${plural(group.length, 'kampania', 'kampanie', 'kampanii')} w tym miejscu. Przybliż, aby zobaczyć ceny.`}
+            title={`${groupLabel(group.length)}. Przybliż, aby zobaczyć ceny.`}
             eventHandlers={{
-              click: () =>
-                map.fitBounds(
-                  L.latLngBounds(group.map((c) => [c.pickup.lat, c.pickup.lng] as L.LatLngTuple)),
-                  { ...GROUP_PADDING, maxZoom: GROUP_MAX_ZOOM, animate: !reducedMotion },
-                ),
+              click: () => zoomTo(group),
+              keydown: (e) => {
+                if (!activationKey(e)) return;
+                // After the zoom the focus goes to the pin (or smaller group) of the first campaign.
+                focusNext.current = first.id;
+                zoomTo(group);
+              },
+              add: (e) => takeFocus(e, ids),
             }}
           />
         );
@@ -274,10 +327,15 @@ function PriceMarkers({ campaigns, selectedId, hoveredId, onSelect }: MarkersPro
         <Marker
           key={selected.id}
           position={[selected.pickup.lat, selected.pickup.lng]}
-          icon={pinIcon(formatPrice(selected.currentUnitPrice), 'selected')}
+          icon={pinIcon(selected.title, formatPrice(selected.currentUnitPrice), 'selected')}
           zIndexOffset={1000}
-          title={selected.title}
-          eventHandlers={{ click: () => onSelect(selected.id) }}
+          eventHandlers={{
+            click: () => onSelect(selected.id),
+            keydown: (e) => {
+              if (activationKey(e)) onSelect(selected.id);
+            },
+            add: (e) => takeFocus(e, [selected.id]),
+          }}
         />
       )}
     </>
@@ -327,8 +385,8 @@ export function NearbyMap({
         zoomControl={false}
         zoomSnap={0.25}
         className={mapStyles.map}
-        aria-label="Mapa kampanii w okolicy"
       >
+        <MapName label="Mapa kampanii w okolicy" />
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={MAX_ZOOM} />
         <FitToRadius place={place} radiusKm={radiusKm} visible={visible} />
         <RevealSelected campaign={selectedFromList ? selected : null} />

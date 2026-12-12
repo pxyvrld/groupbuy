@@ -1,28 +1,30 @@
 /* ---- Pins (HTML inside L.divIcon) ---- */
 
-.pin {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: block;
-  transform: translate(-50%, -50%);
+/*
+ * The marker element of a price pin (a focusable button from Leaflet): as large as its tag, so it
+ * can be clicked, focused and outlined. Leaflet places its top left corner on the point with
+ * `transform`; `translate` (a separate property, added to it) centres the pin on the point.
+ */
+.pinMarker {
+  width: max-content;
+  translate: -50% -50%;
   border-radius: var(--radius-sm);
-  transition: transform var(--duration) var(--ease);
+}
+
+.pinMarker:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.pin {
+  display: block;
+  border-radius: var(--radius-sm);
 }
 
 /* The campaign under the pointer (on the list or the map): an outline in the primary colour. */
 .pinHover > span {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
-}
-
-:global(.leaflet-marker-icon:focus-visible) {
-  outline: none;
-}
-
-:global(.leaflet-marker-icon:focus-visible) .pin > span {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 3px;
 }
 
 .centerDot {

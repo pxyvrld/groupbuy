@@ -6,6 +6,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 import { ATTRIBUTION, DEFAULT_CENTER, MAX_ZOOM, TILE_URL } from '../../map/config';
 import { MapControls } from '../../map/MapControls';
 import mapStyles from '../../map/Map.module.css';
+import { MapName } from '../../map/MapName';
 import { pointIcon } from '../../map/pointIcon';
 
 interface Props {
@@ -56,8 +57,8 @@ export function PickupPicker({ point, around, onPick, className }: Props) {
         zoomControl={false}
         zoomSnap={0.5}
         className={mapStyles.map}
-        aria-label="Mapa: kliknij, aby ustawić punkt odbioru"
       >
+        <MapName label="Mapa: wybór punktu odbioru" />
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={MAX_ZOOM} />
         <Clicks onPick={onPick} />
         <MapControls>

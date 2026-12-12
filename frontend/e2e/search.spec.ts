@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { shortId, times, type Api, type TestUser } from './fixtures/api';
+import { shortId, times, type Api, type Campaign, type TestUser } from './fixtures/api';
 import { east, north, PLACE_LABEL, type Point } from './fixtures/geo';
 import { expect, test } from './fixtures/test';
 
@@ -116,7 +116,7 @@ test.describe('UC04 Wyszukaj kampanie w promieniu (pierwsza wizyta)', () => {
     // Before a choice the map shows Kraków, where the demo data are (D43).
     const banner = page.getByRole('status').filter({ hasText: 'Kliknij na mapie, aby wybrać punkt' });
     await expect(banner).toBeVisible();
-    await page.getByRole('region', { name: 'Mapa' }).click();
+    await searchMap(page).click();
     await expect(banner).toBeHidden();
     await expect(page.getByRole('button', { name: new RegExp(PLACE_LABEL) })).toBeVisible();
 
@@ -176,16 +176,34 @@ test.describe('UC05 Filtruj i sortuj kampanie', () => {
   });
 });
 
+/** The Leaflet map of the search, named for assistive technology. */
+const searchMap = (page: Page) => page.getByRole('region', { name: 'Mapa kampanii w okolicy' });
+
+/** The map area of the page: the map and, on the phone, the campaign card under it. */
+const mapArea = (page: Page) => page.getByRole('region', { name: 'Mapa', exact: true });
+
+/** The price pin of a campaign: a button named "<title>, <price>". */
+const pin = (page: Page, title: string) => searchMap(page).getByRole('button', { name: new RegExp(`^${title}, `) });
+
 /**
- * The price label of a campaign's pin. The pin is a Leaflet marker with the campaign's title; its
- * anchor has no size, so the click goes to the label drawn inside it.
+ * The campaign is the selected one: on a wide screen its card is pressed and its popup is open on
+ * the map, on the phone it is the card under the map.
  */
-const pin = (page: Page, title: string) =>
-  page.getByRole('region', { name: 'Mapa' }).getByTitle(title, { exact: true }).locator('span').first();
+async function expectSelected(page: Page, phone: boolean, campaign: Campaign, other: Campaign) {
+  if (phone) {
+    await expect(mapArea(page).getByRole('link', { name: new RegExp(campaign.title) })).toBeVisible();
+    await expect(mapArea(page).getByRole('link', { name: new RegExp(other.title) })).toBeHidden();
+  } else {
+    const card = (c: Campaign) => resultsPanel(page).getByRole('button', { name: `Pokaż na mapie: ${c.title}` });
+    await expect(card(campaign)).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(other)).toHaveAttribute('aria-pressed', 'false');
+    await expect(searchMap(page).getByRole('heading', { level: 3, name: campaign.title })).toBeVisible();
+  }
+}
 
 test.describe('UC04 karta i pinezka na mapie', () => {
-  /** Two campaigns far enough apart for separate pins also on the phone's narrow map. */
-  async function twoCampaigns(api: Api, point: Point) {
+  /** Two campaigns, `apartKm` apart (enough for separate pins also on the phone's narrow map). */
+  async function twoCampaigns(api: Api, point: Point, apartKm = 4) {
     const organizer = await api.createUser();
     const id = shortId();
     const first = await api.createCampaign(organizer, {
@@ -196,7 +214,7 @@ test.describe('UC04 karta i pinezka na mapie', () => {
       title: `Jajka ${id}`,
       basePrice: 25,
       priceTiers: [{ minParticipants: 2, unitPrice: 20 }],
-      pickup: { ...east(point, 4), address: 'Kurza 4, Testowo' },
+      pickup: { ...(apartKm >= 1 ? east(point, apartKm) : north(point, 1.5 + apartKm)), address: 'Kurza 4, Testowo' },
     });
     return { first, second };
   }
@@ -204,44 +222,79 @@ test.describe('UC04 karta i pinezka na mapie', () => {
   test('desktop: a card shows its pin, a pin selects its card', async ({ page, api, point, phone }) => {
     test.skip(phone, 'On the phone the list and the map are separate views.');
     const { first, second } = await twoCampaigns(api, point);
-    const map = page.getByRole('region', { name: 'Mapa' });
-    const panel = resultsPanel(page);
 
     await page.goto('/campaigns');
-    const firstCard = panel.getByRole('button', { name: `Pokaż na mapie: ${first.title}` });
-    const secondCard = panel.getByRole('button', { name: `Pokaż na mapie: ${second.title}` });
-
     // Card → pin: the popup of the campaign opens over its pin.
-    await firstCard.click();
-    await expect(firstCard).toHaveAttribute('aria-pressed', 'true');
-    await expect(map.getByRole('heading', { level: 3, name: first.title })).toBeVisible();
+    await resultsPanel(page).getByRole('button', { name: `Pokaż na mapie: ${first.title}` }).click();
+    await expectSelected(page, phone, first, second);
 
     // Pin → card: the other campaign's card becomes the selected one.
     await pin(page, second.title).click();
-    await expect(secondCard).toHaveAttribute('aria-pressed', 'true');
-    await expect(firstCard).toHaveAttribute('aria-pressed', 'false');
-    await expect(map.getByRole('heading', { level: 3, name: second.title })).toBeVisible();
+    await expectSelected(page, phone, second, first);
 
-    await map.getByRole('link', { name: 'Zobacz szczegóły' }).click();
+    await searchMap(page).getByRole('link', { name: 'Zobacz szczegóły' }).click();
     await expect(page).toHaveURL(new RegExp(`/campaign/${second.id}$`));
   });
 
   test('phone: a pin shows its campaign under the map', async ({ page, api, point, phone }) => {
     test.skip(!phone, 'The card under the map is the phone layout.');
     const { first, second } = await twoCampaigns(api, point);
-    const map = page.getByRole('region', { name: 'Mapa' });
 
     await page.goto('/campaigns');
     // At first the nearest campaign is under the map.
-    await expect(map.getByRole('link', { name: new RegExp(first.title) })).toBeVisible();
+    await expectSelected(page, phone, first, second);
 
     await pin(page, second.title).click();
-    const card = map.getByRole('link', { name: new RegExp(second.title) });
-    await expect(card).toBeVisible();
-    await expect(map.getByRole('link', { name: new RegExp(first.title) })).toBeHidden();
+    await expectSelected(page, phone, second, first);
 
-    await card.click();
+    await mapArea(page).getByRole('link', { name: new RegExp(second.title) }).click();
     await expect(page).toHaveURL(new RegExp(`/campaign/${second.id}$`));
     await expect(page.getByRole('heading', { level: 1, name: second.title })).toBeVisible();
+  });
+
+  test('pins are chosen from the keyboard: Tab, Enter and Space', async ({ page, api, point, phone }) => {
+    const { first, second } = await twoCampaigns(api, point);
+
+    await page.goto('/campaigns');
+    await expect(pin(page, second.title)).toBeVisible();
+
+    // From the map, Tab goes through the pins, nearest first, with a visible focus outline.
+    await searchMap(page).focus();
+    await page.keyboard.press('Tab');
+    await expect(pin(page, first.title)).toBeFocused();
+    await expect(pin(page, first.title)).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Tab');
+    await expect(pin(page, second.title)).toBeFocused();
+
+    // Enter selects as a click does, and the focus stays on the (now selected) pin.
+    await page.keyboard.press('Enter');
+    await expectSelected(page, phone, second, first);
+    await expect(pin(page, second.title)).toBeFocused();
+
+    // Space too.
+    await pin(page, first.title).focus();
+    await page.keyboard.press(' ');
+    await expectSelected(page, phone, first, second);
+    await expect(pin(page, first.title)).toBeFocused();
+  });
+
+  test('a group pin zooms in from the keyboard and gives the focus to the first pin', async ({ page, api, point }) => {
+    // Without map animations (the app follows prefers-reduced-motion): Leaflet ignores a new zoom
+    // while the first fit of the radius is still animating, which would make the test racy.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // 50 m apart: one group pin at the zoom of the 5 km radius, with the lower price (25 zł).
+    const { first, second } = await twoCampaigns(api, point, 0.05);
+
+    await page.goto('/campaigns');
+    const group = searchMap(page).getByRole('button', { name: /^2 kampanie w tym miejscu, od 25\s*zł$/ });
+    await expect(group).toBeVisible();
+    await expect(pin(page, first.title)).toHaveCount(0);
+
+    await group.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(pin(page, first.title)).toBeFocused();
+    await expect(pin(page, second.title)).toBeVisible();
+    await expect(group).toHaveCount(0);
   });
 });

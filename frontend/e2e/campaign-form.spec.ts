@@ -99,6 +99,33 @@ test.describe('UC10 Utwórz kampanię, UC11 Wskaż punkt odbioru na mapie', () =
   });
 });
 
+test.describe('UC11 Wskaż punkt odbioru na mapie', () => {
+  test('a click on the map sets the pickup point and suggests its address', async ({ page, api, signIn }) => {
+    const organizer = await api.createUser();
+    await signIn(organizer, '/create');
+
+    await page.getByLabel('Nazwa produktu').fill(`Ziemniaki ${shortId()}`);
+    await page.getByLabel('Kategoria').selectOption({ label: 'Żywność' });
+    await page.getByRole('button', { name: 'Dalej' }).click();
+    await page.getByLabel('Cena bazowa (zł)').fill('20');
+    await page.getByLabel('Minimum uczestników').fill('2');
+    await page.getByLabel('Limit miejsc').fill('10');
+    await page.getByLabel('Próg 1: od liczby osób').fill('5');
+    await page.getByLabel('Próg 1: cena za sztukę w zł').fill('15');
+    await page.getByRole('button', { name: 'Dalej' }).click();
+
+    await expect(stepHeading(page, 'Punkt i termin odbioru')).toBeVisible();
+    const map = page.getByRole('region', { name: 'Mapa: wybór punktu odbioru' });
+    await expect(page.getByLabel('Adres punktu odbioru')).toHaveValue('');
+    await map.click({ position: { x: 60, y: 80 } });
+    await expect(page.getByLabel('Adres punktu odbioru')).toHaveValue(PICKUP_ADDRESS);
+
+    await page.getByRole('button', { name: 'Dalej' }).click();
+    await expect(stepHeading(page, 'Podsumowanie')).toBeVisible();
+    await expect(page.getByRole('definition').filter({ hasText: PICKUP_ADDRESS })).toBeVisible();
+  });
+});
+
 test.describe('UC12 Edytuj kampanię', () => {
   /** From the details to the summary of the edit form and saved. */
   async function saveEdit(page: Page) {
