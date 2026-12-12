@@ -18,7 +18,7 @@ describe('joinedMessage', () => {
   it('names the place and the next price', () => {
     const message = joinedMessage({ ...coffee, participantCount: 7 });
     expect(message.title).toBe('Jesteś 7. osobą w tej kampanii');
-    expect(plain(message.detail)).toBe('Cena teraz: 115 zł. Jeszcze 5 osób i cena spadnie do 99 zł dla wszystkich.');
+    expect(plain(message.detail)).toBe('Jeszcze 5 osób i cena spadnie do 99 zł dla wszystkich.');
   });
 
   it('says "pierwszą" for the first person', () => {
@@ -39,7 +39,7 @@ describe('joinedMessage', () => {
 
   it('with the minimum at the first tier tells the price that comes with it', () => {
     expect(plain(joinedMessage({ ...coffee, participantCount: 4 }).detail)).toBe(
-      'Cena teraz: 129 zł. Jeszcze 2 osoby i cena spadnie do 115 zł dla wszystkich.',
+      'Jeszcze 2 osoby i cena spadnie do 115 zł dla wszystkich.',
     );
   });
 

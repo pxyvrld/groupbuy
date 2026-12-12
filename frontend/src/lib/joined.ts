@@ -16,7 +16,6 @@ export function joinedMessage(input: JoinedInput): { title: string; detail: stri
   const title = n === 1 ? 'Jesteś pierwszą osobą w tej kampanii' : `Jesteś ${n}. osobą w tej kampanii`;
   const toMinimum = input.minParticipants - n;
   const next = nextTierFor(input.priceTiers, n);
-  const price = formatPrice(unitPriceFor(input.basePrice, input.priceTiers, n));
 
   // As in the invitation: the minimum first, unless the next tier is at the minimum.
   if (toMinimum > 0 && next?.minParticipants !== input.minParticipants) {
@@ -26,7 +25,8 @@ export function joinedMessage(input: JoinedInput): { title: string; detail: stri
     };
   }
   if (next) {
-    return { title, detail: `Cena teraz: ${price}. ${nextTierMessage(next)} dla wszystkich.` };
+    return { title, detail: `${nextTierMessage(next)} dla wszystkich.` };
   }
+  const price = formatPrice(unitPriceFor(input.basePrice, input.priceTiers, n));
   return { title, detail: `Masz najniższą cenę w tej kampanii: ${price}.` };
 }

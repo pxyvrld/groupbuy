@@ -21,10 +21,10 @@ const PICTURES: Record<IllustrationKind, ReactNode> = {
   // An empty search circle around the chosen place, a tag drawn only in outline: room for a campaign.
   nearby: (
     <>
-      <circle className={styles.radius} cx="80" cy="56" r="46" />
-      <circle className={styles.halo} cx="80" cy="56" r="10" />
-      <circle className={styles.dot} cx="80" cy="56" r="4.5" />
-      <path className={styles.ghost} d={BODY_48} transform="translate(84 10) scale(0.9)" fillRule="evenodd" />
+      <circle className={styles.radius} cx="80" cy="56" r="50" />
+      <circle className={styles.halo} cx="62" cy="70" r="10" />
+      <circle className={styles.dot} cx="62" cy="70" r="4.5" />
+      <path className={styles.ghost} d={BODY_48} transform="translate(68 20) scale(1.15)" fillRule="evenodd" />
     </>
   ),
   // The tag with its steps still to be climbed: no participation yet.
