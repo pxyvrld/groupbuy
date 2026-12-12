@@ -1,0 +1,8 @@
+# Local development (D42): publishes the database on 127.0.0.1 for a backend run from Maven.
+# Used together with docker-compose.yml, never on its own:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"

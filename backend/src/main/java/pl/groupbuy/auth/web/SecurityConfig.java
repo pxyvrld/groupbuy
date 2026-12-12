@@ -26,7 +26,7 @@ import pl.groupbuy.auth.service.JwtService;
 /**
  * Stateless security with JWT (D09, D25, D30): no session, no CSRF (the token travels in a header,
  * not in a cookie). Public: authentication endpoints, campaign search and details, stored photos
- * (D39), API documentation; everything else requires a valid Bearer token. 401 and 403 are Problem Details
+ * (D39), API documentation, the health check (D42); everything else requires a valid Bearer token. 401 and 403 are Problem Details
  * with a {@code code}.
  */
 @Configuration(proxyBeanMethods = false)
@@ -45,6 +45,9 @@ public class SecurityConfig {
 
     /** Stored photos, both versions: public like the campaigns that show them (D39); upload needs a token. */
     static final String[] PUBLIC_IMAGE_READS = {"/api/images/{id}", "/api/images/{id}/thumb"};
+
+    /** Health check of the container with its probes (D42); outside /api, so nginx does not forward it. */
+    static final String HEALTH = "/actuator/health/**";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService,
@@ -67,6 +70,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, PUBLIC_CAMPAIGN_READS).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_IMAGE_READS).permitAll()
                         .requestMatchers(PUBLIC_DOCS).permitAll()
+                        .requestMatchers(HttpMethod.GET, HEALTH).permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated());
         return http.build();

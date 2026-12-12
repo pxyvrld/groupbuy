@@ -65,7 +65,19 @@ public class ImageService {
         if (file.getSize() > maxFileBytes) {
             throw new ImageTooLargeException();
         }
-        byte[] data = read(file);
+        return upload(read(file), userId);
+    }
+
+    /**
+     * Stores a photo of {@code userId} given as bytes, with the same checks and processing as an
+     * upload through the API; used by {@link #upload(MultipartFile, UUID)} and the demo data.
+     *
+     * @throws ImageTooLargeException          if the data exceed the size limit
+     * @throws ImageTypeNotSupportedException  if the content is not JPEG, PNG or WebP
+     * @throws ImageUploadLimitException       if the user reached the hourly limit
+     * @throws ImageUnreadableException        if the image cannot be decoded or has too many pixels
+     */
+    public Image upload(byte[] data, UUID userId) {
         if (data.length > maxFileBytes) {
             throw new ImageTooLargeException();
         }

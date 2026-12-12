@@ -58,7 +58,7 @@ wysokość. Pozostałe diagramy mają co najmniej 7,0 pt.
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
 | 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,6 pt | pionowa |
 | 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,1 pt | pionowa |
-| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,8 cm | 7,7 pt | pionowa |
+| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,1 cm | 7,3 pt | pionowa |
 
 Diagramy o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je wysokość
 ok. 16 cm), dlatego wszystkie są na stronie pionowej. Diagram wdrożenia (08) ma układ pionowy
@@ -214,7 +214,7 @@ w notacji „kula i gniazdo” (interfejs udostępniany i wymagany), zależnośc
 komponentami. Bez protokołów i portów sieciowych (te są na 08, D12). Porty (search,
 participation, campaign, image, auth) stoją w tej samej kolejności co komponenty, do których
 delegują, więc łączniki `<<delegate>>` się nie krzyżują. Katalog plików zdjęć (D39) jest częścią
-komponentu Image; jako wolumen pojawi się na diagramie wdrożenia (08).
+komponentu Image; na diagramie wdrożenia (08) jest wolumenem `images`.
 
 ### Diagram wdrożenia (08)
 
@@ -222,8 +222,12 @@ komponentu Image; jako wolumen pojawi się na diagramie wdrożenia (08).
 i programowych oraz ścieżki komunikacji.
 
 **Elementy:** węzły `<<device>>` (sprzęt) i `<<executionEnvironment>>` (przeglądarka, Docker Engine),
-**artefakty** `<<artifact>>` (backend.jar, dist/), **manifestacja** `<<manifest>>` artefaktów
+**artefakty** `<<artifact>>` (backend.jar, dist/, nginx.conf), **manifestacja** `<<manifest>>` artefaktów
 w podsystemach z diagramu 07, **ścieżki komunikacji** ze stereotypem protokołu (HTTPS produkcyjnie,
-HTTP lokalnie, reverse proxy `/api`, JDBC). Stereotyp `<<container>>` (kontener Dockera) jest
-stereotypem zdefiniowanym na potrzeby projektu (rozszerzenie ExecutionEnvironment), co należy
-zaznaczyć w opisie w pracy.
+HTTP lokalnie z portem 8080 hosta przekierowanym na port 80 kontenera, reverse proxy `/api`, JDBC),
+**wolumeny** `<<volume>>` (`images` z plikami zdjęć przy kontenerze backend, `db-data` przy bazie)
+połączone z kontenerami ścieżkami bez protokołu (montowanie, nie komunikacja sieciowa). Stereotypy
+`<<container>>` (kontener Dockera, rozszerzenie ExecutionEnvironment) i `<<volume>>` (wolumen
+Dockera, rozszerzenie Node, rysowany kształtem magazynu) są zdefiniowane na potrzeby projektu, co
+należy zaznaczyć w opisie w pracy. Notatka podaje elementy konfiguracji z D42: jedyny port na
+zewnątrz ma kontener frontend, a nginx przyjmuje żądania do 6 MB (limit wgrywania zdjęcia, D39).
