@@ -11,12 +11,14 @@ import pl.groupbuy.auth.persistence.User;
 import pl.groupbuy.campaign.persistence.Campaign;
 import pl.groupbuy.campaign.persistence.CampaignStatus;
 import pl.groupbuy.campaign.persistence.Category;
+import pl.groupbuy.image.web.ImageDto;
 import pl.groupbuy.participation.persistence.ParticipationStatus;
 
 /**
  * Campaign details (docs/api.md): the fields of the campaign summary without {@code distanceKm},
  * plus the details and the caller's context (D25).
  *
+ * @param image                the uploaded photo with the paths of both versions; {@code null} without one (D39)
  * @param nextTier             the next tier not reached yet; {@code null} when the last tier is reached
  * @param myParticipationStatus the caller's participation; {@code null} for a guest and a user without one
  * @param isOrganizer          whether the caller is the organizer; {@code false} for a guest
@@ -27,7 +29,7 @@ public record CampaignDetailsDto(
         UUID id,
         String title,
         Category category,
-        String imageUrl,
+        ImageDto image,
         BigDecimal currentUnitPrice,
         int participantCount,
         int minParticipants,
@@ -57,7 +59,7 @@ public record CampaignDetailsDto(
                 campaign.getId(),
                 campaign.getTitle(),
                 campaign.getCategory(),
-                campaign.getImageUrl(),
+                ImageDto.of(campaign.getImageId()),
                 campaign.currentUnitPrice(),
                 campaign.getParticipantCount(),
                 campaign.getMinParticipants(),

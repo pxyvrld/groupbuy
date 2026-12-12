@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 // Security filters are off; without the in-memory user Spring Security logs no generated password.
 @WebMvcTest(controllers = GlobalExceptionHandlerTest.TestController.class,
@@ -51,6 +52,26 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void uploadOverMultipartLimitGivesImageTooLarge() throws Exception {
+        mockMvc.perform(post("/test/upload"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"))
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.IMAGE_TOO_LARGE_DETAIL));
+    }
+
+    @Test
+    void fieldErrorOfServiceLooksLikeValidationError() throws Exception {
+        mockMvc.perform(get("/test/field-error"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.VALIDATION_DETAIL))
+                .andExpect(jsonPath("$.errors[0].field").value("imageId"))
+                .andExpect(jsonPath("$.errors[0].message").value("Zdjęcie nie istnieje."));
+    }
 
     @Test
     void invalidRequestBodyGivesValidationErrorWithFieldList() throws Exception {
@@ -246,6 +267,18 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/api-exception")
         String apiException() {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Adres zajęty.");
+        }
+
+        @PostMapping("/upload")
+        String upload() {
+            throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
+        }
+
+        /** A service-side check of one field, as {@code ImageNotUsableException}. */
+        @GetMapping("/field-error")
+        String fieldError() {
+            throw new ApiException("imageId", "Zdjęcie nie istnieje.") {
+            };
         }
 
         @GetMapping("/boom")

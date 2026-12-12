@@ -136,7 +136,10 @@ class CampaignSearchIT extends IntegrationTest {
                 .andExpect(jsonPath("$.content[0].id").value(north09.toString()))
                 .andExpect(jsonPath("$.content[0].title").value("Miód wielokwiatowy"))
                 .andExpect(jsonPath("$.content[0].category").value("FOOD"))
-                .andExpect(jsonPath("$.content[0].imageUrl").value("https://example.com/img.jpg"))
+                .andExpect(jsonPath("$.content[0].image.imageId").value(imageIdOf(north09).toString()))
+                .andExpect(jsonPath("$.content[0].image.url").value("/api/images/" + imageIdOf(north09)))
+                .andExpect(jsonPath("$.content[0].image.thumbnailUrl")
+                        .value("/api/images/" + imageIdOf(north09) + "/thumb"))
                 .andExpect(jsonPath("$.content[0].basePrice").value(100.00))
                 .andExpect(jsonPath("$.content[0].currentUnitPrice").value(36.00))
                 .andExpect(jsonPath("$.content[0].priceTiers[*].minParticipants").value(contains(10, 20)))
@@ -442,20 +445,27 @@ class CampaignSearchIT extends IntegrationTest {
         return id;
     }
 
+    private UUID imageIdOf(UUID campaignId) {
+        return jdbc.queryForObject("SELECT image_id FROM campaigns WHERE id = ?", UUID.class, campaignId);
+    }
+
     private void insertTier(UUID campaignId, int minParticipants, String unitPrice) {
         jdbc.update("INSERT INTO price_tiers (id, campaign_id, min_participants, unit_price) VALUES (?, ?, ?, ?)",
                 UUID.randomUUID(), campaignId, minParticipants, new BigDecimal(unitPrice));
     }
 
+    /** A campaign with its own photo (one photo per campaign, D39). */
     private UUID insert(CampaignRow row) {
         UUID id = UUID.randomUUID();
+        UUID imageId = UUID.randomUUID();
+        jdbc.update("INSERT INTO images (id, owner_id) VALUES (?, ?)", imageId, organizerId);
         jdbc.update("""
-                INSERT INTO campaigns (id, organizer_id, title, category, image_url, base_price, min_participants,
+                INSERT INTO campaigns (id, organizer_id, title, category, image_id, base_price, min_participants,
                     max_participants, participant_count, deadline, pickup_address, pickup_location, pickup_time,
                     status, created_at)
-                VALUES (?, ?, ?, ?, 'https://example.com/img.jpg', 100.00, 10, 30, ?, ?, 'ul. Testowa 1, Kraków',
+                VALUES (?, ?, ?, ?, ?, 100.00, 10, 30, ?, ?, 'ul. Testowa 1, Kraków',
                     CAST(ST_SetSRID(ST_MakePoint(?, ?), 4326) AS geography), ?, ?, ?)""",
-                id, organizerId, row.title, row.category, row.participants,
+                id, organizerId, row.title, row.category, imageId, row.participants,
                 Timestamp.from(NOW.plus(row.deadlineInDays, ChronoUnit.DAYS)),
                 row.lng, row.lat,
                 Timestamp.from(NOW.plus(row.deadlineInDays + 2, ChronoUnit.DAYS)),

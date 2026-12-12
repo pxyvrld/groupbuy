@@ -14,12 +14,14 @@ import pl.groupbuy.campaign.persistence.PriceTier;
 import pl.groupbuy.campaign.web.NextTierDto;
 import pl.groupbuy.campaign.web.PickupDto;
 import pl.groupbuy.campaign.web.PriceTierDto;
+import pl.groupbuy.image.web.ImageDto;
 import pl.groupbuy.search.persistence.CampaignSummary;
 
 /**
  * Campaign on the search list and map (docs/api.md). Carries the tiers, the next tier and the
  * pickup time, so that a card shows the price thresholds without fetching the details (D33).
  *
+ * @param image            the uploaded photo with the paths of both versions; {@code null} without one (D39)
  * @param currentUnitPrice price by the tiers reached (D15)
  * @param priceTiers       tiers ascending by {@code minParticipants}
  * @param nextTier         the next tier not reached yet; {@code null} when the last tier is reached
@@ -30,7 +32,7 @@ public record CampaignSummaryDto(
         UUID id,
         String title,
         Category category,
-        String imageUrl,
+        ImageDto image,
         BigDecimal basePrice,
         BigDecimal currentUnitPrice,
         List<PriceTierDto> priceTiers,
@@ -56,7 +58,7 @@ public record CampaignSummaryDto(
                 row.getId(),
                 row.getTitle(),
                 row.getCategory(),
-                row.getImageUrl(),
+                ImageDto.of(row.getImageId()),
                 row.getBasePrice(),
                 Campaign.unitPriceFor(row.getBasePrice(), tiers, participants),
                 tierDtos(tiers),
@@ -83,7 +85,7 @@ public record CampaignSummaryDto(
                 campaign.getId(),
                 campaign.getTitle(),
                 campaign.getCategory(),
-                campaign.getImageUrl(),
+                ImageDto.of(campaign.getImageId()),
                 campaign.getBasePrice(),
                 Campaign.unitPriceFor(campaign.getBasePrice(), tiers, participants),
                 tierDtos(tiers),

@@ -1,5 +1,7 @@
 # Java / Maven
 target/
+# Photos uploaded while running the backend locally (groupbuy.images.dir)
+backend/data/
 *.class
 *.jar
 !.mvn/wrapper/maven-wrapper.jar

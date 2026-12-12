@@ -3,6 +3,7 @@ package pl.groupbuy.campaign.persistence;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import org.locationtech.jts.geom.Point;
 
@@ -11,7 +12,7 @@ import org.locationtech.jts.geom.Point;
  * (invariants from diagram 03a) are checked by {@link Campaign}.
  *
  * @param description    optional
- * @param imageUrl       optional
+ * @param imageId        uploaded photo (D39); optional
  * @param pickupLocation point in WGS 84 (SRID 4326), see {@code GeoPoints}
  * @param priceTiers     ascending by {@code minParticipants}
  */
@@ -19,7 +20,7 @@ public record CampaignData(
         String title,
         String description,
         Category category,
-        String imageUrl,
+        UUID imageId,
         BigDecimal basePrice,
         int minParticipants,
         int maxParticipants,

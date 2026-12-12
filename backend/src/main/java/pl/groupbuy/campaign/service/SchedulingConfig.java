@@ -10,5 +10,5 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @ConditionalOnProperty(name = SchedulingConfig.ENABLED_PROPERTY, havingValue = "true", matchIfMissing = true)
 public class SchedulingConfig {
 
-    static final String ENABLED_PROPERTY = "groupbuy.scheduler.enabled";
+    public static final String ENABLED_PROPERTY = "groupbuy.scheduler.enabled";
 }

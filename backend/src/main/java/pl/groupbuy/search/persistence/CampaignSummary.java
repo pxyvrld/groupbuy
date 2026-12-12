@@ -20,7 +20,7 @@ public interface CampaignSummary {
 
     Category getCategory();
 
-    String getImageUrl();
+    UUID getImageId();
 
     BigDecimal getBasePrice();
 

@@ -40,6 +40,11 @@ public interface CampaignRepository extends JpaRepository<Campaign, UUID> {
             + " LIMIT :limit FOR UPDATE SKIP LOCKED", nativeQuery = true)
     List<Campaign> findExpiredBatch(@Param("now") Instant now, @Param("limit") int limit);
 
+    /** Whether another campaign than {@code campaignId} uses the photo (one photo, one campaign; D39). */
+    boolean existsByImageIdAndIdNot(UUID imageId, UUID campaignId);
+
+    boolean existsByImageId(UUID imageId);
+
     /** The organizer's campaigns in every state (FR17). */
     Page<Campaign> findByOrganizerId(UUID organizerId, Pageable pageable);
 }
