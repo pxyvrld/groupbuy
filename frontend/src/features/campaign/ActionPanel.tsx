@@ -4,14 +4,17 @@ import { Link, useLocation, useNavigate } from 'react-router';
 
 import { useToken } from '../../api/auth';
 import { useJoin, useLeave } from '../../api/campaigns';
-import type { CampaignDetails } from '../../api/types';
+import type { CampaignDetails, Participation } from '../../api/types';
 import type { AuthRedirectState } from '../../auth/redirect';
 import { messageFor } from '../../i18n/errors';
-import { formatPickupTime, formatPrice, plural } from '../../lib/format';
+import { formatPickupTime } from '../../lib/format';
+import { canInvite } from '../../lib/invite';
 import { buttonClass } from '../../ui/button';
 import { InlineMessage } from '../../ui/Notice';
 import { pickAction } from './actions';
 import styles from './ActionPanel.module.css';
+import { InviteButton } from './InviteButton';
+import { JoinedPanel } from './JoinedPanel';
 import { OrganizerActions } from './OrganizerActions';
 
 type Feedback = { tone: 'success' | 'error'; text: string } | null;
@@ -24,10 +27,13 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
   const join = useJoin();
   const leave = useLeave();
   const [feedback, setFeedback] = useState<Feedback>(null);
+  /** The join response while the panel shows what joining changed. */
+  const [joined, setJoined] = useState<Participation | null>(null);
 
   const action = pickAction(campaign, { loggedIn: token !== null, now });
   const pending = join.isPending || leave.isPending;
   const pickup = `${formatPickupTime(campaign.pickupTime)}, ${campaign.pickup.address}`;
+  const invite = canInvite(campaign, now);
 
   const onJoin = () => {
     if (action.kind === 'join' && action.requiresLogin) {
@@ -37,25 +43,29 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
     }
     setFeedback(null);
     join.mutate(campaign.id, {
-      onSuccess: (participation) => {
-        const n = participation.participantCount;
-        setFeedback({
-          tone: 'success',
-          text: `Dołączono do kampanii. Jest Was ${n} ${plural(n, 'osoba', 'osoby', 'osób')}, cena dla wszystkich: ${formatPrice(participation.currentUnitPrice)}.`,
-        });
-      },
+      onSuccess: (participation) => setJoined(participation),
       onError: (error) => setFeedback({ tone: 'error', text: messageFor(error) }),
     });
   };
 
   const onLeave = () => {
     setFeedback(null);
+    setJoined(null);
     leave.mutate(campaign.id, {
       onSuccess: () =>
         setFeedback({ tone: 'success', text: 'Zrezygnowano z udziału. Możesz dołączyć ponownie do końca zbiórki.' }),
       onError: (error) => setFeedback({ tone: 'error', text: messageFor(error) }),
     });
   };
+
+  // Until the details refresh, the action may still be "join": the response already says otherwise.
+  if (joined && (action.kind === 'join' || action.kind === 'participating')) {
+    return (
+      <div className={styles.panel}>
+        <JoinedPanel campaign={campaign} participation={joined} now={now} onDone={() => setJoined(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.panel}>
@@ -82,6 +92,7 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
             <CircleCheck size={18} aria-hidden="true" />
             Bierzesz udział
           </p>
+          {invite && <InviteButton campaign={campaign} />}
           <button type="button" className={buttonClass('danger', { block: true })} onClick={onLeave} disabled={pending}>
             {leave.isPending ? 'Rezygnowanie…' : 'Zrezygnuj'}
           </button>
@@ -137,6 +148,7 @@ export function ActionPanel({ campaign, now }: { campaign: CampaignDetails; now:
       {action.kind === 'organizer' && (
         <>
           <p className={styles.state}>To Twoja kampania</p>
+          {invite && <InviteButton campaign={campaign} />}
           <div className={styles.organizer}>
             <OrganizerActions
               campaignId={campaign.id}

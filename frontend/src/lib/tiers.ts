@@ -59,6 +59,25 @@ export function tierChips(basePrice: number, tiers: readonly PriceTier[], partic
   }));
 }
 
+/**
+ * The first tier not reached by `participantCount`, as the API's `nextTier` (D31), or `null` when
+ * the last tier is reached. For a count the client knows before the next refresh: right after joining.
+ */
+export function nextTierFor(tiers: readonly PriceTier[], participantCount: number): NextTier | null {
+  const next = [...tiers]
+    .filter((t) => t.minParticipants > participantCount)
+    .sort((a, b) => a.minParticipants - b.minParticipants)[0];
+  return next ? { ...next, participantsNeeded: next.minParticipants - participantCount } : null;
+}
+
+/** The price by the tiers reached: the highest tier not above the count, otherwise the base price (D15). */
+export function unitPriceFor(basePrice: number, tiers: readonly PriceTier[], participantCount: number): number {
+  const reached = tiers.filter((t) => t.minParticipants <= participantCount);
+  return reached.length === 0
+    ? basePrice
+    : reached.reduce((a, b) => (b.minParticipants > a.minParticipants ? b : a)).unitPrice;
+}
+
 /** "Jeszcze 6 osób i cena spadnie do 32 zł", or the note that the lowest price is reached. */
 export function nextTierMessage(nextTier: NextTier | null): string {
   if (!nextTier) {

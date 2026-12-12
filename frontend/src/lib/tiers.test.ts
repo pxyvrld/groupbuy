@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextTierMessage, nextTierShort, tierChips } from './tiers';
+import { nextTierFor, nextTierMessage, nextTierShort, tierChips, unitPriceFor } from './tiers';
 
 const plain = (text: string) => text.replace(/\s/gu, ' ');
 
@@ -61,5 +61,24 @@ describe('nextTierMessage', () => {
 
   it('has a short form for the phone card', () => {
     expect(plain(nextTierShort({ minParticipants: 20, unitPrice: 32, participantsNeeded: 6 }))).toBe('−6 osób do 32 zł');
+  });
+});
+
+describe('nextTierFor and unitPriceFor', () => {
+  const tiers = [
+    { minParticipants: 20, unitPrice: 32 },
+    { minParticipants: 10, unitPrice: 36 },
+  ];
+
+  it.each([
+    [0, { minParticipants: 10, unitPrice: 36, participantsNeeded: 10 }, 42],
+    [9, { minParticipants: 10, unitPrice: 36, participantsNeeded: 1 }, 42],
+    [10, { minParticipants: 20, unitPrice: 32, participantsNeeded: 10 }, 36],
+    [19, { minParticipants: 20, unitPrice: 32, participantsNeeded: 1 }, 36],
+    [20, null, 32],
+    [25, null, 32],
+  ])('%s participants', (count, next, price) => {
+    expect(nextTierFor(tiers, count)).toEqual(next);
+    expect(unitPriceFor(42, tiers, count)).toBe(price);
   });
 });
