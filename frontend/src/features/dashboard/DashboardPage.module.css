@@ -6,6 +6,24 @@
   margin: var(--space-8) auto var(--space-10);
 }
 
+.heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Counted from finished campaigns only (D38): the amount in the colour of what went well. */
+.savings {
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+}
+
+.savings strong {
+  color: var(--color-success);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
 .title {
   font-size: clamp(2rem, 3.6vw, 2.75rem);
   font-weight: 650;

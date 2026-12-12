@@ -3,10 +3,11 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { useLogout } from '../../auth/useLogout';
-import { useMyCampaigns, useMyParticipations } from '../../api/campaigns';
-import type { CampaignSummary } from '../../api/types';
+import { useMyCampaigns, useMyParticipations, useMySavings } from '../../api/campaigns';
+import type { CampaignSummary, Savings } from '../../api/types';
 import { messageFor } from '../../i18n/errors';
 import { formatPrice, plural } from '../../lib/format';
+import { savingsCampaigns } from '../../lib/savings';
 import { CAMPAIGN_STATUS } from '../../lib/status';
 import { SINGLE_COLUMN_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { Badge } from '../../ui/Badge';
@@ -55,12 +56,26 @@ function CampaignItem({
   );
 }
 
+/** "Twoja oszczędność: 128 zł w 4 zakończonych kampaniach" (D38); nothing while nothing was saved. */
+function SavingsLine({ savings }: { savings: Savings | undefined }) {
+  const where = savings && savingsCampaigns(savings);
+  if (!savings || !where) {
+    return null;
+  }
+  return (
+    <p className={styles.savings}>
+      Twoja oszczędność: <strong className="num">{formatPrice(savings.totalSaved)}</strong> {where}
+    </p>
+  );
+}
+
 /** "Moje kampanie" (UC09, FR16, FR17; mockup desktop-my-campaigns). */
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get('tab') === 'organizing' ? 'organizing' : 'participating';
   const participations = useMyParticipations();
   const campaigns = useMyCampaigns();
+  const savings = useMySavings();
   const logout = useLogout();
   // In one column the panel opens under its campaign, so the list stays within reach.
   const singleColumn = useMediaQuery(SINGLE_COLUMN_QUERY);
@@ -102,7 +117,10 @@ export function DashboardPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Moje kampanie</h1>
+      <div className={styles.heading}>
+        <h1 className={styles.title}>Moje kampanie</h1>
+        <SavingsLine savings={savings.data} />
+      </div>
 
       <div className={tabsClass()} role="tablist" aria-label="Moje kampanie">
         <button
