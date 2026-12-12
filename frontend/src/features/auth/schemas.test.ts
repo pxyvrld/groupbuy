@@ -54,3 +54,84 @@ describe('loginSchema', () => {
     });
   });
 });
+
+describe('schemas on long and unusual values', () => {
+  // Each check must stay fast: a regular expression with catastrophic backtracking would take
+  // seconds on these inputs and freeze the page while the user types.
+  const BUDGET_MS = 50;
+
+  function timed<T>(parse: () => T): { result: T; ms: number } {
+    const start = performance.now();
+    const result = parse();
+    return { result, ms: performance.now() - start };
+  }
+
+  const names = [
+    'Hub',
+    'Ala',
+    'Hubert',
+    'H',
+    'Łucja Żółć-Gęślą',
+    'Zoë 🐝 O’Brien',
+    'हिन्दी',
+    '\u0000\u0007​',
+    'a'.repeat(100),
+    'ą'.repeat(100),
+    '🐝'.repeat(50),
+    ' '.repeat(10_000) + 'Hub' + ' '.repeat(10_000),
+    'Hub'.repeat(100_000),
+  ];
+
+  it.each(names.map((name) => [name.length > 40 ? `${name.slice(0, 20)}… (${name.length})` : name, name]))(
+    'checks the name %s quickly',
+    (_label, displayName) => {
+      const { ms } = timed(() => registerSchema.safeParse({ ...valid, displayName }));
+      expect(ms).toBeLessThan(BUDGET_MS);
+    },
+  );
+
+  it('accepts names with letters from any alphabet up to 100 characters', () => {
+    for (const displayName of ['Hub', 'Łucja Żółć-Gęślą', 'Zoë 🐝 O’Brien', 'ą'.repeat(100)]) {
+      expect(registerSchema.safeParse({ ...valid, displayName }).success).toBe(true);
+    }
+    expect(errorsOf(registerSchema.safeParse({ ...valid, displayName: 'Hub'.repeat(100_000) }))).toHaveProperty(
+      'displayName',
+    );
+  });
+
+  const emails = [
+    `${'a'.repeat(240)}@`,
+    `${'a'.repeat(120)}@${'a'.repeat(120)}`,
+    `a@${'a.'.repeat(120)}`,
+    `${'a.'.repeat(120)}@a.pl`,
+    `${'-'.repeat(240)}@a.pl`,
+    `a@${'a-'.repeat(120)}.pl`,
+    `${'"'.repeat(120)}@${'['.repeat(120)}`,
+    '@'.repeat(255),
+    `${'a'.repeat(100_000)}@example.com`,
+    `ł@${'ż'.repeat(200)}.pl`,
+  ];
+
+  it.each(emails.map((email) => [`${email.slice(0, 24)}… (${email.length})`, email]))(
+    'checks the e-mail %s quickly',
+    (_label, email) => {
+      expect(timed(() => registerSchema.safeParse({ ...valid, email })).ms).toBeLessThan(BUDGET_MS);
+      expect(timed(() => loginSchema.safeParse({ email, password: 'x' })).ms).toBeLessThan(BUDGET_MS);
+    },
+  );
+
+  it('rejects malformed and too long e-mails', () => {
+    for (const email of [emails[0]!, emails[2]!, emails[6]!, emails[7]!, emails[8]!]) {
+      expect(errorsOf(registerSchema.safeParse({ ...valid, email }))).toHaveProperty('email');
+    }
+  });
+
+  it('checks long and multi-byte passwords quickly', () => {
+    expect(registerSchema.safeParse({ ...valid, password: 'Hub'.repeat(24) }).success).toBe(true);
+    for (const password of ['a'.repeat(100_000), 'ż'.repeat(100_000), '🐝'.repeat(50_000), 'Hub'.repeat(25)]) {
+      const { result, ms } = timed(() => registerSchema.safeParse({ ...valid, password }));
+      expect(ms).toBeLessThan(BUDGET_MS);
+      expect(errorsOf(result)).toHaveProperty('password');
+    }
+  });
+});
