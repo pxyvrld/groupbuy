@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import styles from './Notice.module.css';
 
 interface Props {
+  /** A picture over the title, for an empty state (ui/Illustration). */
+  illustration?: ReactNode;
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
@@ -11,9 +13,10 @@ interface Props {
 }
 
 /** Empty or error state of a screen or a list: what happened and what to do next. */
-export function Notice({ title, children, actions, role }: Props) {
+export function Notice({ illustration, title, children, actions, role }: Props) {
   return (
     <div className={styles.notice} role={role}>
+      {illustration}
       <p className={styles.title}>{title}</p>
       {children}
       {actions && <div className={styles.actions}>{actions}</div>}

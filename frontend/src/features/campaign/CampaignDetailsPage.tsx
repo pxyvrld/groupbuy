@@ -15,6 +15,7 @@ import { useLocationChoice } from '../../location/LocationContext';
 import { distanceKm } from '../../location/storage';
 import { Badge, PaymentBadge } from '../../ui/Badge';
 import { buttonClass } from '../../ui/button';
+import { Illustration } from '../../ui/Illustration';
 import { Notice } from '../../ui/Notice';
 import { PriceTag } from '../../ui/PriceTag';
 import { ActionPanel } from './ActionPanel';
@@ -87,6 +88,7 @@ export function CampaignDetailsPage() {
       <div className={styles.page}>
         <Notice
           role="alert"
+          illustration={notFound ? <Illustration kind="notFound" /> : undefined}
           title={notFound ? 'Nie ma takiej kampanii' : 'Nie udało się wczytać kampanii'}
           actions={
             <>

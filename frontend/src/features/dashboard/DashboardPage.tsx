@@ -11,6 +11,7 @@ import { CAMPAIGN_STATUS } from '../../lib/status';
 import { SINGLE_COLUMN_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { Badge } from '../../ui/Badge';
 import { buttonClass } from '../../ui/button';
+import { Illustration } from '../../ui/Illustration';
 import { Notice } from '../../ui/Notice';
 import { tabClass, tabCountClass, tabsClass } from '../../ui/tabs';
 import styles from './DashboardPage.module.css';
@@ -146,6 +147,7 @@ export function DashboardPage() {
         ) : tab === 'participating' ? (
           participationItems.length === 0 ? (
             <Notice
+              illustration={<Illustration kind="participations" />}
               title="Nie bierzesz jeszcze udziału w żadnej kampanii"
               actions={
                 <Link to="/campaigns" className={buttonClass('primary')}>
@@ -153,13 +155,14 @@ export function DashboardPage() {
                 </Link>
               }
             >
-              <p>Dołącz do kampanii, a zobaczysz tu jej cenę i termin odbioru.</p>
+              <p>Znajdź kampanię w okolicy i dołącz. Płacisz dopiero przy odbiorze.</p>
             </Notice>
           ) : (
             <ParticipationsList items={participationItems} />
           )
         ) : campaignItems.length === 0 ? (
           <Notice
+            illustration={<Illustration kind="organizing" />}
             title="Nie organizujesz jeszcze kampanii"
             actions={
               <Link to="/create" className={buttonClass('accent')}>
@@ -167,7 +170,7 @@ export function DashboardPage() {
               </Link>
             }
           >
-            <p>Załóż kampanię, a tu zobaczysz uczestników i oznaczysz odbiór.</p>
+            <p>Załóż kampanię, a sąsiedzi dołączą. Tu zobaczysz uczestników i oznaczysz odbiór.</p>
           </Notice>
         ) : (
           <div className={styles.organizing}>

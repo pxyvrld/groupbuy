@@ -1,4 +1,5 @@
 import styles from './Logo.module.css';
+import { BODY_16, BODY_48, LAST_16, LAST_48, STEPS_16, STEPS_48 } from './logoGeometry';
 
 /*
  * The mark: a price tag pointing left, punched near its point, with three steps going down from
@@ -7,19 +8,6 @@ import styles from './Logo.module.css';
  * below 20 px a simplified 16-unit version without the hole keeps the steps on whole pixels.
  * Colours come from the theme tokens, so the mark follows the light and dark palette.
  */
-
-/** Tag body with the hole cut out (even-odd), 48-unit grid: point at (3, 24), body to x 46, y 8–40. */
-const BODY_48 =
-  'M18.5 8H42a4 4 0 0 1 4 4V36a4 4 0 0 1-4 4H18.5Q17 40 16 38.87L4.32 25.51Q3 24 4.32 22.49L16 9.13Q17 8 18.5 8Z' +
-  'M9 24a3 3 0 1 0 6 0a3 3 0 1 0-6 0Z';
-/** Two steps in the highlight colour on a common base at y 34, 7 units wide, tops at 14 and 20. */
-const STEPS_48 = 'M19 14H26V20H33V34H19Z';
-/** The last, lowest step: the price people get by buying together. */
-const LAST_48 = { x: 33, y: 26, width: 7, height: 8 };
-
-const BODY_16 = 'M6 3H14a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H6L1 8Z';
-const STEPS_16 = 'M7 5H9V7H11V11H7Z';
-const LAST_16 = { x: 11, y: 9, width: 2, height: 2 };
 
 export function LogoMark({ size = 40, simplified = size <= 20 }: { size?: number; simplified?: boolean }) {
   return simplified ? (

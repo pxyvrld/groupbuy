@@ -1,0 +1,67 @@
+.picture {
+  display: block;
+  width: 8.5rem;
+  height: auto;
+}
+
+.body {
+  fill: var(--color-primary);
+}
+
+.step {
+  fill: var(--color-highlight);
+}
+
+.last {
+  fill: var(--color-accent);
+}
+
+:global([data-theme='dark']) .last {
+  stroke: var(--color-on-primary);
+  stroke-width: 1;
+  paint-order: stroke;
+}
+
+.stairsOutline {
+  fill: none;
+  stroke: var(--color-highlight);
+  stroke-width: 1.25;
+  stroke-dasharray: 2.5 2;
+  stroke-linejoin: round;
+}
+
+.plus {
+  fill: var(--color-highlight);
+}
+
+.radius {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+  stroke-linecap: round;
+}
+
+.halo {
+  fill: var(--color-primary);
+  opacity: 0.15;
+}
+
+.dot {
+  fill: var(--color-primary);
+}
+
+.ghost {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  stroke-linejoin: round;
+}
+
+.string {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}

@@ -15,6 +15,7 @@ import { PHONE_QUERY, usePrefersReducedMotion, useMediaQuery } from '../../lib/u
 import { ApproximateNotice } from '../../location/ApproximateNotice';
 import { useLocationChoice } from '../../location/LocationContext';
 import { buttonClass } from '../../ui/button';
+import { Illustration } from '../../ui/Illustration';
 import { LogoMark } from '../../ui/Logo';
 import { Notice } from '../../ui/Notice';
 import { Sheet } from '../../ui/Sheet';
@@ -199,32 +200,39 @@ export function NearbyPage() {
               </ul>
             ) : campaigns.length === 0 ? (
               <Notice
-                title={`Brak kampanii w promieniu ${formatRadius(queryRadius)}`}
+                illustration={<Illustration kind="nearby" />}
+                title={
+                  filtersActive
+                    ? `Nic nie pasuje w promieniu ${formatRadius(queryRadius)}`
+                    : `W promieniu ${formatRadius(queryRadius)} nikt jeszcze nie zbiera`
+                }
                 actions={
-                  (radiusKm < RADIUS_MAX || filtersActive) && (
-                    <>
-                      {radiusKm < RADIUS_MAX && (
-                        <button
-                          type="button"
-                          className={buttonClass('primary')}
-                          onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
-                        >
-                          Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
-                        </button>
-                      )}
-                      {filtersActive && (
-                        <button type="button" className={buttonClass('link')} onClick={clearFilters}>
-                          Wyczyść filtry
-                        </button>
-                      )}
-                    </>
-                  )
+                  <>
+                    {radiusKm < RADIUS_MAX && (
+                      <button
+                        type="button"
+                        className={buttonClass('primary')}
+                        onClick={() => setRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                      >
+                        Zwiększ do {formatRadius(radiusKm < 20 ? 20 : RADIUS_MAX)}
+                      </button>
+                    )}
+                    {filtersActive ? (
+                      <button type="button" className={buttonClass('link')} onClick={clearFilters}>
+                        Wyczyść filtry
+                      </button>
+                    ) : (
+                      <Link to="/create" className={buttonClass('secondary')}>
+                        Utwórz kampanię
+                      </Link>
+                    )}
+                  </>
                 }
               >
                 <p>
                   {filtersActive
                     ? 'Zmień frazę albo kategorię, albo zwiększ promień.'
-                    : 'Zwiększ promień albo wybierz inne miejsce.'}
+                    : 'Zwiększ promień albo załóż pierwszą kampanię w okolicy.'}
                 </p>
               </Notice>
             ) : (
