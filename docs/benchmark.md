@@ -220,7 +220,7 @@ tylko orientacyjne mediany i p95).
 | `bench/results/accuracy.csv` | test dokładności (rozdział 6) |
 | `bench/results/parameters.txt` | parametry przebiegu, ziarna, adres bazy, `jit` sesji |
 | `bench/results/environment.txt` | środowisko pomiarowe (rozdział 7) |
-| `bench/results/run.log` | log runnera |
+| `bench/results/run.log` | log runnera; w repozytorium ścieżki lokalne zastąpione przez `<repo>` i `<user>`, a części po dziennej rotacji logu (o północy) połączone w jeden plik |
 
 ### 5.5. Plany zapytań
 
@@ -232,6 +232,17 @@ Plany pokazują rodzaj skanu (`Seq Scan` / `Parallel Seq Scan` w M2, `Index Scan
 `Bitmap Heap Scan` z warunkiem na indeksie GiST w M3), liczbę odczytanych bloków (`shared hit`,
 `read`). Plany powstają w tej samej sesji (`jit = off`). Czas z `EXPLAIN ANALYZE` nie obejmuje
 transferu do klienta, więc różnica względem czasu z 5.2 pokazuje koszt transferu i mapowania.
+
+**Plany dodatkowe: M3 w S2 przy 1 mln dla wszystkich promieni.** Plany przy 5 km nie pokazują,
+przy jakim udziale tabeli w wyniku planer rezygnuje z indeksu (H3). Dlatego dla M3 w S2 przy 1 mln
+kampanii są też plany dla 1, 20 i 50 km: `S2_1M_M3_r1.txt`, `S2_1M_M3_r20.txt`, `S2_1M_M3_r50.txt`.
+Powstały po przebiegu, poza runnerem (`psql` w kontenerze bazy, ten sam tekst zapytania,
+`jit = off`), na danych pozostawionych przez runner: S2, 1 mln kampanii, indeks GiST odtworzony
+w kroku 6 i statystyki z wykonanego po nim `ANALYZE`. Ciepły cache jak w planach runnera: przed
+planem dla każdego promienia 20 zapytań rozgrzewkowych i 100 pomiarowych M3, promienie kolejno
+1, 5, 20, 50 km; plan dla pierwszego punktu pomiarowego. Statystyki pochodzą z innej próbki
+`ANALYZE` niż przy pomiarach M3, więc szacunki kosztów mogą nieznacznie różnić się od planów
+runnera. Stan, w jakim powstał plan, opisuje nagłówek pliku.
 
 ## 6. Dokładność odległości (NFR02)
 

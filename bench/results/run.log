@@ -1,0 +1,158 @@
+2026-12-12T23:48:53.253+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.GroupbuyApplication          : Starting GroupbuyApplication using Java 21.0.13.1 with PID 20304 (<repo>\backend\target\classes started by <user> in <repo>\backend)
+2026-12-12T23:48:53.256+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.GroupbuyApplication          : The following 1 profile is active: "bench"
+2026-12-12T23:48:53.940+01:00  INFO 20304 --- [groupbuy] [main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-12T23:48:53.999+01:00  INFO 20304 --- [groupbuy] [main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 52 ms. Found 6 JPA repository interfaces.
+2026-12-12T23:48:54.367+01:00  INFO 20304 --- [groupbuy] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 0 (http)
+2026-12-12T23:48:54.379+01:00  INFO 20304 --- [groupbuy] [main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-12T23:48:54.379+01:00  INFO 20304 --- [groupbuy] [main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-12T23:48:54.430+01:00  INFO 20304 --- [groupbuy] [main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1145 ms
+2026-12-12T23:48:54.765+01:00  INFO 20304 --- [groupbuy] [main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:5432/groupbuy_bench (PostgreSQL 16.4)
+2026-12-12T23:48:54.818+01:00  INFO 20304 --- [groupbuy] [main] o.f.core.internal.command.DbValidate     : Successfully validated 2 migrations (execution time 00:00.020s)
+2026-12-12T23:48:54.845+01:00  INFO 20304 --- [groupbuy] [main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 2
+2026-12-12T23:48:54.848+01:00  INFO 20304 --- [groupbuy] [main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-12T23:48:54.915+01:00  INFO 20304 --- [groupbuy] [main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-12T23:48:54.956+01:00  INFO 20304 --- [groupbuy] [main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.15.Final
+2026-12-12T23:48:54.963+01:00  INFO 20304 --- [groupbuy] [main] o.h.spatial.integration.SpatialService   : HHH80000001: Hibernate Spatial integration enabled: true
+2026-12-12T23:48:55.153+01:00  INFO 20304 --- [groupbuy] [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-12T23:48:55.178+01:00  INFO 20304 --- [groupbuy] [main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@a926db4
+2026-12-12T23:48:55.179+01:00  INFO 20304 --- [groupbuy] [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-12T23:48:55.227+01:00  INFO 20304 --- [groupbuy] [main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:5432/groupbuy_bench?prepareThreshold=0]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.4
+	Default catalog/schema: groupbuy_bench/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-12T23:48:55.378+01:00  INFO 20304 --- [groupbuy] [main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-12T23:48:56.128+01:00  INFO 20304 --- [groupbuy] [main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-12T23:48:56.167+01:00  INFO 20304 --- [groupbuy] [main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-12T23:48:56.213+01:00  INFO 20304 --- [groupbuy] [main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-12T23:48:56.961+01:00  INFO 20304 --- [groupbuy] [main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name appUserDetailsService
+2026-12-12T23:48:57.365+01:00  INFO 20304 --- [groupbuy] [main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-12-12T23:48:57.416+01:00  INFO 20304 --- [groupbuy] [main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port -1 (http) with context path '/'
+2026-12-12T23:48:57.422+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.GroupbuyApplication          : Started GroupbuyApplication in 4.513 seconds (process running for 4.838)
+2026-12-12T23:48:57.514+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : Benchmark: scenarios [S1, S2], sizes [1000, 10000, 100000, 1000000], radii [1.0, 5.0, 20.0, 50.0] km, methods [M1, M2, M3], warm-up 20, measured 100, output <repo>\bench
+2026-12-12T23:48:57.561+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : Accuracy: 1000 pairs, mean relative error 0.1876%, max 0.3352%, max absolute error 61.9 m, pairs deciding differently at 1/5/20 km: 0 (0.0 s)
+2026-12-12T23:48:57.628+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000: loaded in 0.1 s
+2026-12-12T23:48:57.717+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M3 r=1 km: median 0.637 ms, p95 0.868 ms, mean results 0.0 (20 + 100 queries, 0.1 s)
+2026-12-12T23:48:57.799+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M3 r=5 km: median 0.638 ms, p95 0.793 ms, mean results 0.2 (20 + 100 queries, 0.1 s)
+2026-12-12T23:48:57.877+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M3 r=20 km: median 0.598 ms, p95 0.705 ms, mean results 2.8 (20 + 100 queries, 0.1 s)
+2026-12-12T23:48:57.957+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M3 r=50 km: median 0.634 ms, p95 0.688 ms, mean results 17.0 (20 + 100 queries, 0.1 s)
+2026-12-12T23:48:58.197+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M2 r=1 km: median 1.860 ms, p95 1.943 ms, mean results 0.0 (20 + 100 queries, 0.2 s)
+2026-12-12T23:48:58.425+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M2 r=5 km: median 1.862 ms, p95 1.947 ms, mean results 0.2 (20 + 100 queries, 0.2 s)
+2026-12-12T23:48:58.651+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M2 r=20 km: median 1.839 ms, p95 2.008 ms, mean results 2.8 (20 + 100 queries, 0.2 s)
+2026-12-12T23:48:58.880+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M2 r=50 km: median 1.870 ms, p95 1.986 ms, mean results 17.0 (20 + 100 queries, 0.2 s)
+2026-12-12T23:48:59.411+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M1 r=1 km: median 2.756 ms, p95 2.899 ms, mean results 0.0, only M1 0, only M3 0 (20 + 100 queries, 0.5 s)
+2026-12-12T23:48:59.948+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M1 r=5 km: median 2.747 ms, p95 2.880 ms, mean results 0.2, only M1 0, only M3 0 (20 + 100 queries, 0.5 s)
+2026-12-12T23:49:00.523+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M1 r=20 km: median 2.899 ms, p95 3.422 ms, mean results 2.8, only M1 2, only M3 0 (20 + 100 queries, 0.6 s)
+2026-12-12T23:49:01.096+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000 M1 r=50 km: median 2.885 ms, p95 3.227 ms, mean results 17.1, only M1 8, only M3 0 (20 + 100 queries, 0.6 s)
+2026-12-12T23:49:01.112+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000: done in 3.5 s
+2026-12-12T23:49:01.402+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000: loaded in 0.3 s
+2026-12-12T23:49:01.488+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M3 r=1 km: median 0.682 ms, p95 0.787 ms, mean results 0.0 (20 + 100 queries, 0.1 s)
+2026-12-12T23:49:01.578+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M3 r=5 km: median 0.721 ms, p95 0.795 ms, mean results 1.8 (20 + 100 queries, 0.1 s)
+2026-12-12T23:49:01.687+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M3 r=20 km: median 0.868 ms, p95 0.994 ms, mean results 27.6 (20 + 100 queries, 0.1 s)
+2026-12-12T23:49:01.879+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M3 r=50 km: median 1.580 ms, p95 1.769 ms, mean results 163.7 (20 + 100 queries, 0.2 s)
+2026-12-12T23:49:03.674+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M2 r=1 km: median 13.671 ms, p95 18.098 ms, mean results 0.0 (20 + 100 queries, 1.7 s)
+2026-12-12T23:49:05.325+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M2 r=5 km: median 13.671 ms, p95 14.433 ms, mean results 1.8 (20 + 100 queries, 1.7 s)
+2026-12-12T23:49:06.980+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M2 r=20 km: median 13.698 ms, p95 14.236 ms, mean results 27.6 (20 + 100 queries, 1.7 s)
+2026-12-12T23:49:08.665+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M2 r=50 km: median 14.026 ms, p95 14.381 ms, mean results 163.7 (20 + 100 queries, 1.7 s)
+2026-12-12T23:49:12.939+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M1 r=1 km: median 23.780 ms, p95 26.087 ms, mean results 0.0, only M1 0, only M3 0 (20 + 100 queries, 4.3 s)
+2026-12-12T23:49:17.199+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M1 r=5 km: median 23.218 ms, p95 25.678 ms, mean results 1.8, only M1 0, only M3 0 (20 + 100 queries, 4.3 s)
+2026-12-12T23:49:21.456+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M1 r=20 km: median 23.764 ms, p95 25.774 ms, mean results 27.7, only M1 10, only M3 0 (20 + 100 queries, 4.3 s)
+2026-12-12T23:49:25.635+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000 M1 r=50 km: median 22.734 ms, p95 24.631 ms, mean results 164.3, only M1 67, only M3 0 (20 + 100 queries, 4.2 s)
+2026-12-12T23:49:25.758+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=10000: done in 24.6 s
+2026-12-12T23:49:28.117+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000: loaded in 2.4 s
+2026-12-12T23:49:28.209+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M3 r=1 km: median 0.718 ms, p95 0.801 ms, mean results 0.8 (20 + 100 queries, 0.1 s)
+2026-12-12T23:49:28.316+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M3 r=5 km: median 0.821 ms, p95 0.898 ms, mean results 17.6 (20 + 100 queries, 0.1 s)
+2026-12-12T23:49:28.584+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M3 r=20 km: median 2.204 ms, p95 2.418 ms, mean results 275.8 (20 + 100 queries, 0.3 s)
+2026-12-12T23:49:29.994+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M3 r=50 km: median 11.602 ms, p95 12.142 ms, mean results 1630.4 (20 + 100 queries, 1.4 s)
+2026-12-12T23:49:37.345+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M2 r=1 km: median 57.701 ms, p95 58.898 ms, mean results 0.8 (20 + 100 queries, 7.0 s)
+2026-12-12T23:49:44.406+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M2 r=5 km: median 57.910 ms, p95 59.877 ms, mean results 17.6 (20 + 100 queries, 7.1 s)
+2026-12-12T23:49:51.456+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M2 r=20 km: median 58.313 ms, p95 59.659 ms, mean results 275.8 (20 + 100 queries, 7.0 s)
+2026-12-12T23:49:58.682+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M2 r=50 km: median 59.514 ms, p95 63.916 ms, mean results 1630.4 (20 + 100 queries, 7.2 s)
+2026-12-12T23:50:30.723+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M1 r=1 km: median 214.201 ms, p95 231.549 ms, mean results 0.8, only M1 0, only M3 0 (20 + 100 queries, 32.0 s)
+2026-12-12T23:51:02.489+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M1 r=5 km: median 214.080 ms, p95 224.294 ms, mean results 17.7, only M1 6, only M3 0 (20 + 100 queries, 31.8 s)
+2026-12-12T23:51:35.023+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M1 r=20 km: median 220.848 ms, p95 235.177 ms, mean results 276.8, only M1 95, only M3 0 (20 + 100 queries, 32.5 s)
+2026-12-12T23:52:07.102+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000 M1 r=50 km: median 214.149 ms, p95 226.268 ms, mean results 1636.3, only M1 597, only M3 0 (20 + 100 queries, 32.1 s)
+2026-12-12T23:52:07.735+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=100000: done in 2 min 41 s
+2026-12-12T23:52:29.643+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000: loaded in 21.9 s
+2026-12-12T23:52:29.750+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M3 r=1 km: median 0.846 ms, p95 0.951 ms, mean results 7.7 (20 + 100 queries, 0.1 s)
+2026-12-12T23:52:30.045+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M3 r=5 km: median 2.308 ms, p95 2.765 ms, mean results 176.1 (20 + 100 queries, 0.3 s)
+2026-12-12T23:52:32.593+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M3 r=20 km: median 21.150 ms, p95 22.696 ms, mean results 2758.7 (20 + 100 queries, 2.5 s)
+2026-12-12T23:52:42.297+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M3 r=50 km: median 77.011 ms, p95 132.269 ms, mean results 16345.6 (20 + 100 queries, 9.7 s)
+2026-12-12T23:53:45.358+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M2 r=1 km: median 504.157 ms, p95 637.870 ms, mean results 7.7 (20 + 100 queries, 1 min 02 s)
+2026-12-12T23:54:42.718+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M2 r=5 km: median 461.009 ms, p95 571.334 ms, mean results 176.1 (20 + 100 queries, 57.4 s)
+2026-12-12T23:55:39.785+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M2 r=20 km: median 463.214 ms, p95 542.614 ms, mean results 2758.7 (20 + 100 queries, 57.1 s)
+2026-12-12T23:56:39.039+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M2 r=50 km: median 481.435 ms, p95 583.259 ms, mean results 16345.6 (20 + 100 queries, 59.3 s)
+2026-12-12T23:57:46.312+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M1 r=1 km: median 2271.340 ms, p95 2441.404 ms, mean results 7.5, only M1 0, only M3 0 (5 + 20 queries, 1 min 07 s)
+2026-12-12T23:58:53.170+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M1 r=5 km: median 2284.701 ms, p95 2419.501 ms, mean results 178.2, only M1 12, only M3 0 (5 + 20 queries, 1 min 06 s)
+2026-12-13T00:00:00.095+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M1 r=20 km: median 2282.466 ms, p95 2427.067 ms, mean results 2782.0, only M1 186, only M3 0 (5 + 20 queries, 1 min 06 s)
+2026-12-13T00:01:07.942+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000 M1 r=50 km: median 2301.785 ms, p95 2450.910 ms, mean results 16290.3, only M1 1181, only M3 0 (5 + 20 queries, 1 min 07 s)
+2026-12-13T00:01:12.320+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S1 n=1000000: done in 9 min 04 s
+2026-12-13T00:01:12.522+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000: loaded in 0.2 s
+2026-12-13T00:01:12.596+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M3 r=1 km: median 0.575 ms, p95 0.679 ms, mean results 3.7 (20 + 100 queries, 0.1 s)
+2026-12-13T00:01:12.712+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M3 r=5 km: median 0.943 ms, p95 1.077 ms, mean results 74.2 (20 + 100 queries, 0.1 s)
+2026-12-13T00:01:13.085+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M3 r=20 km: median 3.117 ms, p95 3.553 ms, mean results 689.0 (20 + 100 queries, 0.4 s)
+2026-12-13T00:01:13.498+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M3 r=50 km: median 3.373 ms, p95 3.692 ms, mean results 1000.0 (20 + 100 queries, 0.4 s)
+2026-12-13T00:01:13.723+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M2 r=1 km: median 1.730 ms, p95 1.821 ms, mean results 3.7 (20 + 100 queries, 0.2 s)
+2026-12-13T00:01:13.955+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M2 r=5 km: median 1.898 ms, p95 2.025 ms, mean results 74.2 (20 + 100 queries, 0.2 s)
+2026-12-13T00:01:14.306+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M2 r=20 km: median 2.884 ms, p95 3.291 ms, mean results 689.0 (20 + 100 queries, 0.4 s)
+2026-12-13T00:01:14.717+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M2 r=50 km: median 3.348 ms, p95 3.783 ms, mean results 1000.0 (20 + 100 queries, 0.4 s)
+2026-12-13T00:01:15.218+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M1 r=1 km: median 2.663 ms, p95 2.835 ms, mean results 3.7, only M1 1, only M3 0 (20 + 100 queries, 0.5 s)
+2026-12-13T00:01:15.739+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M1 r=5 km: median 2.712 ms, p95 2.827 ms, mean results 74.4, only M1 22, only M3 0 (20 + 100 queries, 0.5 s)
+2026-12-13T00:01:16.383+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M1 r=20 km: median 2.851 ms, p95 3.181 ms, mean results 690.6, only M1 158, only M3 0 (20 + 100 queries, 0.6 s)
+2026-12-13T00:01:17.082+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000 M1 r=50 km: median 2.902 ms, p95 3.243 ms, mean results 1000.0, only M1 0, only M3 0 (20 + 100 queries, 0.7 s)
+2026-12-13T00:01:17.096+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000: done in 4.8 s
+2026-12-13T00:01:17.408+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000: loaded in 0.3 s
+2026-12-13T00:01:17.522+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M3 r=1 km: median 0.894 ms, p95 0.995 ms, mean results 34.4 (20 + 100 queries, 0.1 s)
+2026-12-13T00:01:18.015+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M3 r=5 km: median 4.437 ms, p95 4.843 ms, mean results 748.1 (20 + 100 queries, 0.5 s)
+2026-12-13T00:01:20.918+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M3 r=20 km: median 24.286 ms, p95 28.905 ms, mean results 6931.6 (20 + 100 queries, 2.9 s)
+2026-12-13T00:01:24.209+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M3 r=50 km: median 27.065 ms, p95 28.928 ms, mean results 10000.0 (20 + 100 queries, 3.3 s)
+2026-12-13T00:01:25.785+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M2 r=1 km: median 12.222 ms, p95 12.580 ms, mean results 34.4 (20 + 100 queries, 1.5 s)
+2026-12-13T00:01:27.409+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M2 r=5 km: median 13.541 ms, p95 14.096 ms, mean results 748.1 (20 + 100 queries, 1.6 s)
+2026-12-13T00:01:30.201+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M2 r=20 km: median 23.123 ms, p95 27.181 ms, mean results 6931.6 (20 + 100 queries, 2.8 s)
+2026-12-13T00:01:33.469+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M2 r=50 km: median 26.830 ms, p95 28.441 ms, mean results 10000.0 (20 + 100 queries, 3.3 s)
+2026-12-13T00:01:37.419+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M1 r=1 km: median 22.524 ms, p95 24.654 ms, mean results 34.5, only M1 12, only M3 0 (20 + 100 queries, 4.0 s)
+2026-12-13T00:01:41.515+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M1 r=5 km: median 22.581 ms, p95 24.678 ms, mean results 750.4, only M1 233, only M3 0 (20 + 100 queries, 4.1 s)
+2026-12-13T00:01:46.765+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M1 r=20 km: median 23.717 ms, p95 25.453 ms, mean results 6945.7, only M1 1413, only M3 0 (20 + 100 queries, 5.2 s)
+2026-12-13T00:01:52.550+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000 M1 r=50 km: median 24.607 ms, p95 25.516 ms, mean results 10000.0, only M1 0, only M3 0 (20 + 100 queries, 5.8 s)
+2026-12-13T00:01:52.668+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=10000: done in 35.6 s
+2026-12-13T00:01:55.302+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000: loaded in 2.6 s
+2026-12-13T00:01:55.616+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M3 r=1 km: median 2.612 ms, p95 2.818 ms, mean results 335.5 (20 + 100 queries, 0.3 s)
+2026-12-13T00:01:58.977+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M3 r=5 km: median 29.488 ms, p95 31.765 ms, mean results 7437.0 (20 + 100 queries, 3.4 s)
+2026-12-13T00:02:15.792+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M3 r=20 km: median 138.964 ms, p95 174.481 ms, mean results 69323.0 (20 + 100 queries, 16.8 s)
+2026-12-13T00:02:37.505+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M3 r=50 km: median 177.148 ms, p95 197.939 ms, mean results 100000.0 (20 + 100 queries, 21.7 s)
+2026-12-13T00:02:44.279+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M2 r=1 km: median 52.918 ms, p95 54.661 ms, mean results 335.5 (20 + 100 queries, 6.4 s)
+2026-12-13T00:02:51.629+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M2 r=5 km: median 61.351 ms, p95 63.458 ms, mean results 7437.0 (20 + 100 queries, 7.3 s)
+2026-12-13T00:03:08.531+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M2 r=20 km: median 138.611 ms, p95 175.184 ms, mean results 69323.0 (20 + 100 queries, 16.9 s)
+2026-12-13T00:03:29.813+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M2 r=50 km: median 174.984 ms, p95 181.872 ms, mean results 100000.0 (20 + 100 queries, 21.3 s)
+2026-12-13T00:04:01.273+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M1 r=1 km: median 214.709 ms, p95 234.603 ms, mean results 336.6, only M1 113, only M3 0 (20 + 100 queries, 31.5 s)
+2026-12-13T00:04:33.453+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M1 r=5 km: median 214.059 ms, p95 225.760 ms, mean results 7460.6, only M1 2357, only M3 0 (20 + 100 queries, 32.2 s)
+2026-12-13T00:05:16.893+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M1 r=20 km: median 230.809 ms, p95 257.234 ms, mean results 69463.6, only M1 14056, only M3 0 (20 + 100 queries, 43.4 s)
+2026-12-13T00:06:05.535+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000 M1 r=50 km: median 236.246 ms, p95 257.776 ms, mean results 100000.0, only M1 0, only M3 0 (20 + 100 queries, 48.6 s)
+2026-12-13T00:06:06.229+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=100000: done in 4 min 13 s
+2026-12-13T00:06:30.454+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000: loaded in 24.2 s
+2026-12-13T00:06:33.335+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M3 r=1 km: median 23.504 ms, p95 25.491 ms, mean results 3347.9 (20 + 100 queries, 2.9 s)
+2026-12-13T00:07:17.203+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M3 r=5 km: median 454.006 ms, p95 522.763 ms, mean results 74241.2 (20 + 100 queries, 43.9 s)
+2026-12-13T00:10:06.173+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M3 r=20 km: median 1437.464 ms, p95 1778.934 ms, mean results 692361.3 (20 + 100 queries, 2 min 48 s)
+2026-12-13T00:13:36.728+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M3 r=50 km: median 1720.939 ms, p95 1907.827 ms, mean results 1000000.0 (20 + 100 queries, 3 min 30 s)
+2026-12-13T00:14:27.458+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M2 r=1 km: median 409.105 ms, p95 504.350 ms, mean results 3347.9 (20 + 100 queries, 50.3 s)
+2026-12-13T00:15:29.612+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M2 r=5 km: median 514.576 ms, p95 611.834 ms, mean results 74241.2 (20 + 100 queries, 1 min 02 s)
+2026-12-13T00:18:10.297+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M2 r=20 km: median 1360.978 ms, p95 1678.034 ms, mean results 692361.3 (20 + 100 queries, 2 min 40 s)
+2026-12-13T00:21:40.349+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M2 r=50 km: median 1677.682 ms, p95 1922.271 ms, mean results 1000000.0 (20 + 100 queries, 3 min 30 s)
+2026-12-13T00:22:46.586+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M1 r=1 km: median 2267.271 ms, p95 2483.833 ms, mean results 3330.5, only M1 208, only M3 0 (5 + 20 queries, 1 min 06 s)
+2026-12-13T00:23:55.274+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M1 r=5 km: median 2345.172 ms, p95 2451.020 ms, mean results 74224.1, only M1 4501, only M3 0 (5 + 20 queries, 1 min 08 s)
+2026-12-13T00:25:30.604+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M1 r=20 km: median 2590.004 ms, p95 2793.158 ms, mean results 682141.8, only M1 29441, only M3 0 (5 + 20 queries, 1 min 35 s)
+2026-12-13T00:27:19.760+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000 M1 r=50 km: median 2715.161 ms, p95 2824.606 ms, mean results 1000000.0, only M1 0, only M3 0 (5 + 20 queries, 1 min 49 s)
+2026-12-13T00:27:24.731+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : S2 n=1000000: done in 21 min 18 s
+2026-12-13T00:27:24.731+01:00  INFO 20304 --- [groupbuy] [main] pl.groupbuy.bench.BenchRunner            : Benchmark finished in 38 min 27 s
+2026-12-13T00:27:24.740+01:00  INFO 20304 --- [groupbuy] [main] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-12-13T00:27:24.741+01:00  INFO 20304 --- [groupbuy] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+2026-12-13T00:27:24.749+01:00  INFO 20304 --- [groupbuy] [main] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-12-13T00:27:24.753+01:00  INFO 20304 --- [groupbuy] [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-12-13T00:27:24.755+01:00  INFO 20304 --- [groupbuy] [main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.

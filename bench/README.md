@@ -94,6 +94,7 @@ postęp po każdej kombinacji (mediana, p95, czas kroku) w konsoli i w `results/
 | `results/parameters.txt` | parametry przebiegu i ziarna |
 | `results/run.log` | log runnera |
 | `plans/<scenariusz>_<rozmiar>_<metoda>_r5.txt` | `EXPLAIN (ANALYZE, BUFFERS)` dla M2 i M3 |
+| `plans/S2_1M_M3_r1.txt`, `_r20.txt`, `_r50.txt` | plany dodatkowe M3 dla pozostałych promieni, wykonane po przebiegu (`docs/benchmark.md`, 5.5) |
 | `results/summary.csv`, `summary.md` | statystyki i tabele do pracy (tworzy `plot.py`) |
 | `plots/*.png`, `plots/*.svg` | wykresy (tworzy `plot.py`) |
 

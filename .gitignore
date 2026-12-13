@@ -27,6 +27,10 @@ blob-report/
 bench/.venv/
 __pycache__/
 
+# Benchmark log: a result file (docs/benchmark.md, 5.4), unlike other logs; daily rollover parts stay out
+!bench/results/run.log
+bench/results/run.log.*
+
 # Environment
 .env
 .env.*

@@ -1,0 +1,30 @@
+-- S2, n = 1000000, M3, r = 50 km, punkt pomiarowy 1 (lat 50.108242, lng 19.748084)
+-- indeks GiST: jest, jit = off
+-- EXPLAIN (ANALYZE, BUFFERS) SELECT c.id AS id, ST_Distance(c.pickup_location, CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography)) / 1000.0 AS distance_km FROM campaigns c WHERE c.status IN ('OPEN', 'THRESHOLD_REACHED') AND ST_DWithin(c.pickup_location, CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography), :radiusM) ORDER BY distance_km
+--
+-- Plan dodatkowy (docs/benchmark.md, 5.5), nie z przebiegu runnera. Stan, w jakim powstał:
+-- - wykonany 2026-12-13, 02:22–02:28 (UTC+01:00), po przebiegu z 2026-12-12, przez psql w kontenerze bazy
+--   (sesja z jit = off); ten sam tekst zapytania, punkt i promień jako literały zamiast parametrów
+--   (runner ma prepareThreshold=0, więc i tak planuje dla konkretnych wartości, 5.2);
+-- - dane pozostawione przez runner: S2, 1 mln kampanii, indeks GiST odtworzony w kroku 6 z 5.1,
+--   statystyki z ANALYZE wykonanego po jego odtworzeniu, czyli z innej próbki niż przy pomiarach M3;
+--   szacunki kosztów mogą się nieznacznie różnić od planów runnera (S2_1M_M3_r5.txt);
+-- - ciepły cache jak w planach runnera: przed planem 20 zapytań rozgrzewkowych i 100 pomiarowych M3
+--   dla tego promienia (wyniki odrzucone), promienie kolejno 1, 5, 20, 50 km. Kontrolny plan dla 5 km
+--   z tej samej sesji miał ten sam kształt i prawie te same bloki co S2_1M_M3_r5.txt.
+
+Gather Merge  (cost=5286455.22..5286465.02 rows=84 width=24) (actual time=760.502..900.390 rows=1000000 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=16970 read=55331, temp read=4168 written=4184
+  ->  Sort  (cost=5285455.20..5285455.30 rows=42 width=24) (actual time=752.042..779.569 rows=333333 loops=3)
+        Sort Key: ((st_distance(pickup_location, '0101000020E6100000FA2D086C82BF33402FDE66DCDA0D4940'::geography, true) / '1000'::double precision))
+        Sort Method: external merge  Disk: 11328kB
+        Buffers: shared hit=16970 read=55331, temp read=4168 written=4184
+        Worker 0:  Sort Method: external merge  Disk: 10808kB
+        Worker 1:  Sort Method: external merge  Disk: 11208kB
+        ->  Parallel Seq Scan on campaigns c  (cost=0.00..5285454.06 rows=42 width=24) (actual time=4.452..658.944 rows=333333 loops=3)
+              Filter: (((status)::text = ANY ('{OPEN,THRESHOLD_REACHED}'::text[])) AND st_dwithin(pickup_location, '0101000020E6100000FA2D086C82BF33402FDE66DCDA0D4940'::geography, '50000'::double precision, true))
+              Buffers: shared hit=16896 read=55331
+Planning Time: 0.807 ms
+Execution Time: 925.056 ms
