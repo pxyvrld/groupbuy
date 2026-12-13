@@ -1,0 +1,12 @@
+Start: 2026-12-12T23:48:57.479383500+01:00
+Połączenie: jdbc:postgresql://localhost:5432/groupbuy_bench?prepareThreshold=0
+jit (sesja): off
+scenarios = [S1, S2]
+sizes = [1000, 10000, 100000, 1000000]
+radii-km = [1.0, 5.0, 20.0, 50.0]
+methods = [M1, M2, M3]
+warmup = 20, measurements = 100
+M1 from n = 1000000: warmup = 5, measurements = 20
+explain-sizes = [100000, 1000000], explain-radius-km = 5
+accuracy = true, accuracy-pairs = 1000
+seeds = Seeds[dataS1=0.11, dataS2=0.12, warmupS1=0.21, warmupS2=0.22, measureS1=0.31, measureS2=0.32, accuracy=0.41]

@@ -205,7 +205,9 @@ Dla każdej kombinacji (scenariusz, rozmiar, metoda, promień):
 - **p95** czasu [ms], metodą najbliższej rangi: wartość na pozycji ⌈0,95 · n⌉ w posortowanej
   próbie (dla n = 100 to 95. wartość, dla n = 20 to 19.),
 - **średnia liczba wyników**,
-- dla M1: suma `only_m1` i `only_m3` (rozdział 2).
+- dla M1: `only_m1` i `only_m3` (rozdział 2) jako suma ze wszystkich pomiarów, średnia na zapytanie
+  i odsetek wyników (suma różnic podzielona przez sumę liczby wyników M3 dla tych samych zapytań);
+  sama suma zależy od liczby pomiarów (100 albo 20), więc nie nadaje się do porównań.
 
 Statystyki liczy skrypt `bench/scripts/plot.py` z surowych pomiarów (runner wypisuje w logu
 tylko orientacyjne mediany i p95).
@@ -213,8 +215,8 @@ tylko orientacyjne mediany i p95).
 | Plik | Zawartość |
 |---|---|
 | `bench/results/raw_S1.csv`, `bench/results/raw_S2.csv` | surowe pomiary (runner), jeden wiersz na zapytanie: `scenario, n, method, radius_km, iteration, query_id, query_lat, query_lng, elapsed_ns, result_count, only_m1, only_m3` |
-| `bench/results/summary.csv` | statystyki (`plot.py`): `scenario, n, method, radius_km, samples, median_ms, p95_ms, mean_results, only_m1, only_m3` (`only_*` tylko dla M1) |
-| `bench/results/summary.md` | te same statystyki jako tabele do pracy (format polski) i podsumowanie testu dokładności (`plot.py`) |
+| `bench/results/summary.csv` | statystyki (`plot.py`): `scenario, n, method, radius_km, samples, median_ms, p95_ms, mean_results, only_m1, only_m3, only_m1_per_query, only_m3_per_query, only_m1_pct, only_m3_pct` (`only_*` tylko dla M1) |
+| `bench/results/summary.md` | te same statystyki jako tabele do pracy (format polski), podsumowanie testu dokładności i kierunek błędu haversine (`plot.py`) |
 | `bench/results/accuracy.csv` | test dokładności (rozdział 6) |
 | `bench/results/parameters.txt` | parametry przebiegu, ziarna, adres bazy, `jit` sesji |
 | `bench/results/environment.txt` | środowisko pomiarowe (rozdział 7) |

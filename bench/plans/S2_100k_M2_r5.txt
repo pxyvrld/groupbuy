@@ -1,0 +1,20 @@
+-- S2, n = 100000, M2, r = 5 km, punkt pomiarowy 1 (lat 50.108242, lng 19.748084)
+-- indeks GiST: brak, jit = off
+-- EXPLAIN (ANALYZE, BUFFERS) SELECT c.id AS id, ST_Distance(c.pickup_location, CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography)) / 1000.0 AS distance_km FROM campaigns c WHERE c.status IN ('OPEN', 'THRESHOLD_REACHED') AND ST_DWithin(c.pickup_location, CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography), :radiusM) ORDER BY distance_km
+
+Gather Merge  (cost=529547.24..529548.17 rows=8 width=24) (actual time=49.780..53.106 rows=5893 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=8015
+  ->  Sort  (cost=528547.22..528547.23 rows=4 width=24) (actual time=44.411..44.494 rows=1964 loops=3)
+        Sort Key: ((st_distance(pickup_location, '0101000020E6100000FA2D086C82BF33402FDE66DCDA0D4940'::geography, true) / '1000'::double precision))
+        Sort Method: quicksort  Memory: 210kB
+        Buffers: shared hit=8015
+        Worker 0:  Sort Method: quicksort  Memory: 131kB
+        Worker 1:  Sort Method: quicksort  Memory: 129kB
+        ->  Parallel Seq Scan on campaigns c  (cost=0.00..528547.18 rows=4 width=24) (actual time=3.790..44.031 rows=1964 loops=3)
+              Filter: (((status)::text = ANY ('{OPEN,THRESHOLD_REACHED}'::text[])) AND st_dwithin(pickup_location, '0101000020E6100000FA2D086C82BF33402FDE66DCDA0D4940'::geography, '5000'::double precision, true))
+              Rows Removed by Filter: 31369
+              Buffers: shared hit=7941
+Planning Time: 0.054 ms
+Execution Time: 53.264 ms

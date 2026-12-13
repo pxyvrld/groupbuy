@@ -4,9 +4,10 @@ Reads the raw measurements (results/raw_S1.csv, raw_S2.csv) and the accuracy tes
 (results/accuracy.csv), writes:
 
 - results/summary.csv: median, p95 (nearest rank), mean number of results and, for M1,
-  the sums of only_m1 / only_m3 for every (scenario, n, method, radius);
-- results/summary.md: the same as tables for the thesis (Polish number format) and the
-  summary of the accuracy test;
+  only_m1 / only_m3 as sums, per query and as a share of the M3 result of the same queries,
+  for every (scenario, n, method, radius);
+- results/summary.md: the same as tables for the thesis (Polish number format), the
+  summary of the accuracy test and the direction of the haversine error;
 - plots/<scenario>_czas_od_liczby_kampanii.{png,svg}: median time against the number of
   campaigns, log-log, one panel per radius, p95 as an upward whisker;
 - plots/<scenario>_czas_od_promienia.{png,svg}: median time against the radius at the
@@ -78,6 +79,10 @@ def summarize(raw: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for (scenario, n, method, radius), group in raw.groupby(["scenario", "n", "method", "radius_km"], sort=True):
         is_m1 = method == "M1"
+        only_m1 = int(group["only_m1"].sum()) if is_m1 else None
+        only_m3 = int(group["only_m3"].sum()) if is_m1 else None
+        # Size of the M3 result for the same queries (M1 at 1 mln runs only the first 20 of them).
+        m3_results = int((group["result_count"] - group["only_m1"] + group["only_m3"]).sum()) if is_m1 else 0
         rows.append({
             "scenario": scenario,
             "n": int(n),
@@ -87,12 +92,20 @@ def summarize(raw: pd.DataFrame) -> pd.DataFrame:
             "median_ms": float(group["elapsed_ms"].median()),
             "p95_ms": p95_nearest_rank(group["elapsed_ms"]),
             "mean_results": float(group["result_count"].mean()),
-            "only_m1": int(group["only_m1"].sum()) if is_m1 else None,
-            "only_m3": int(group["only_m3"].sum()) if is_m1 else None,
+            "only_m1": only_m1,
+            "only_m3": only_m3,
+            # The sums depend on the number of queries (100, or 20 for M1 at 1 mln): per query and as
+            # a share of the M3 result of the same queries (sum over sum, also for queries with 0 results).
+            "only_m1_per_query": only_m1 / len(group) if is_m1 else None,
+            "only_m3_per_query": only_m3 / len(group) if is_m1 else None,
+            "only_m1_pct": 100.0 * only_m1 / m3_results if m3_results else None,
+            "only_m3_pct": 100.0 * only_m3 / m3_results if m3_results else None,
         })
     summary = pd.DataFrame(rows)
     summary["only_m1"] = summary["only_m1"].astype("Int64")
     summary["only_m3"] = summary["only_m3"].astype("Int64")
+    for column in ("only_m1_per_query", "only_m3_per_query", "only_m1_pct", "only_m3_pct"):
+        summary[column] = summary[column].astype("Float64")
     return summary.sort_values(["scenario", "n", "radius_km", "method"]).reset_index(drop=True)
 
 
@@ -102,12 +115,21 @@ def accuracy_summary(accuracy: pd.DataFrame) -> dict:
     boundary = np.zeros(len(accuracy), dtype=bool)
     for radius_m in (1000.0, 5000.0, 20000.0):
         boundary |= (d_h <= radius_m) != (d_e <= radius_m)
+    # Direction of the error by azimuth: north-south (meridian) and east-west, ±15° around each.
+    azimuth = accuracy["azimuth_deg"] % 180
+    north_south = (azimuth < 15) | (azimuth > 165)
+    east_west = (azimuth > 75) & (azimuth < 105)
     return {
         "pairs": len(accuracy),
         "mean_rel": float(accuracy["rel_error"].mean()),
+        "min_rel": float(accuracy["rel_error"].min()),
         "max_rel": float(accuracy["rel_error"].max()),
         "max_abs_m": float((d_h - d_e).abs().max()),
         "boundary": int(boundary.sum()),
+        "shorter": int((d_h < d_e).sum()),
+        "longer": int((d_h > d_e).sum()),
+        "rel_north_south": float(accuracy.loc[north_south, "rel_error"].mean()),
+        "rel_east_west": float(accuracy.loc[east_west, "rel_error"].mean()),
     }
 
 
@@ -181,14 +203,22 @@ def markdown(summary: pd.DataFrame, accuracy: dict | None) -> str:
 
         m1 = part[part["method"] == "M1"]
         if not m1.empty:
-            out.append(f"Różnice M1 (kula) względem M3 (elipsoida), scenariusz {scenario}: suma kampanii "
-                       "tylko w wyniku M1 / tylko w wyniku M3 we wszystkich pomiarach.")
+            out.append(f"Różnice M1 (kula) względem M3 (elipsoida), scenariusz {scenario}: kampanie tylko "
+                       "w wyniku M1 i tylko w wyniku M3. Suma obejmuje wszystkie pomiary kombinacji (100, a dla "
+                       "1 mln 20), więc sum nie należy porównywać między rozmiarami; do porównań służą średnia "
+                       "na zapytanie i odsetek, czyli suma różnic podzielona przez sumę liczby wyników M3 dla "
+                       "tych samych zapytań.")
             out.append("")
-            out.append("| Liczba kampanii | Promień [km] | Pomiary | Tylko M1 | Tylko M3 |")
-            out.append("|---:|---:|---:|---:|---:|")
+            out.append("| Liczba kampanii | Promień [km] | Pomiary | Tylko M1: suma | Tylko M1: na zapytanie | "
+                       "Tylko M1: % wyników | Tylko M3: suma | Tylko M3: na zapytanie | Tylko M3: % wyników |")
+            out.append("|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
             for _, row in m1.iterrows():
-                out.append(f"| {pl_count(row['n'])} | {pl_radius(row['radius_km'])} | {row['samples']} | "
-                           f"{row['only_m1']} | {row['only_m3']} |")
+                cells = [pl_count(row["n"]), pl_radius(row["radius_km"]), str(row["samples"])]
+                for which in ("only_m1", "only_m3"):
+                    pct = row[f"{which}_pct"]
+                    cells += [pl_number(row[which], 0), pl_number(row[f"{which}_per_query"], 2),
+                              "–" if pd.isna(pct) else pl_number(pct, 3) + "%"]
+                out.append("| " + " | ".join(cells) + " |")
             out.append("")
 
     sample_sizes = sorted(set(summary["samples"]))
@@ -210,7 +240,41 @@ def markdown(summary: pd.DataFrame, accuracy: dict | None) -> str:
                    f"{pl_number(accuracy['max_rel'] * 100, 3)}% | {pl_number(accuracy['max_abs_m'], 1)} m | "
                    f"{accuracy['boundary']} |")
         out.append("")
+        out += error_direction(summary, accuracy)
     return "\n".join(out)
+
+
+STABLE_ONLY_M1 = 50
+
+
+def error_direction(summary: pd.DataFrame, accuracy: dict) -> list[str]:
+    """Which way the sphere errs and what it means for M1 against M3."""
+    m1 = summary[summary["method"] == "M1"]
+    only_m3_total = int(m1["only_m3"].sum()) if not m1.empty else None
+    lines = ["**Kierunek błędu.** "
+             f"Haversine daje odległość mniejszą niż elipsoida w {accuracy['shorter']} z {accuracy['pairs']} par, "
+             f"większą w {accuracy['longer']}. Błąd zależy od azymutu: średnio "
+             f"{pl_number(accuracy['rel_north_south'] * 100, 3)}% dla kierunku północ–południe "
+             f"(±15°) i {pl_number(accuracy['rel_east_west'] * 100, 3)}% dla kierunku wschód–zachód; "
+             f"najmniejszy błąd w próbie to {pl_number(accuracy['min_rel'] * 100, 4)}%."]
+    if accuracy["longer"] == 0:
+        lines[0] += (" Na szerokościach 49–55° oba główne promienie krzywizny elipsoidy WGS 84 są większe od "
+                     "promienia kuli R = 6371,0088 km (południkowy ok. 6372–6378 km, w pierwszym wertykale ok. "
+                     "6390–6393 km), więc model kuli zaniża odległość w każdym kierunku: najmniej wzdłuż "
+                     "południka, najbardziej wzdłuż równoleżnika.")
+    if only_m3_total == 0 and accuracy["longer"] == 0:
+        # Range over combinations with enough differing campaigns to be stable (a few cases give 0,7%).
+        stable = m1[m1["only_m1"] >= STABLE_ONLY_M1]["only_m1_pct"]
+        share = (f"od {pl_number(stable.min(), 2)}% do {pl_number(stable.max(), 2)}% wyniku M3 w kombinacjach "
+                 f"z co najmniej {STABLE_ONLY_M1} takimi kampaniami") if not stable.empty else "niewielki"
+        lines[0] += (" Skutek w pomiarach: M1 nigdy nie pomija kampanii zwróconej przez M3 (tylko M3 = 0 we "
+                     "wszystkich kombinacjach), a dołącza kampanie leżące tuż za granicą promienia (tylko M1 > 0). "
+                     f"Ich udział, {share}, odpowiada w przybliżeniu dwukrotności błędu względnego, bo "
+                     "liczba kampanii w kole rośnie z kwadratem promienia; w S2 przy 20 km jest mniejszy, bo część "
+                     "pierścienia przy granicy promienia wychodzi poza obszar danych. W S2 przy 50 km różnic nie ma, "
+                     "bo każde zapytanie obejmuje całą tabelę.")
+    lines.append("")
+    return lines
 
 
 # --- charts ------------------------------------------------------------------------------------
