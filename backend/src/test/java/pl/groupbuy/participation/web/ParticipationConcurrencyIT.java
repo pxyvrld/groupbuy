@@ -27,7 +27,8 @@ import com.jayway.jsonpath.JsonPath;
  * FR11 under concurrent joins (D05, 06b): 50 users join a campaign with 10 places at the same
  * moment. The class has no test transaction: the campaign and the users are committed before the
  * threads start, and every request runs in its own transaction of {@code ParticipationService.join},
- * so the {@code SELECT ... FOR UPDATE} on the campaign row is what keeps the limit.
+ * so the {@code SELECT ... FOR UPDATE} on the campaign row queues the joins: all places get taken
+ * and the rejected requests get {@code CAMPAIGN_FULL}.
  */
 class ParticipationConcurrencyIT extends ParticipationItSupport {
 

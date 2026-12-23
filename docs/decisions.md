@@ -42,14 +42,15 @@ Kolumna `pickup_location` typu `geography(Point,4326)` z indeksem GiST.
 bez ręcznych przeliczeń; `ST_DWithin` korzysta z indeksu GiST. Wariant bez indeksu jest jedną
 z metod porównywanych w części badawczej.
 
-## D05. Blokada pesymistyczna przy dołączaniu, `version` tylko przy edycji
+## D05. Blokada pesymistyczna przy dołączaniu, `version` przede wszystkim przy edycji
 
 Dołączanie i rezygnację chroni `SELECT ... FOR UPDATE` na wierszu kampanii. Kolumna `version`
-(blokada optymistyczna) służy wyłącznie do wykrywania konfliktów przy edycji kampanii przez
-organizatora. Hibernate zwiększa `version` przy każdej zmianie wiersza kampanii, także przy
-dołączeniu (zmienia się `participant_count`, czasem `status`). Nie koliduje to z edycją, bo jest
-ona możliwa tylko bez uczestnictw `ACTIVE` (D16); jeśli ktoś dołączy w trakcie edycji, edycja
-kończy się 409, co jest pożądane.
+(blokada optymistyczna) służy przede wszystkim do wykrywania konfliktów przy edycji kampanii
+przez organizatora, a dodatkowo chroni limit miejsc, gdyby zabrakło blokady wiersza. Hibernate
+zwiększa `version` przy każdej zmianie wiersza kampanii, także przy dołączeniu (zmienia się
+`participant_count`, czasem `status`). Nie koliduje to z edycją, bo jest ona możliwa tylko bez
+uczestnictw `ACTIVE` (D16); jeśli ktoś dołączy w trakcie edycji, edycja kończy się 409, co jest
+pożądane.
 
 *Uzasadnienie:* przy jednoczesnych zgłoszeniach do popularnej kampanii blokada optymistyczna
 powodowałaby wiele nieudanych transakcji i ponowień; blokada wiersza serializuje zgłoszenia
@@ -60,7 +61,10 @@ optymistyczne wykrycie konfliktu (409) wystarcza.
 też anulowanie, zakończenie kampanii i oznaczenie odbioru, więc przejścia stanu jednej kampanii
 są wykonywane po kolei. Bez niej anulowanie równoległe z dołączeniem kończyłoby się mylącym 409
 `VERSION_CONFLICT`. Test współbieżności (50 równoległych zgłoszeń do kampanii z 10 miejscami)
-przyjmuje z blokadą dokładnie 10 zgłoszeń; bez niej wynik odbiega od limitu.
+przyjmuje z blokadą dokładnie 10 zgłoszeń, a pozostałe dostają 409 `CAMPAIGN_FULL`. Bez `@Lock`
+w 10 przebiegach tego testu przyjęto 6 lub 7 osób, a reszta dostała 409 `VERSION_CONFLICT`: limit
+nie został przekroczony, ale część miejsc pozostała wolna. Blokada wiersza pozwala wypełnić
+wszystkie miejsca bez ponawiania żądań.
 
 ## D06. Rezygnacja jako zmiana statusu, reaktywacja przy ponownym dołączeniu
 
