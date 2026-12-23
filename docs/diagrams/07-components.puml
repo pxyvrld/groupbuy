@@ -26,6 +26,7 @@ component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
   component "Campaign" as Campaign
   component "Scheduler" as Sched
   component "Image\n(przetwarzanie,\nmagazyn plików)" as Image
+  component "Common\n(błędy, stronicowanie,\npunkty geograficzne)" as Common
   component "Infrastruktura danych\n(Spring Data JPA,\nHibernate Spatial, Flyway)" as Infra
 
   pAuth --> Auth : <<delegate>>
@@ -39,6 +40,7 @@ component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
   Part -[hidden]right- Campaign
   Campaign -[hidden]right- Image
   Infra -[hidden]right- Auth
+  Auth -[hidden]right- Common
 
   Campaign ..> Auth : <<use>>
   Part ..> Auth : <<use>>
@@ -48,6 +50,9 @@ component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
   Campaign .[norank].> Image : <<use>>
   Image ..> Auth : <<use>>
   Image ..> Infra : <<use>>
+  Search .[norank].> Campaign : <back:white><<use>></back>
+  Campaign .[norank].> Part : <<use>>
+  Image .[norank].> Campaign : <<use>>
   Search ..> Infra : <<use>>
   Campaign ..> Infra : <<use>>
   Part ..> Infra : <<use>>
@@ -63,13 +68,18 @@ component "<<database>>\nPostgreSQL + PostGIS" as DB
 pData -(0- DB : JDBC
 
 component "<<external>>\nSerwer kafelków\nOpenStreetMap" as OSM
-MapView -(0- OSM : Tile API
+MapView -(0- OSM : &#8195;&#8195;&#8195;Tile API
+component "<<external>>\nNominatim" as Nominatim
+MapView -(0- Nominatim : Geocoding API
+Form -(0- Nominatim
 
 note left of DB
   „Infrastruktura danych” to wspólna
   konfiguracja dostępu do danych;
   repozytoria leżą w warstwie
   persistence każdego pakietu
-  funkcji (D01).
+  funkcji. Common jest używany przez
+  wszystkie komponenty serwera;
+  zależności te pominięto.
 end note
 @enduml

@@ -1,16 +1,16 @@
 @startuml 02b-flow-create-campaign
 !include _style.iuml
 
-|Organizator|
+|Użytkownik zarejestrowany|
 start
 :Wybierz „Utwórz kampanię”;
 |Aplikacja kliencka|
 if () then ([zalogowany])
 else ([gość])
-  |Organizator|
+  |Użytkownik zarejestrowany|
   :Zaloguj się (UC02);
 endif
-|Organizator|
+|Użytkownik zarejestrowany|
 (B)
 :Podaj dane produktu (nazwa, opis,\nkategoria, opcjonalnie zdjęcie);
 :Zdefiniuj progi cenowe, minimum\nuczestników i limit miejsc;

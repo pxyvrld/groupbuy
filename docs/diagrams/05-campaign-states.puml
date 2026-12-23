@@ -56,6 +56,6 @@ end note
 note right of CLOSED
   W CLOSED organizator oznacza odbiór
   (Participation.markPickedUp())
-  i ręcznie wywołuje complete() (D17).
+  i ręcznie wywołuje complete().
 end note
 @enduml

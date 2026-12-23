@@ -37,28 +37,29 @@ Windows ma Arial, polskie znaki są zapisane w UTF-8.
 
 Szerokość w pracy: przy której rysunek mieści się na stronie A4 pionowej (pole tekstu ok. 16 × 23 cm);
 czcionka: efektywny rozmiar czcionki 10 pt po przeskalowaniu.
-Próg minimalnej czcionki: 6,9 pt (wcześniej 7,0 pt). Obniżenie dotyczy tylko 02a: diagram
-jest ograniczony wysokością strony (23 cm), a decyzja o limicie promienia (D27) zwiększyła jego
-wysokość. Pozostałe diagramy mają co najmniej 7,0 pt.
+Próg minimalnej czcionki: 6,8 pt (wcześniej 7,0 pt). Obniżenie dotyczy 02a i 06b.
+02a (6,8 pt) jest ograniczony wysokością strony (23 cm), a limit promienia (D27) i sprawdzanie
+zapisanej lokalizacji zwiększyły jego wysokość; 06b (6,9 pt) jest ograniczony szerokością strony
+(16 cm). Pozostałe diagramy mają co najmniej 7,0 pt.
 
 | Plik | Pełna nazwa (podpis) | Rodzaj (UML 2.5.1) | Rozdz. | Szer. w pracy | Czcionka | Strona |
 |---|---|---|---|---|---|---|
 | 01-use-cases | Diagram przypadków użycia platformy | przypadków użycia | 4.3 | 15,7 cm | 7,5 pt | pionowa |
-| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 15,5 cm | 6,9 pt | pionowa |
+| 02a-flow-find-campaigns | Diagram aktywności: wyszukanie kampanii w promieniu | aktywności z partycjami | 4.4 | 15,7 cm | 6,8 pt | pionowa |
 | 02b-flow-create-campaign | Diagram aktywności: utworzenie kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,3 pt | pionowa |
 | 02c-flow-join-campaign | Diagram aktywności: dołączenie do kampanii | aktywności z partycjami | 4.4 | 16,0 cm | 7,4 pt | pionowa |
 | 03a-class-domain | Diagram klas: model dziedziny z ograniczeniami OCL | klas | 4.6 | 15,3 cm | 8,1 pt | pionowa |
-| 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,0 pt | pionowa |
-| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 15,7 cm | 7,3 pt | pionowa |
+| 03b-class-design-participation | Diagram klas: projekt modułów kampanii i uczestnictwa | klas | 4.6 / 5.1 | 16,0 cm | 7,1 pt | pionowa |
+| 03c-class-design-search | Diagram klas: projekt modułu wyszukiwania | klas | 4.6 / 5.1 | 15,7 cm | 7,2 pt | pionowa |
 | 04-erd | Fizyczny model danych (notacja Information Engineering) | model danych (poza UML) | 4.5 | 16,0 cm | 7,9 pt | pionowa |
 | 05-campaign-states | Diagram maszyny stanów kampanii | maszyny stanów | 4.8 | 16,0 cm | 7,8 pt | pionowa |
 | 06a-seq-nearby | Diagram sekwencji: wyszukiwanie kampanii w promieniu | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
-| 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 7,0 pt | pionowa |
+| 06b-seq-join | Diagram sekwencji: dołączenie do kampanii | sekwencji | 4.7 | 16,0 cm | 6,9 pt | pionowa |
 | 06c-seq-login | Diagram sekwencji: logowanie z użyciem JWT | sekwencji | 4.7 | 16,0 cm | 7,5 pt | pionowa |
 | 06d-seq-scheduler | Diagram sekwencji: zamykanie kampanii po terminie | sekwencji | 4.7 | 16,0 cm | 7,2 pt | pionowa |
 | 06e-seq-jwt-filter | Diagram sekwencji: weryfikacja tokenu JWT (opcjonalne uwierzytelnienie) | sekwencji | 4.7 | 16,0 cm | 9,6 pt | pionowa |
-| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,1 pt | pionowa |
-| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,1 cm | 7,3 pt | pionowa |
+| 07-components | Diagram komponentów | komponentów | 4.9 | 16,0 cm | 7,2 pt | pionowa |
+| 08-deployment | Diagram wdrożenia | wdrożenia | 4.9 / 5.7 | 15,3 cm | 7,3 pt | pionowa |
 
 Diagramy o układzie wyższym niż szerszy nie zyskują na stronie poziomej (ogranicza je wysokość
 ok. 16 cm), dlatego wszystkie są na stronie pionowej. Diagram wdrożenia (08) ma układ pionowy
@@ -85,9 +86,10 @@ cel (przypadek użycia) w granicach systemu (podmiot). Nie pokazuje kolejności 
 - **Aktor abstrakcyjny** `{abstract}` (nazwa kursywą): „Użytkownik” nie ma bezpośrednich instancji;
   jest powiązany z UC04 i UC06, a dziedziczą po nim „Gość” (UC01, UC02) i „Użytkownik zarejestrowany”.
 - **Generalizacja aktorów**: aktor szczegółowy przejmuje wszystkie powiązania aktora ogólnego
-  (Uczestnik i Organizator po Użytkowniku zarejestrowanym). UC07 „Dołącz do kampanii” jest
-  powiązany z Użytkownikiem zarejestrowanym: uczestnikiem zostaje się dopiero po dołączeniu,
-  a Uczestnik ma przypadki dotyczące istniejącego udziału (UC08, UC09).
+  (Uczestnik i Organizator po Użytkowniku zarejestrowanym). UC07 „Dołącz do kampanii”,
+  UC09 „Przeglądaj moje kampanie” i UC10 „Utwórz kampanię” są powiązane z Użytkownikiem
+  zarejestrowanym: uczestnikiem zostaje się dopiero po dołączeniu, a organizatorem dopiero
+  po utworzeniu kampanii. Uczestnik ma UC08, który dotyczy istniejącego udziału.
 - **Podmiot (granica systemu)**: prostokąt z nazwą systemu.
   Wszystkie powiązania aktorów prowadzą do przypadków bez wychodzenia poza granicę systemu;
   na diagramie jest niewidoczny element pomocniczy (`<<pad>>`), który poszerza kolumnę przypadków
@@ -112,7 +114,7 @@ i odpowiedzialność uczestników.
 węzeł decyzyjny i węzeł scalenia (romb) z **dozorami** w nawiasach kwadratowych, **rozwidlenie
 i złączenie** (gruba belka: mapa i lista rysowane równolegle), **partycje** (tory: Użytkownik,
 Aplikacja kliencka, Serwer), węzeł końcowy aktywności (koło w kole). Akcje „Zaloguj się (UC02)”
-i „Dołącz do kampanii (02c)” to wywołania innych zachowań (CallBehaviorAction); odwołanie podano
+i „Dołącz do kampanii (UC07)” to wywołania innych zachowań (CallBehaviorAction); odwołanie podano
 w nawiasie.
 
 **Łączniki** (kółka z literą, np. `A`, `B`, `C`): para łączników o tej samej nazwie to jedna krawędź
@@ -192,7 +194,7 @@ obiektów.
   na stronie; przebieg po stronie klienta pokazują diagramy aktywności 02a i 02c,
 - **specyfikacje wykonania** (paski aktywacji),
 - **fragmenty łączone:** `alt`, `opt`, `loop`, `par`, `critical` (region krytyczny: blokada wiersza
-  kampanii w 06b, kończy się na COMMIT/ROLLBACK), `ref` (odwołanie do 06e),
+  kampanii w 06b, kończy się na COMMIT/ROLLBACK), `ref` (weryfikacja JWT, pokazana na 06e),
 - w 06b nie ma linii życia bazy danych (szerokość strony); zapytanie `SELECT ... FOR UPDATE`
   i zapis przy `commit()` opisuje notatka; linie życia `c : Campaign` i `p : Participation`
   pokazują reaktywację (`reactivate`) albo utworzenie (`<<create>>`) uczestnictwa,
@@ -211,7 +213,9 @@ obiektów.
 **Elementy:** komponenty i podsystemy `<<subsystem>>`, **porty** na brzegu podsystemu serwerowego,
 **łączniki delegujące** `<<delegate>>` od portów do komponentów wewnętrznych, **łączniki składające**
 w notacji „kula i gniazdo” (interfejs udostępniany i wymagany), zależności `<<use>>` między
-komponentami. Bez protokołów i portów sieciowych (te są na 08, D12). Porty (search,
+komponentami. Komponenty `<<external>>` (serwer kafelków OpenStreetMap i Nominatim) są poza
+systemem; aplikacja kliencka korzysta z nich przez interfejsy Tile API i Geocoding API. Common jest
+używany przez wszystkie komponenty serwera; zależności te pominięto (notatka na diagramie). Bez protokołów i portów sieciowych (te są na 08, D12). Porty (search,
 participation, campaign, image, auth) stoją w tej samej kolejności co komponenty, do których
 delegują, więc łączniki `<<delegate>>` się nie krzyżują. Katalog plików zdjęć (D39) jest częścią
 komponentu Image; na diagramie wdrożenia (08) jest wolumenem `images`.

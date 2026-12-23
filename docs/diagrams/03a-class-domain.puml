@@ -93,7 +93,7 @@ together {
 User "1\n+organizer" -- "0..*\n+organizedCampaigns" Campaign : organizuje >
 User "0..*\n+participants" -- "0..*\n+joinedCampaigns" Campaign : uczestniczy w >
 (User, Campaign) .. Participation
-Campaign "1" *-- "1..*\n+priceTiers\n{ordered by\nminParticipants}" PriceTier
+Campaign "1" *-- "1..10\n+priceTiers\n{ordered by\nminParticipants}" PriceTier
 User "1\n+owner" -[norank]- "0..*\n+images" Image : wgrywa >
 Campaign "0..1" -- "0..1\n+image" Image : ma zdjęcie >
 
@@ -147,6 +147,6 @@ note right of Participation
   Klasa asocjacyjna: para (User, Campaign)
   ma co najwyżej jedno uczestnictwo.
   Rezygnacja ustawia CANCELLED, ponowne
-  dołączenie reaktywuje ten rekord (D06).
+  dołączenie reaktywuje ten rekord.
 end note
 @enduml

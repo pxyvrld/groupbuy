@@ -58,7 +58,7 @@ end note
 note over R, DB
   Partie po 100 w osobnych transakcjach: krótkie
   blokady; SKIP LOCKED pomija kampanie zablokowane
-  przez trwające dołączenia (D10). Clock
-  wstrzykiwany: testy terminów bez czekania (D11).
+  przez trwające dołączenia. Clock
+  wstrzykiwany: testy terminów bez czekania.
 end note
 @enduml

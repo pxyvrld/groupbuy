@@ -5,11 +5,11 @@
 start
 :Otwórz stronę główną;
 |Aplikacja kliencka|
-:Zapytaj o lokalizację;
-if () then ([brak zgody])
+:Sprawdź zapisaną lokalizację,\na jeśli jej brak, zapytaj o nową;
+if () then ([brak zapisanej\ni brak zgody])
   |Użytkownik|
   :Wskaż punkt na mapie;
-else ([zgoda na geolokalizację])
+else ([zapisana lub zgoda\nna geolokalizację])
   |Aplikacja kliencka|
   :Pobierz współrzędne\nz przeglądarki;
 endif
@@ -19,7 +19,7 @@ endif
 |Aplikacja kliencka|
 :Zleć wyszukiwanie;
 |Serwer|
-:Wyszukaj kampanie\nw promieniu;
+:Sprawdź zakres promienia\ni wyszukaj kampanie;
 :Wyznacz bieżące ceny\nwg progów;
 |Aplikacja kliencka|
 switch ()
@@ -32,7 +32,7 @@ case ([brak wyników\ni promień = 50 km])
   :Pokaż komunikat\no braku wyników;
   note right
     maks. promień
-    50 km (D27)
+    50 km
   end note
   stop
 endswitch
@@ -47,7 +47,7 @@ end fork
 :Pokaż szczegóły kampanii;
 |Użytkownik|
 if () then ([dołącza])
-  :Dołącz do kampanii (02c);
+  :Dołącz do kampanii (UC07);
 else ([nie dołącza])
 endif
 stop
