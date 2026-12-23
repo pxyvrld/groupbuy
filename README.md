@@ -1,18 +1,19 @@
 # groupbuy
 
-Platforma lokalnych zakupów grupowych. Organizator tworzy kampanię wspólnego zakupu z progami
-cenowymi: im więcej uczestników, tym niższa cena jednostkowa. Zamiast wysyłki towar odbiera się
-osobiście w lokalnym punkcie, a użytkownik wyszukuje kampanie w zadanym promieniu od swojej
-lokalizacji (PostgreSQL + PostGIS). Projekt jest realizowany w ramach pracy inżynierskiej;
+Platforma lokalnych zakupów grupowych. Zarejestrowany użytkownik tworzy kampanię wspólnego zakupu
+z progami cenowymi: im więcej uczestników, tym niższa cena jednostkowa. Zamiast wysyłki towar
+odbiera się osobiście w lokalnym punkcie, a użytkownik wyszukuje kampanie w zadanym promieniu
+od swojej lokalizacji (PostgreSQL + PostGIS). Projekt jest realizowany w ramach pracy inżynierskiej;
 część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 
 ## Status
 
-W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
+Zrealizowane: projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
 decyzje projektowe), backend (Spring Boot 4.1: uwierzytelnianie JWT, kampanie z progami cenowymi,
 wyszukiwanie w promieniu z PostGIS, udział w kampaniach, zdjęcia kampanii), frontend (wyszukiwanie
 z mapą, szczegóły, kreator kampanii, moje kampanie), wdrożenie w Docker Compose z danymi
-demonstracyjnymi i moduł pomiarów wydajności (`bench/`); pełne pomiary w przygotowaniu.
+demonstracyjnymi i moduł pomiarów wydajności (`bench/`). Pomiary są zakończone, wyniki są
+w `bench/results`.
 
 ## Wymagania
 

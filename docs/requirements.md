@@ -13,8 +13,8 @@ w zadanym promieniu od siebie.
 |---|---|
 | Użytkownik (abstrakcyjny) | Każdy użytkownik platformy: przegląda kampanie na mapie i liście, szuka w promieniu, ogląda szczegóły. Uogólnienie Gościa i Użytkownika zalogowanego. |
 | Gość | Niezalogowany użytkownik. Może się zarejestrować i zalogować. |
-| Użytkownik zarejestrowany | Użytkownik z kontem, zalogowany. Dołącza do kampanii; może występować jako uczestnik i jako organizator. |
-| Uczestnik | Użytkownik zarejestrowany, który ma udział w kampanii: rezygnuje z niego i przegląda swoje kampanie. |
+| Użytkownik zarejestrowany | Użytkownik z kontem, zalogowany. Dołącza do kampanii, może utworzyć własną i przegląda listę swoich kampanii; może występować jako uczestnik i jako organizator. |
+| Uczestnik | Użytkownik zarejestrowany, który ma udział w kampanii i może z niego zrezygnować. |
 | Organizator | Użytkownik, który utworzył kampanię. Zarządza nią i oznacza odbiór. |
 | System (harmonogram) | Proces cykliczny, który zmienia statusy kampanii po upływie terminu. |
 
@@ -32,15 +32,15 @@ uczestnikiem każdy, kto do niej dołączył.
 | FR05 | Użytkownik ustawia promień szybkimi przyciskami 1, 5 i 20 km albo suwakiem (0,5–50 km, krok 0,5 km). Wyniki można zawęzić frazą w tytule i kategorią oraz sortować według odległości (domyślnie), terminu lub daty utworzenia (najnowsze). |
 | FR06 | Kampanie są prezentowane jednocześnie na mapie i na liście, z odległością w km. |
 | FR07 | Szczegóły kampanii zawierają: opis, progi cenowe, aktualną cenę, liczbę uczestników, limit miejsc, punkt i termin odbioru. |
-| FR08 | Zalogowany użytkownik może dołączyć do otwartej kampanii przed terminem, jeśli są wolne miejsca. |
+| FR08 | Zalogowany użytkownik może dołączyć do otwartej kampanii przed terminem, jeśli są wolne miejsca. Udział dotyczy jednej sztuki towaru. |
 | FR09 | Uczestnik może zrezygnować z udziału, gdy kampania jest w stanie OPEN lub THRESHOLD_REACHED i nie minął termin. Ponowne dołączenie przywraca wcześniejsze uczestnictwo. |
 | FR10 | Aktualna cena jednostkowa jest wyznaczana według progów cenowych na podstawie liczby uczestników. |
 | FR11 | Kampania ma limit miejsc. Liczba aktywnych uczestników nigdy nie przekracza limitu, także przy jednoczesnych zgłoszeniach. |
-| FR12 | Zalogowany użytkownik może utworzyć kampanię, wskazując punkt odbioru na mapie oraz progi cenowe. |
+| FR12 | Zalogowany użytkownik może utworzyć kampanię, wskazując punkt odbioru na mapie oraz progi cenowe. Opcjonalnie może dodać zdjęcie. |
 | FR13 | Organizator może edytować kampanię, dopóki nie ma aktywnych uczestnictw, i anulować ją przed realizacją. |
 | FR14 | System automatycznie zamyka kampanię po terminie: przechodzi ona do oczekiwania na odbiór (CLOSED), gdy osiągnięto minimalną liczbę uczestników, w przeciwnym razie zostaje anulowana. |
 | FR15 | Organizator widzi listę uczestników, oznacza odbiór towaru przez poszczególnych uczestników i ręcznie kończy (realizuje) zamkniętą kampanię; zakończenie nie wymaga odbioru przez wszystkich. |
-| FR16 | Uczestnik widzi listę swoich kampanii (aktywne, zakończone). |
+| FR16 | Uczestnik widzi listę kampanii, do których dołączył, oraz sumę oszczędności. |
 | FR17 | Organizator widzi listę swoich kampanii ze statusami. |
 
 ## 4. Wymagania niefunkcjonalne

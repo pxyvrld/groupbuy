@@ -97,17 +97,17 @@ note left of campaigns
   odległości na elipsoidzie, w metrach.
   participant_count: denormalizacja (uczestnictwa ACTIVE
   i PICKED_UP); spójność zapewnia blokada FOR UPDATE
-  przy dołączaniu i rezygnacji (D23).
+  przy dołączaniu i rezygnacji.
   version: blokada optymistyczna przy edycji przez
   organizatora. Hibernate zwiększa ją przy każdej zmianie
   wiersza (także przy dołączeniu); nie koliduje to
   z edycją, bo jest ona możliwa tylko bez uczestnictw
-  ACTIVE (D05, D16).
+  ACTIVE.
   „Co najmniej jeden próg” (|{) pilnuje walidacja
   w aplikacji, nie ograniczenie bazy.
   image_id: UNIQUE, więc jedno zdjęcie należy do
   najwyżej jednej kampanii; zdjęcia bez kampanii
-  starsze niż 24 h usuwa harmonogram (D39).
+  starsze niż 24 h usuwa harmonogram.
   Pliki zdjęć leżą na dysku pod nazwą id.
 end note
 @enduml

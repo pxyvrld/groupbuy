@@ -11,7 +11,7 @@ participant ":Participation\nRepository" as PR
 participant "c : Campaign" as CA
 participant "p :\nParticipation" as P
 
-ref over C : Weryfikacja JWT (06e)
+ref over C : Weryfikacja JWT
 
 [-> C : POST .../{id}\n/participations
 activate C

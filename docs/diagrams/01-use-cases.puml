@@ -51,6 +51,15 @@ akcje uczestnika"
   usecase "                                                                                          " as PAD <<pad>>
 }
 
+Participant -- UC08
+User -- UC07
+User -- UC09
+User -- UC10
+UC17 -[hidden]left- UC08
+UC08 -[hidden]left- UC10
+UC10 -[hidden]left- UC09
+UC09 -[hidden]left- UC07
+
 AnyUser -- UC04
 AnyUser -- UC06
 Guest -- UC01
@@ -75,13 +84,6 @@ end note
 UC10 ..> UC11 : <<include>>
 UC12 ..> UC11 : <<include>>
 
-Participant -- UC08
-Participant -- UC09
-User -- UC07
-UC08 -[hidden]left- UC09
-UC09 -[hidden]left- UC07
-
-Organizer -- UC10
 Organizer -- UC12
 Organizer -- UC13
 Organizer -- UC14

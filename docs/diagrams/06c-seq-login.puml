@@ -48,7 +48,7 @@ deactivate AM
 deactivate C
 
 note over C, AM
-  Token w localStorage, ważny 1 h (D09).
+  Token w localStorage, ważny 1 h.
   Po 401 aplikacja usuwa token i prosi
   o ponowne logowanie.
 end note

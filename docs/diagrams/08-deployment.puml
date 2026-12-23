@@ -7,7 +7,7 @@ node "<<device>>\nKomputer lub smartfon" as Client {
   }
 }
 
-node "<<device>>\nSerwery kafelków\nOpenStreetMap" as OSM
+node "<<device>>\nSerwery OSM\n(kafelki, Nominatim)" as OSM
 
 node "<<device>>\nSerwer aplikacji (Linux)" as Server {
   node "<<executionEnvironment>>\nDocker Engine" as Docker {
@@ -44,13 +44,13 @@ note bottom of Server
   /api/* do kontenera backend
   w wewnętrznej sieci Dockera.
   Przeglądarka widzi jeden adres,
-  więc CORS nie jest potrzebny (D12).
+  więc CORS nie jest potrzebny.
   Port na zewnątrz ma tylko frontend;
   backend i db są dostępne wyłącznie
-  w sieci Dockera (D42). nginx
+  w sieci Dockera. nginx
   przyjmuje żądanie do 6 MB
   (client_max_body_size, limit
-  zdjęcia D39). Wolumeny zachowują
+  zdjęcia). Wolumeny zachowują
   pliki zdjęć i dane bazy po restarcie.
   Bundle w przeglądarce to kopia dist/
   pobrana z frontend.

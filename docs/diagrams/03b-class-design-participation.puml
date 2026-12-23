@@ -87,15 +87,15 @@ JpaParticipation ..> JpaRepository : <<bind>>
 note bottom of sd
   Typy parametrów: id, pid, campaignId, userId,
   organizerId, requesterId, viewerId : UUID; user : AuthUser
-  ([0..1]: brak przy wywołaniu anonimowym, D25);
+  ([0..1]: brak przy wywołaniu anonimowym);
   now : Instant; limit : Integer; req/cmd: obiekt
-  żądania/polecenia operacji. Encje wg diagramu 03a.
+  żądania/polecenia operacji. Encje wg diagramu dziedziny.
   join(), leave(): @Transactional, kampania blokowana
-  przez findByIdForUpdate (SELECT ... FOR UPDATE, D05).
+  przez findByIdForUpdate (SELECT ... FOR UPDATE).
   closeExpired(): @Scheduled co 1 min, wywołuje
   closeExpiredBatch(now, 100), dopóki partia niepusta;
-  każda partia w osobnej transakcji (D10).
+  każda partia w osobnej transakcji.
   create(), update(): zdjęcie z cmd sprawdza i blokuje
-  image.service.ImageService (lockOwnedBy, D39).
+  image.service.ImageService (lockOwnedBy).
 end note
 @enduml
