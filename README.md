@@ -1,9 +1,9 @@
 # groupbuy
 
-Platforma lokalnych zakupów grupowych. Organizator tworzy kampanię wspólnego zakupu z progami
-cenowymi: im więcej uczestników, tym niższa cena jednostkowa. Zamiast wysyłki towar odbiera się
-osobiście w lokalnym punkcie, a użytkownik wyszukuje kampanie w zadanym promieniu od swojej
-lokalizacji (PostgreSQL + PostGIS). Projekt jest realizowany w ramach pracy inżynierskiej;
+Platforma lokalnych zakupów grupowych. Zarejestrowany użytkownik tworzy kampanię wspólnego zakupu
+z progami cenowymi: im więcej uczestników, tym niższa cena jednostkowa. Zamiast wysyłki towar
+odbiera się osobiście w lokalnym punkcie, a użytkownik wyszukuje kampanie w zadanym promieniu
+od swojej lokalizacji (PostgreSQL + PostGIS). Projekt jest realizowany w ramach pracy inżynierskiej;
 część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 
 ## Status

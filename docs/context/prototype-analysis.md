@@ -67,7 +67,7 @@ Prototyp (`types/index.ts`) ma `Campaign` z zagnieżdżonymi `pricing`, `people`
 | Grafiki (`assets/*`) | Nowa identyfikacja wizualna według makiet; zdjęcia produktów mogą posłużyć wyłącznie jako dane przykładowe (seed). |
 | `data/campaigns.ts` | Mock; dane pochodzą z API. |
 | Atrapa auth w `localStorage` (`user`, `username`) | Zastąpiona przez JWT (D09). |
-| `mockUser` i liczenie oszczędności w `DashboardPage` | Dane z API; „oszczędność” nie występuje w wymaganiach. |
+| `mockUser` i liczenie oszczędności w `DashboardPage` | Dane z API; sumę oszczędności (FR16) liczy serwer (`GET /api/me/savings`, D38). |
 | Sortowanie „popular” i po cenie | API ma `distance`, `deadline`, `newest` (D14). |
 | Cały backend prototypu | In-memory, `Long id`, własny format błędów, `ddl-auto=update`, brak PostGIS i JWT; nowy backend pisany od zera wg `docs/` (pakiety per funkcja, D01). |
 | `docker-compose.yml` prototypu | Obraz `postgres:16` bez PostGIS; nowy compose z `postgis/postgis:16-3.4`, backendem i frontendem z nginx (D12). |

@@ -12,12 +12,12 @@
 | UC06 | Wyświetl szczegóły kampanii | Użytkownik (abstrakcyjny) | FR07, FR10 |
 | UC07 | Dołącz do kampanii | Użytkownik zarejestrowany | FR08, FR10, FR11 |
 | UC08 | Zrezygnuj z udziału | Uczestnik | FR09 |
-| UC09 | Przeglądaj moje kampanie | Uczestnik | FR16 |
-| UC10 | Utwórz kampanię | Organizator | FR12 |
-| UC11 | Wskaż punkt odbioru na mapie | Organizator | FR12 |
+| UC09 | Przeglądaj moje kampanie | Użytkownik zarejestrowany | FR16, FR17 |
+| UC10 | Utwórz kampanię | Użytkownik zarejestrowany | FR12 |
+| UC11 | Wskaż punkt odbioru na mapie | Użytkownik zarejestrowany | FR12 |
 | UC12 | Edytuj kampanię | Organizator | FR13 |
 | UC13 | Anuluj kampanię | Organizator | FR13 |
-| UC14 | Przeglądaj uczestników kampanii | Organizator | FR15, FR17 |
+| UC14 | Przeglądaj uczestników kampanii | Organizator | FR15 |
 | UC15 | Oznacz odbiór | Organizator | FR15 |
 | UC16 | Zamknij kampanie po terminie | Czas | FR14 |
 | UC17 | Zakończ kampanię | Organizator | FR15 |
@@ -27,9 +27,10 @@ UC05 `<<extend>>` UC04 (punkt rozszerzenia: filtrowanie wyników),
 UC07 `<<extend>>` UC06 (punkt rozszerzenia: akcje uczestnika).
 Aktor abstrakcyjny **Użytkownik** {abstract} jest powiązany z UC04 i UC06 (i przez `<<include>>`/`<<extend>>`
 z UC03 i UC05). Dziedziczą po nim **Gość** (UC01, UC02) i **Użytkownik zarejestrowany**;
-po Użytkowniku zarejestrowanym dziedziczą **Uczestnik** i **Organizator**. UC07 jest powiązany
-z Użytkownikiem zarejestrowanym, a nie z Uczestnikiem: uczestnikiem kampanii zostaje się dopiero
-po dołączeniu, a UC08 i UC09 dotyczą już istniejącego udziału. Gość i Użytkownik
+po Użytkowniku zarejestrowanym dziedziczą **Uczestnik** i **Organizator**. UC07, UC09 i UC10
+są powiązane z Użytkownikiem zarejestrowanym (UC11 przez `<<include>>`): uczestnikiem kampanii
+zostaje się dopiero po dołączeniu, a organizatorem dopiero po utworzeniu kampanii. UC08 jest
+powiązany z Uczestnikiem, bo dotyczy już istniejącego udziału. Gość i Użytkownik
 zarejestrowany są rozłączni: zalogowany użytkownik nie rejestruje się ani nie loguje ponownie.
 UC16 wyzwala aktor Czas (upływ terminu kampanii).
 
@@ -40,13 +41,14 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
 - **Warunek początkowy:** brak (dostępne dla gościa i użytkownika zarejestrowanego).
 - **Scenariusz główny:**
   1. Użytkownik otwiera stronę główną.
-  2. System prosi o lokalizację (UC03); użytkownik zgadza się albo klika na mapie.
+  2. System ustala lokalizację (UC03): używa zapamiętanej w przeglądarce, a jeśli jej brak,
+     prosi o nową; użytkownik zgadza się na geolokalizację albo klika na mapie.
   3. Użytkownik ustawia promień (domyślnie 5 km).
   4. System zwraca kampanie z punktem odbioru w promieniu, posortowane według odległości.
   5. System pokazuje kampanie jako pinezki na mapie i karty na liście z odległością.
 - **Scenariusze alternatywne:**
-  - 2a. Brak zgody na lokalizację: system centruje mapę na ostatnio wybranej lokalizacji
-    (zapamiętanej w przeglądarce) albo na domyślnym mieście i prosi o kliknięcie.
+  - 2a. Brak zapamiętanej lokalizacji i brak zgody na geolokalizację: system centruje mapę
+    na domyślnym mieście i prosi o kliknięcie.
   - 4a. Brak wyników: system informuje o braku wyników; jeśli promień jest mniejszy niż 50 km
     (maksimum, D27), proponuje jego zwiększenie.
 
@@ -88,7 +90,7 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
 
 - **Warunek początkowy:** użytkownik zalogowany.
 - **Scenariusz główny:**
-  1. Organizator wybiera „Utwórz kampanię”.
+  1. Użytkownik zarejestrowany wybiera „Utwórz kampanię”.
   2. Podaje dane produktu (nazwa, opis, kategoria) i opcjonalnie wybiera zdjęcie z urządzenia;
      system od razu je wysyła, usuwa z niego metadane (D40) i pokazuje podgląd.
   3. Definiuje progi cenowe, minimalną liczbę uczestników i limit miejsc.
@@ -96,10 +98,10 @@ UC16 wyzwala aktor Czas (upływ terminu kampanii).
   5. Ustala termin zbiórki i termin odbioru.
   6. System waliduje dane i zapisuje kampanię w stanie OPEN.
 - **Scenariusze alternatywne:**
-  - 2a. Plik nie jest zdjęciem JPEG, PNG ani WebP albo ma ponad 5 MB: komunikat, organizator
-    wybiera inny plik albo tworzy kampanię bez zdjęcia.
+  - 2a. Plik nie jest zdjęciem JPEG, PNG ani WebP albo ma ponad 5 MB: komunikat, użytkownik
+    zarejestrowany wybiera inny plik albo tworzy kampanię bez zdjęcia.
   - 6a. Błędy walidacji (np. progi nierosnące wg liczby uczestników, termin w przeszłości):
-    system wskazuje pola do poprawy, organizator wraca do edycji formularza.
+    system wskazuje pola do poprawy, użytkownik zarejestrowany wraca do edycji formularza.
 
 ### UC12: Edytuj kampanię
 
