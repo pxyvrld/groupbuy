@@ -51,8 +51,9 @@ component "<<subsystem>>\nAplikacja serwerowa (Spring Boot)" as Backend {
   Image ..> Auth : <<use>>
   Image ..> Infra : <<use>>
   Search .[norank].> Campaign : <back:white><<use>></back>
-  Campaign .[norank].> Part : <<use>>
-  Image .[norank].> Campaign : <<use>>
+  ' zależności w drugą stronę zapisane jako <. , żeby nie nakładały się na strzałki powyżej
+  Part <.[norank]. Campaign : <<use>>
+  Campaign <.[norank]. Image : <<use>>
   Search ..> Infra : <<use>>
   Campaign ..> Infra : <<use>>
   Part ..> Infra : <<use>>

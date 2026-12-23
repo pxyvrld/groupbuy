@@ -8,11 +8,12 @@ część badawcza porównuje wydajność metod wyszukiwania w promieniu.
 
 ## Status
 
-W trakcie realizacji: gotowy projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
+Zrealizowane: projekt (wymagania, przypadki użycia, kontrakt API, diagramy UML,
 decyzje projektowe), backend (Spring Boot 4.1: uwierzytelnianie JWT, kampanie z progami cenowymi,
 wyszukiwanie w promieniu z PostGIS, udział w kampaniach, zdjęcia kampanii), frontend (wyszukiwanie
 z mapą, szczegóły, kreator kampanii, moje kampanie), wdrożenie w Docker Compose z danymi
-demonstracyjnymi i moduł pomiarów wydajności (`bench/`); pełne pomiary w przygotowaniu.
+demonstracyjnymi i moduł pomiarów wydajności (`bench/`). Pomiary są zakończone, wyniki są
+w `bench/results`.
 
 ## Wymagania
 
